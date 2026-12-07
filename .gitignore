@@ -1,0 +1,5 @@
+.env.TOKEN
+*.db
+__pycache__/
+venv/
+log/
