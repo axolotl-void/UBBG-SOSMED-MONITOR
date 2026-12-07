@@ -3,18 +3,38 @@
 Dashboard monitoring kinerja dosen UBBG di Instagram & TikTok.
 **Semua angka berasal dari data nyata** (Apify), bukan data contoh.
 
+## Stack
+
+- **Flask 3.1** (framework web Python) + **Jinja2** (template, auto-escape XSS)
+- **Python 3.10+**, SQLite 3
+- **Gunicorn** untuk produksi, Nginx + systemd + certbot (lihat `DEPLOY.md`)
+- Frontend: HTML + CSS + SVG digenerate Python. Tanpa React, tanpa build step, tanpa npm.
+
 ## Jalankan
 
 ```bash
-cd ~/03_Proyek/UBBG-SOSMED-MONITOR
+python3 -m venv venv && ./venv/bin/pip install -r requirements.txt   # sekali saja
 python3 collect.py            # ambil snapshot (butuh .env.TOKEN)
 PORT=8110 python3 app.py      # http://127.0.0.1:8110
-python3 test_app.py           # self-check, tanpa jaringan
-python3 nilai_kualitas.py     # daftar dosen yang perlu dinilai manual
-python3 nilai_kualitas.py "Lili Kasmini" 3   # nilai 3 dari 4 butir
+python3 test_app.py           # 53 self-check, tanpa jaringan
+python3 app.py --cek          # daftar rute terdaftar
 ```
 
-Ganti `PORT` kalau 8099 dipakai proses lain (di mesin ini dipakai php).
+Produksi: `gunicorn -w 4 -b 127.0.0.1:8110 app:app`
+
+## Struktur berkas
+
+```
+app.py            lapisan HTTP Flask: rute, form, ekspor CSV   (~330 baris)
+summary.py        query + hitung skor + agregasi                (~250 baris)
+collect.py        ambil data Apify -> snapshot SQLite           (~190 baris)
+chart.py          helper tampilan: donut SVG, tren, format angka
+nilai_kualitas.py input rubrik manual (kualitas konten)
+templates/        base + 6 halaman Jinja
+static/style.css  seluruh tampilan
+test_app.py       53 self-check
+DEPLOY.md         langkah VPS: gunicorn, nginx, systemd, cron, HTTPS
+```
 
 ## Halaman
 

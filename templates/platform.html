@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block judul %}Analisis Platform{% endblock %}
+{% block sub %}Perbandingan IG vs TikTok, keterbatasan data{% endblock %}
+
+{% block isi %}
+<div class="grid2">
+  <div class="card">
+    <h2>Ringkasan per platform (periode ini)</h2>
+    <table>
+      <thead><tr><th>Platform</th><th>Konten</th><th>Like</th><th>Komentar</th>
+        <th>Tayangan</th><th>Share</th><th>Status data</th></tr></thead>
+      <tbody>
+      {% for p in d.platform %}
+        <tr><td style="text-transform:capitalize">{{ p.nama }}</td>
+          <td class="num">{{ p.post if p.post else '—' }}</td>
+          <td class="num">{{ p.likes|rupiah if p.likes else '—' }}</td>
+          <td class="num">{{ p.comments|rupiah if p.comments else '—' }}</td>
+          <td class="num">{{ p.views|rupiah if p.views else '—' }}</td>
+          <td class="num">{{ p.shares|rupiah if p.shares else '—' }}</td>
+          <td class="kecil mut">{{ 'tersedia' if p.tersedia else 'tidak tersedia (profil pribadi)' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Rata-rata per konten</h2>
+    <table>
+      <thead><tr><th>Platform</th><th>Like/konten</th><th>Total like</th><th>Rasio</th></tr></thead>
+      <tbody>
+      {% for p in d.platform if p.post %}
+        <tr><td style="text-transform:capitalize">{{ p.nama }}</td>
+          <td class="num">{{ ((p.likes + p.comments) / p.post)|round(1) }}</td>
+          <td class="num">{{ p.likes|rupiah }}</td>
+          <td class="num">{{ (p.likes / p.views)|round(3) if p.views else '—' }}</td></tr>
+      {% else %}
+        <tr><td colspan="4" class="mut">belum ada</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="kecil mut" style="margin-top:10px">Rasio = like dibagi tayangan. TikTok saja
+      yang punya tayangan, jadi perbandingan lintas platform dibatasi pada like dan komentar.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Hashtag terdeteksi</h2>
+  {% for t in d.tags %}<span class="tag">#{{ t.tag }} <b>{{ t.n }}</b></span>{% else %}
+    <span class="mut">—</span>{% endfor %}
+  <div class="kecil mut" style="margin-top:10px">Tag resmi (OR, tidak menambah biaya):
+    {% for t in hashtags %}<span class="tag">#{{ t }}</span>{% endfor %}</div>
+</div>
+{% endblock %}

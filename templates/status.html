@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block judul %}Status Pengumpulan{% endblock %}
+{% block sub %}Hijau/merah per akun — ini yang menjawab “kok kosong?”{% endblock %}
+
+{% block isi %}
+{% if d.perhatian %}
+<div class="warn"><b>Perlu ditindak:</b><ul>
+  {% for p in d.perhatian %}<li><b>{{ p.teks }}</b> — {{ p.detail }}</li>{% endfor %}
+</ul></div>
+{% endif %}
+
+<div class="info">Arti status: <b>OK</b> = data berhasil diambil (bukan berarti akun sudah
+  diverifikasi). <b>PRIVATE</b> = akun dikunci. <b>GAGAL</b> = provider menolak/error.
+  <b>KOSONG</b> = akun terbaca tapi tidak ada post dikembalikan. Verifikasi identitas
+  dilakukan di <a href="/data-dosen">Data Dosen</a>.</div>
+
+<div class="kpi">
+  <div class="card"><div class="lbl">Akun diproses</div>
+    <div class="val">{{ d.log|length }}</div></div>
+  <div class="card"><div class="lbl">Berhasil</div>
+    <div class="val" style="color:#15803d">{{ ok }}</div></div>
+  <div class="card"><div class="lbl">Gagal</div>
+    <div class="val" style="color:#b91c1c">{{ d.log|length - ok }}</div></div>
+  <div class="card"><div class="lbl">Snapshot terakhir</div>
+    <div class="val" style="font-size:16px">{{ d.snapshot or '—' }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Status pengumpulan terakhir</h2>
+  <table>
+    <thead><tr><th>Platform</th><th>Akun</th><th>Status</th><th>Keterangan</th></tr></thead>
+    <tbody>
+    {% for l in d.log %}
+      <tr><td>{{ l.platform }}</td><td>@{{ l.username }}</td>
+        <td><span class="badge" style="background:{{ warna_log.get(l.status, '#6b7280') }}">
+          {{ l.status|upper }}</span></td>
+        <td class="kecil">{{ l.pesan }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="mut">belum ada log</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block judul %}Dashboard{% endblock %} — UBBG</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><b>UBBG</b>
+      <span>Universitas Bina Bangsa Getsempena</span></div>
+    <nav>
+      {% set menu = [
+        ('dashboard', '/dashboard', 'Dashboard'),
+        ('kinerja',   '/kinerja',   'Kinerja Dosen'),
+        ('platform',  '/platform',  'Analisis Platform'),
+        ('target',    '/target',    'Target & Penilaian'),
+        ('data-dosen','/data-dosen','Data Dosen'),
+        ('status',    '/status',    'Status Pengumpulan'),
+        ('laporan',   '/laporan',   'Laporan')
+      ] %}
+      {% for kunci, tautan, label in menu %}
+      <a href="{{ tautan }}" class="{{ 'aktif' if aktif == kunci else '' }}">
+        {{ label }}
+        {% if kunci == 'status' and jumlah_perhatian %}
+          <small>{{ jumlah_perhatian }}</small>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <main>
+    <div class="top">
+      <div>
+        <h1>{% block h1 %}{{ self.judul() }}{% endblock %}</h1>
+        <div class="sub">{% block sub %}{% endblock %}</div>
+      </div>
+      <div class="kecil mut" style="text-align:right">
+        Periode <b>{{ d.periode }}</b>
+        {% if d.berjalan %}<span class="pill">berjalan</span>{% endif %}<br>
+        Snapshot {{ d.snapshot or 'belum ada' }}
+      </div>
+    </div>
+
+    {% with pesan = get_flashed_messages() %}
+      {% for p in pesan %}<div class="flash">{{ p }}</div>{% endfor %}
+    {% endwith %}
+
+    {% block isi %}{% endblock %}
+
+    <footer>Data: Apify (Instagram profile scraper, TikTok scraper) ·
+      Hasil pengukuran nyata, bukan contoh.
+      Angka yang belum tersedia ditandai —, bukan 0.</footer>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block judul %}Target &amp; Penilaian{% endblock %}
+{% block sub %}Bobot skor, ambang status, target bulanan{% endblock %}
+
+{% block isi %}
+<div class="grid2">
+  <div class="card">
+    <h2>Bobot skor kinerja</h2>
+    <form method="post" action="/target">
+      <table><tbody>
+      {% for k, label in [('konten','Konten publikasi'),('jangkauan','Jangkauan/tayangan'),
+                          ('engagement','Engagement'),('kualitas','Kualitas konten (manual)'),
+                          ('pmb','Promosi PMB')] %}
+        <tr><td>{{ label }}</td>
+          <td style="text-align:right">
+            <input type="number" name="{{ k }}" value="{{ d.bobot[k] }}" min="0" max="100"
+                   style="width:80px"> %</td></tr>
+      {% endfor %}
+        <tr><td class="mut">Total</td>
+          <td class="num mut">{{ d.bobot|sum_bobot }} %</td></tr>
+      </tbody></table>
+      <div style="margin-top:12px"><button type="submit">Simpan bobot</button></div>
+      <div class="kecil mut" style="margin-top:8px">Menyimpan bobot baru membuat versi baru.
+        Skor periode lama tidak diubah — supaya dosen yang kemarin “Sangat Baik” tidak berubah
+        status secara retroaktif.</div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Ambang status</h2>
+    <table><tbody>
+    {% for a in d.ambang %}
+      <tr><td>{{ a.label }}</td><td class="num">≥ {{ a.min }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    <div class="kecil mut" style="margin-top:10px">Ambang diubah di <code>config.json</code>
+      agar perubahannya tercatat di versi berkas, bukan lewat klik yang tidak berjejak.</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Target bulanan (dasar normalisasi)</h2>
+  <table>
+    <thead><tr><th>Metrik</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td>Post relevan per dosen</td><td class="num">{{ d.target.post }}</td></tr>
+      <tr><td>Tayangan TikTok</td><td class="num">{{ d.target.views|rupiah }}</td></tr>
+      <tr><td>Interaksi</td><td class="num">{{ d.target.engagement|rupiah }}</td></tr>
+      <tr><td>Post promosi PMB</td><td class="num">{{ d.target.pmb }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}
