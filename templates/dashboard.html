@@ -39,6 +39,7 @@
 
 {% block skrip %}
 <script src="{{ url_for('static', filename='hitung.js') }}" defer></script>
+<script src="{{ url_for('static', filename='reveal.js') }}" defer></script>
 {% endblock %}
 
 {% block isi %}
@@ -193,7 +194,7 @@
   </div>
 </div>
 
-<div class="kaca">
+<div class="kaca reveal">
   <div class="panel-kepala">
     <h2>Peringkat kinerja dosen</h2>
     <a class="kecil" href="/kinerja">lihat semua →</a>

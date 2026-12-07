@@ -35,7 +35,11 @@ def _arc(cx, cy, r, a1, a2, besar):
 
 
 def donut(parts, size=150, tebal=20, celah=2.0):
-    """parts: [(label, nilai, warna)] -> (svg, total). Cincin dengan celah halus."""
+    """parts: [(label, nilai, warna)] -> (svg, total). Cincin dengan celah halus.
+
+    Setiap busur diberi pathLength="1" + class="busur" supaya bisa dianimasikan
+    tergambar dari nol lewat stroke-dashoffset di CSS.
+    """
     import math
     total = sum(p[1] for p in parts) or 1
     cx = cy = size / 2
@@ -47,21 +51,25 @@ def donut(parts, size=150, tebal=20, celah=2.0):
         d = nilai / total * 360
         gap = celah if len(nyata) > 1 else 0
         if d >= 359.99:
+            # lingkaran penuh tetap diberi pathLength supaya animasinya sama
             busur.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
-                         f'stroke="{warna}" stroke-width="{tebal}"/>')
+                         f'stroke="{warna}" stroke-width="{tebal}" '
+                         f'pathLength="1" class="busur busur-{i}"/>')
             sudut += d
             continue
         a1 = math.radians(sudut + gap / 2)
         a2 = math.radians(sudut + d - gap / 2)
         besar = 1 if d > 180 else 0
         busur.append(f'<path d="{_arc(cx, cy, r, a1, a2, besar)}" fill="none" '
-                     f'stroke="{warna}" stroke-width="{tebal}" stroke-linecap="round"/>')
+                     f'stroke="{warna}" stroke-width="{tebal}" stroke-linecap="round" '
+                     f'pathLength="1" class="busur busur-{i}"/>')
         sudut += d
     return (f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}" '
             f'role="img">' + "".join(busur) + "</svg>"), total
 
 
-def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"):
+def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren",
+             pakai_grid=True):
     """Line chart dengan area gradient + titik. viewBox ≈2,4:1 supaya masih terbaca
     di layar HP (bukan cuma pas di desktop lebar)."""
     if not tren:
@@ -104,21 +112,24 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
         f'font-weight="600" fill="#3b3b57" text-anchor="middle">{v}</text>'
         for (x, y), v in zip(titik, nilai))
 
-    # gridline horizontal + label sumbu Y supaya besaran terbaca
-    langkah_y = max(1, int(mx / 4))
-    grid = []
-    for i in range(0, 8):
-        v = langkah_y * i
-        if v > mx:
-            break
-        y = Y(v)
-        grid.append(
-            f'<line x1="{pad_x}" y1="{y:.1f}" x2="{w - pad_x}" y2="{y:.1f}" '
-            f'stroke="#ececf6" stroke-width="1.4"/>'
-            f'<text x="{pad_x - 8}" y="{y + 5:.1f}" font-size="{fs}" '
-            f'fill="#a5a5be" text-anchor="end">{v}</text>')
-    grid.append(f'<text x="{pad_x - 8}" y="{pad_atas - 12}" '
-                f'font-size="{fs}" fill="#a5a5be" text-anchor="end">post</text>')
+    # grid bisa dimatikan kalau chart dipakai sebagai sparkline besar
+    grid_svg = ""
+    if pakai_grid:
+        langkah_y = max(1, int(mx / 4))
+        grid = []
+        for i in range(0, 8):
+            v = langkah_y * i
+            if v > mx:
+                break
+            y = Y(v)
+            grid.append(
+                f'<line x1="{pad_x}" y1="{y:.1f}" x2="{w - pad_x}" y2="{y:.1f}" '
+                f'stroke="#ececf6" stroke-width="1.4"/>'
+                f'<text x="{pad_x - 8}" y="{y + 5:.1f}" font-size="{fs}" '
+                f'fill="#a5a5be" text-anchor="end">{v}</text>')
+        grid.append(f'<text x="{pad_x - 8}" y="{pad_atas - 12}" '
+                    f'font-size="{fs}" fill="#a5a5be" text-anchor="end">post</text>')
+        grid_svg = "".join(grid)
 
     return {
         "svg": (f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;'
@@ -128,8 +139,8 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
                 f'<stop offset="0%" stop-color="{warna}" stop-opacity=".28"/>'
                 f'<stop offset="100%" stop-color="{warna}" stop-opacity="0"/>'
                 f'</linearGradient></defs>'
-                f'{"".join(grid)}'
-                f'<path d="{area}" fill="url(#g{id_})"/>'
+                f'{grid_svg}'
+                f'<path d="{area}" fill="url(#g{id_})" class="area-chart"/>'
                 f'<path d="{garis}" fill="none" stroke="{warna}" stroke-width="2.2" '
                 f'stroke-linejoin="round" stroke-linecap="round" pathLength="1" '
                 f'class="garis-utama"/>'

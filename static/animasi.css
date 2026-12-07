@@ -132,7 +132,7 @@ footer{
   animation:gambarGaris calc(1.8s * var(--lambat)) var(--ease-garis) both;
   animation-delay:calc(.38s * var(--lambat));
 }
-.chart path[fill^="url"]{
+.chart .area-chart{
   animation:pudarNaik calc(1.2s * var(--lambat)) ease-out both;
   animation-delay:calc(.70s * var(--lambat));
 }
@@ -143,7 +143,46 @@ footer{
 .chart circle{
   animation:pudarNaik calc(.7s * var(--lambat)) ease-out both;
   animation-delay:calc(1.15s * var(--lambat));
+  transition:r .18s ease;
 }
+
+/* ---------- busur donat: tergambar sambil berputar sedikit ---------- */
+@keyframes gambarBusur{
+  from{stroke-dashoffset:1}
+  to{stroke-dashoffset:0}
+}
+.donat-pos .busur{
+  stroke-dasharray:1;
+  animation:gambarBusur calc(1.25s * var(--lambat)) var(--ease-garis) both;
+}
+.donat-pos .busur-0{animation-delay:calc(.34s * var(--lambat))}
+.donat-pos .busur-1{animation-delay:calc(.48s * var(--lambat))}
+.donat-pos .busur-2{animation-delay:calc(.60s * var(--lambat))}
+.donat-pos .busur-3{animation-delay:calc(.72s * var(--lambat))}
+.donat-pos .busur-4{animation-delay:calc(.84s * var(--lambat))}
+
+/* ---------- hover chart: garis sedikit lebih tebal (titik dibesarkan lewat JS) ---------- */
+.chart .garis-utama{transition:stroke-width .2s ease}
+.chart:hover .garis-utama{stroke-width:2.9}
+.chart circle{transition:stroke-width .18s ease}
+.chart:hover circle{stroke-width:3.4}
+
+/* ---------- denyut untuk status hidup ---------- */
+@keyframes denyut{
+  0%,100%{box-shadow:0 0 0 0 currentColor}
+  50%{box-shadow:0 0 0 4px transparent}
+}
+.badge-pil .titik-hidup{animation:denyut 2.4s ease-out infinite}
+.topbar .merek .dot{animation:denyut 2.8s ease-out infinite}
+
+/* ---------- reveal saat scroll: kartu bawah muncul saat masuk layar ---------- */
+.reveal{
+  opacity:0;
+  transform:translateY(22px);
+  transition:opacity .85s var(--ease-lembut), transform .85s var(--ease-lembut);
+  will-change:opacity, transform;
+}
+.reveal.tampil{opacity:1;transform:none}
 
 /* ---------- tabel: baris menyusul ringan ---------- */
 .tabel-bungkus tbody tr,

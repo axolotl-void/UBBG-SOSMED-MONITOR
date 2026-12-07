@@ -209,6 +209,34 @@ cek("ada variabel --lambat untuk menyetel",
     "--lambat:" in css_anim and "var(--lambat)" in css_anim)
 cek("penghitung angka disesuaikan (>=1.5s)", "const durasi = 1600" in open(js_hitung).read())
 
+# 22. animasi lapis kedua: busur donat, denyut, reveal
+donat_svg, _ = chart.donut([("A", 25, "#6C5CE7"), ("B", 20, "#3B82F6"),
+                            ("C", 20, "#0EA5E9"), ("D", 20, "#22C55E"),
+                            ("E", 15, "#F59E0B")])
+cek("busur donat punya class .busur", donat_svg.count('class="busur') == 5,
+    donat_svg.count('class="busur'))
+cek("busur donat punya pathLength", donat_svg.count('pathLength="1"') == 5)
+cek("busur diberi nomor untuk stagger", 'busur-4' in donat_svg)
+satu_svg, _ = chart.donut([("Satu", 6, "#6C5CE7")])
+cek("donut 1 segmen tetap punya .busur", 'class="busur' in satu_svg)
+cek("CSS animasi busur ada", "@keyframes gambarBusur" in css_anim)
+cek("CSS denyut ada", "@keyframes denyut" in css_anim)
+cek("CSS reveal ada", ".reveal" in css_anim and ".reveal.tampil" in css_anim)
+reveal_js = os.path.join(os.path.dirname(DB), "static/reveal.js")
+cek("reveal.js ada", os.path.exists(reveal_js))
+if os.path.exists(reveal_js):
+    isi_reveal = open(reveal_js).read()
+    cek("reveal.js pakai IntersectionObserver", "IntersectionObserver" in isi_reveal)
+    cek("reveal.js punya fallback tampil", "classList.add('tampil')" in isi_reveal)
+    cek("reveal.js hormati reduced-motion", "prefers-reduced-motion" in isi_reveal)
+cek("reveal.js dimuat di dashboard", "reveal.js" in html_dash)
+cek("area chart punya class khusus", "area-chart" in svg_chart)
+cek("pakai_grid bisa dimatikan",
+    chart.tren_svg(d["tren"], pakai_grid=False)["svg"].count("<line ") == 0,
+    chart.tren_svg(d["tren"], pakai_grid=False)["svg"].count("<line "))
+cek("grid tetap ada saat pakai_grid=True", svg_chart.count("<line ") >= 3,
+    svg_chart.count("<line "))
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
