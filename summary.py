@@ -99,24 +99,35 @@ def summary():
             return None
         return round((now_v - prev_v) / prev_v * 100)
 
+    pembanding = {a["nama"] for a in CFG["accounts"] if a.get("pembanding")}
+
+    # KPI hanya menghitung dosen, bukan akun pembanding — kalau tidak, angka kartu
+    # tidak akan sama dengan jumlah kolom tabel (temuan saat review UI).
+    rel_dosen = [p for p in rel_periode if p["nama"] not in pembanding]
+    rel_prev_dosen = [p for p in rel_prev if p["nama"] not in pembanding]
     tot = lambda lst, k: sum((p.get(k) or 0) for p in lst)
     kpi = {
-        "dosen_terpantau": len({p["nama"] for p in rel_periode}),
-        "konten": len(rel_periode),
-        "interaksi": tot(rel_periode, "likes") + tot(rel_periode, "comments") + tot(rel_periode, "shares"),
-        "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_periode),
-        "delta_konten": delta(len(rel_periode), len(rel_prev)),
+        "dosen_terpantau": len({p["nama"] for p in rel_dosen}),
+        "konten": len(rel_dosen),
+        "interaksi": tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),
+        "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_dosen),
+        "delta_konten": delta(len(rel_dosen), len(rel_prev_dosen)),
         "delta_interaksi": delta(
-            tot(rel_periode, "likes") + tot(rel_periode, "comments") + tot(rel_periode, "shares"),
-            tot(rel_prev, "likes") + tot(rel_prev, "comments") + tot(rel_prev, "shares")),
+            tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),
+            tot(rel_prev_dosen, "likes") + tot(rel_prev_dosen, "comments") + tot(rel_prev_dosen, "shares")),
         "delta_tayangan": delta(
-            sum((p.get("views") or 0) for p in rel_periode),
-            sum((p.get("views") or 0) for p in rel_prev)),
+            sum((p.get("views") or 0) for p in rel_dosen),
+            sum((p.get("views") or 0) for p in rel_prev_dosen)),
     }
+    # ringkasan akun pembanding ditampilkan terpisah, jelas bukan bagian penilaian
+    kpi["pembanding_post"] = len(rel_periode) - len(rel_dosen)
+    kpi["pembanding_interaksi"] = (
+        tot(rel_periode, "likes") + tot(rel_periode, "comments") + tot(rel_periode, "shares")
+        - kpi["interaksi"])
 
     # ---------- platform ----------
     per_plat = defaultdict(lambda: {"post": 0, "likes": 0, "comments": 0, "views": 0, "shares": 0})
-    for p in rel_periode:
+    for p in rel_dosen:
         d = per_plat[p["platform"]]
         d["post"] += 1
         d["likes"] += p["likes"] or 0
@@ -149,12 +160,11 @@ def summary():
                 d["pmb"] += 1
 
     pembanding = {a["nama"] for a in CFG["accounts"] if a.get("pembanding")}
-    for nama in [a["nama"] for a in akun
-                 if a["nama"] not in pembanding
-                 and not any(x.get("pembanding") and x["nama"] == a["nama"] for x in CFG["accounts"])]:
+    for nama in [a["nama"] for a in akun if a["nama"] not in pembanding]:
         dosen.setdefault(nama, {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
                                 "comments": 0, "shares": 0, "views": 0, "pmb": 0, "platform": set()})
-    dosen.pop("UBBG Official", None)
+    for nama in pembanding:
+        dosen.pop(nama, None)
 
     maks = {
         "konten": max([d["post_periode"] for d in dosen.values()] + [1]),
@@ -179,7 +189,9 @@ def summary():
                     (e_val, bobot["engagement"]), (q_val, bobot["kualitas"]),
                     (p_val, bobot["pmb"])]
         ada = [(v, w) for v, w in pasangan if v is not None]
-        skor = round(sum(v * w for v, w in ada) / sum(w for _, w in ada), 1) if sum(w for _, w in ada) else None
+        bobot_pakai = sum(w for _, w in ada)
+        jumlah_kontribusi = round(sum(v * w / 100 for v, w in ada), 1)
+        skor = round(jumlah_kontribusi / bobot_pakai * 100, 1) if bobot_pakai else None
         lbl, warna = label_skor(skor) if skor is not None else ("Belum dinilai", "abu")
         baris.append({
             "nama": nama, "post": d["post"], "relevan": d["relevan"],
@@ -187,6 +199,8 @@ def summary():
             "comments": d["comments"], "views": d["views"], "pmb": d["pmb"],
             "kelengkapan": [d["relevan"], d["post"]],
             "skor": skor, "status": lbl, "warna": warna,
+            "bobot_pakai": bobot_pakai,
+            "jumlah_kontribusi": jumlah_kontribusi,
             "komponen": {"konten": round(k_val, 1), "jangkauan": j_val and round(j_val, 1),
                          "engagement": e_val and round(e_val, 1),
                          "kualitas": q_val and round(q_val, 1), "pmb": p_val and round(p_val, 1)},
@@ -196,13 +210,44 @@ def summary():
         })
     baris.sort(key=lambda x: (x["skor"] is None, -(x["skor"] or 0)))
 
-    # tren: 12 minggu terakhir, hanya 8 minggu terakhir yang ditampilkan grafik
+    # ---------- tren per minggu ----------
     minggu = defaultdict(int)
     for p in rel:
         if p["_dt"]:
             minggu[p["_dt"].strftime("%G-W%V")] += 1
     semua_tren = [{"minggu": k, "post": v} for k, v in sorted(minggu.items())]
-    tren = semua_tren[-8:]
+    # sumbu X: minggu ISO berurutan tanpa lubang — kalau minggu kosong dilewati,
+    # titik berjarak sama padahal waktunya tidak, dan grafik jadi menyesatkan
+    ada = {t["minggu"]: t["post"] for t in semua_tren}
+    if semua_tren:
+        from datetime import date as _date
+        akhir = _date.fromisocalendar(int(semua_tren[-1]["minggu"][:4]),
+                                      int(semua_tren[-1]["minggu"][-2:]), 1)
+        runtun = []
+        for i in range(7, -1, -1):
+            d_ = akhir - __import__("datetime").timedelta(weeks=i)
+            kunci_ = f"{d_.isocalendar()[0]}-W{d_.isocalendar()[1]:02d}"
+            runtun.append({"minggu": kunci_, "post": ada.get(kunci_, 0)})
+        tren = runtun
+    else:
+        tren = []
+
+    # seri mingguan untuk sparkline tiap kartu statistik
+    def seri(kunci, bobot_list):
+        acc = defaultdict(int)
+        for p in rel:
+            if not p["_dt"]:
+                continue
+            k = p["_dt"].strftime("%G-W%V")
+            acc[k] += sum((p.get(x) or 0) for x in bobot_list)
+        return [{"minggu": w, "nilai": acc.get(w, 0)} for w in sorted(acc)][-8:]
+
+    spark = {
+        "konten": [t["post"] for t in tren],
+        "interaksi": [t["nilai"] for t in seri("interaksi", ("likes", "comments", "shares"))],
+        "tayangan": [t["nilai"] for t in seri("tayangan", ("views",))],
+        "pmb": [t["nilai"] for t in seri("pmb", ("pmb",))],
+    }
 
     # ---------- hashtag ----------
     tg = Counter()
@@ -238,6 +283,7 @@ def summary():
         "platform": platform,
         "dosen": baris,
         "tren": tren,
+        "spark": spark,
         "tags": [{"tag": k, "n": v} for k, v in tg.most_common(8)],
         "perhatian": perhatian,
         "log": [{k: l[k] for k in ("platform", "username", "status", "pesan")} for l in log],

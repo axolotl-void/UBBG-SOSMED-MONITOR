@@ -1,65 +1,116 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Kinerja Dosen{% endblock %}
-{% block sub %}Peringkat + rincian perhitungan skor{% endblock %}
 
 {% block isi %}
-<div class="info">Status: {% for a in d.ambang if a.min > 0 %}≥{{ a.min }} {{ a.label }}{% if not loop.last %} · {% endif %}{% endfor %}.
-  Ambang dan bobot bisa diubah di <a href="/target">Target &amp; Penilaian</a>.</div>
+<div class="kepala">
+  <div>
+    <h1>Kinerja <em>dosen</em></h1>
+    <div class="sub">Peringkat dan rincian perhitungan skor · {{ d.dosen|length }} dosen</div>
+  </div>
+  <div class="aksi">
+    <a class="tombol ghost" href="/export/kinerja.csv">{{ ikon('laporan', 15) }} Ekspor CSV</a>
+    <a class="tombol violet" href="/target">{{ ikon('target', 15) }} Ubah bobot</a>
+  </div>
+</div>
 
-<div class="card">
-<table>
-  <thead><tr><th>Dosen</th><th>Konten</th><th>Like</th><th>Komentar</th>
-    <th>Tayangan</th><th>PMB</th><th>Skor</th><th>Status</th></tr></thead>
-  <tbody>
-  {% for x in d.dosen %}
-    <tr>
-      <td>{{ loop.index }}. {{ x.nama }}<br>
-        <span class="pill">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} post pakai tag</span>
-        {% for p in x.platform %}<span class="pill">{{ p[:3] }}</span>{% endfor %}
-      </td>
-      <td class="num">{{ x.post_periode }}</td>
-      <td class="num">{{ x.likes|rupiah }}</td>
-      <td class="num">{{ x.comments|rupiah }}</td>
-      <td class="num">{{ x.views|rupiah if x.views else '—' }}</td>
-      <td class="num">{{ x.pmb if x.pmb else '—' }}</td>
-      <td class="num"><b>{{ x.skor if x.skor is not none else '—' }}</b><br>
-        <details><summary style="text-align:right">rincian</summary>
-          <div class="rinci" style="text-align:left">
-            <table>
-              <thead><tr><th>Komponen</th><th>Nilai</th><th>Bobot</th>
-                <th>Kontribusi</th><th>Dasar</th></tr></thead>
-              <tbody>
-              {% for row in rincian[x.nama] %}
-                <tr><td>{{ row.label }}</td>
-                  <td class="num">{{ row.nilai if row.nilai is not none else '—' }}</td>
-                  <td class="num">{{ row.bobot }}%</td>
-                  <td class="num">{{ row.kontribusi if row.kontribusi is not none else '—' }}</td>
-                  <td class="mut kecil">{{ row.dasar }}</td></tr>
-              {% endfor %}
-                <tr style="border-top:2px solid #cbd5e1">
-                  <td><b>Jumlah</b></td><td></td>
-                  <td class="num"><b>{{ x.bobot_pakai }}%</b></td>
-                  <td class="num"><b>{{ x.jumlah_kontribusi }}</b></td>
-                  <td class="mut kecil">{{ x.jumlah_kontribusi }} ÷ {{ x.bobot_pakai }}% =
-                    <b>{{ x.skor }}</b></td></tr>
-              </tbody>
-            </table>
-            <div class="kecil mut" style="margin-top:6px">Nilai 0–100 = capaian terhadap target
-              bulanan konten {{ d.target.post }} post · {{ d.target.views|rupiah }} tayangan ·
-              {{ d.target.engagement|rupiah }} interaksi · {{ d.target.pmb }} post PMB.
-              Kontribusi = nilai × bobot / 100.
-              Target diubah di <a href="/target">Target &amp; Penilaian</a>.</div>
-          </div>
-        </details>
-      </td>
-      <td><span class="badge" style="background:{{ warna_status[x.warna] }}">{{ x.status }}</span></td>
-    </tr>
-  {% else %}
-    <tr><td colspan="8" class="mut">belum ada data</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-<div class="kecil mut" style="margin-top:8px">Kosong (−) berarti tidak ada data, bukan nilai nol.
-  Dosen tanpa akun TikTok tidak dihukum di komponen jangkauan; bobotnya dinormalisasi ulang.</div>
+<div class="stat-grid">
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('dosen') }}</div><div class="label">Dosen dinilai</div></div>
+    <div class="nilai">{{ d.dosen|length }}</div>
+    <div class="bawah"><span class="huruf">periode {{ d.periode }}</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('post') }}</div><div class="label">Konten relevan</div></div>
+    <div class="nilai">{{ k.konten }}</div>
+    <div class="bawah"><span class="huruf">lolos filter hashtag</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('hati') }}</div><div class="label">Interaksi</div></div>
+    <div class="nilai">{{ k.interaksi|rupiah }}</div>
+    <div class="bawah"><span class="huruf">like + komentar + share</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('target') }}</div><div class="label">Ambang Sangat Baik</div></div>
+    <div class="nilai">≥ {{ d.ambang[0].min }}</div>
+    <div class="bawah"><span class="huruf">skor 0–100</span></div>
+  </div>
+</div>
+
+<div class="kaca">
+  <div class="panel-kepala">
+    <h2>Peringkat kinerja</h2>
+    <div class="tab-mini"><span class="on">{{ d.periode }}</span>
+      <span>{{ d.ambang[0].label }} ≥{{ d.ambang[0].min }}</span></div>
+  </div>
+  <div class="tabel-bungkus">
+    <table>
+      <thead><tr>
+        <th style="width:34px">#</th><th>Dosen</th><th>Konten</th><th>Like</th>
+        <th>Komentar</th><th>Tayangan</th><th>PMB</th><th>Skor</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+      {% for x in d.dosen %}
+        <tr data-cari="{{ x.nama }}">
+          <td class="num mut">{{ loop.index }}</td>
+          <td class="nama">
+            <span class="inisial" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>{{ x.nama }}
+            <small>
+              <span class="pill">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} post pakai tag</span>
+              {% for p in x.platform %}<span class="pill">{{ p[:3] }}</span>{% endfor %}
+            </small>
+          </td>
+          <td class="num">{{ x.post_periode }}</td>
+          <td class="num">{{ x.likes|rupiah }}</td>
+          <td class="num">{{ x.comments|rupiah }}</td>
+          <td class="num">{{ x.views|rupiah if x.views else '—' }}</td>
+          <td class="num">{{ x.pmb if x.pmb else '—' }}</td>
+          <td class="num" style="font-size:15px;letter-spacing:-.02em">
+            <b>{{ x.skor if x.skor is not none else '—' }}</b>
+          </td>
+          <td>
+            <span class="badge-pil" style="background:{{ nada[x.warna][0] }};color:{{ nada[x.warna][1] }}">
+              {{ x.status }}</span>
+          </td>
+        </tr>
+        <tr data-cari="{{ x.nama }} rincian">
+          <td></td>
+          <td colspan="8" style="padding-top:0">
+            <details class="rincian">
+              <summary>rincian perhitungan</summary>
+              <div class="rincian-isi">
+                <table>
+                  <thead><tr><th>Komponen</th><th>Nilai</th><th>Bobot</th>
+                    <th>Kontribusi</th><th>Dasar</th></tr></thead>
+                  <tbody>
+                  {% for row in rincian[x.nama] %}
+                    <tr><td>{{ row.label }}</td>
+                      <td class="num">{{ row.nilai if row.nilai is not none else '—' }}</td>
+                      <td class="num">{{ row.bobot }}%</td>
+                      <td class="num">{{ row.kontribusi if row.kontribusi is not none else '—' }}</td>
+                      <td class="mut kecil">{{ row.dasar }}</td></tr>
+                  {% endfor %}
+                    <tr class="jumlah"><td>Jumlah</td><td></td>
+                      <td class="num">{{ x.bobot_pakai }}%</td>
+                      <td class="num">{{ x.jumlah_kontribusi }}</td>
+                      <td class="kecil">{{ x.jumlah_kontribusi }} ÷ {{ x.bobot_pakai }}% =
+                        <b>{{ x.skor }}</b></td></tr>
+                  </tbody>
+                </table>
+                <div class="huruf" style="margin-top:8px">Nilai 0–100 = capaian terhadap target bulanan
+                  ({{ d.target.post }} post · {{ d.target.views|rupiah }} tayangan ·
+                  {{ d.target.engagement|rupiah }} interaksi · {{ d.target.pmb }} post PMB).
+                  Kontribusi = nilai × bobot / 100. Komponen tanpa data dibuang, bobotnya
+                  dinormalisasi ulang — bukan diisi 0.</div>
+              </div>
+            </details>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="kosong">belum ada data dosen</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

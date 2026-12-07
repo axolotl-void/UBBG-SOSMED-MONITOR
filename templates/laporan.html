@@ -1,26 +1,41 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Laporan{% endblock %}
-{% block sub %}Ekspor untuk lampiran rapat{% endblock %}
 
 {% block isi %}
-<div class="card">
-  <h2>Ekspor</h2>
-  <table>
-    <thead><tr><th>Berkas</th><th>Isi</th><th></th></tr></thead>
-    <tbody>
-      <tr><td>kinerja.csv</td>
-        <td class="mut kecil">Skor per dosen + komponen + nilai mentah, periode {{ d.periode }}</td>
-        <td><a href="/export/kinerja.csv"><button class="ghost">Unduh</button></a></td></tr>
-      <tr><td>post.csv</td>
-        <td class="mut kecil">Semua post mentah: platform, tanggal, tag, like, komentar, tayangan</td>
-        <td><a href="/export/post.csv"><button class="ghost">Unduh</button></a></td></tr>
-      <tr><td>status.csv</td>
-        <td class="mut kecil">Log pengumpulan terakhir</td>
-        <td><a href="/export/status.csv"><button class="ghost">Unduh</button></a></td></tr>
-    </tbody>
-  </table>
-  <div class="kecil mut" style="margin-top:10px">{{ d.dosen|length }} dosen dalam laporan ini.
-    CSV dibuka di Excel (pemisah titik koma, sesuai Excel Indonesia).
-    PDF cetak-layar belum dibuat.</div>
+<div class="kepala">
+  <div>
+    <h1>Ekspor <em>laporan</em></h1>
+    <div class="sub">Berkas CSV untuk lampiran rapat · {{ d.dosen|length }} dosen · {{ d.periode }}</div>
+  </div>
+</div>
+
+<div class="grid sama">
+  {% for nama, judul, ket, isi_ket in [
+    ('kinerja.csv', 'Kinerja dosen', 'Skor + komponen + nilai mentah', 'satu baris per dosen'),
+    ('post.csv', 'Post mentah', 'Platform, tanggal, tag, like, komentar, tayangan', 'semua post tersimpan'),
+    ('status.csv', 'Log pengumpulan', 'Waktu, platform, username, status, pesan', '500 baris terakhir')] %}
+  <div class="stat">
+    <div class="atas">
+      <div class="ikon">{{ ikon('laporan') }}</div>
+      <div class="label">{{ judul }}</div>
+    </div>
+    <div class="nilai" style="font-size:15px;font-weight:600;color:var(--mut)">{{ ket }}</div>
+    <div class="bawah" style="margin-top:12px">
+      <span class="huruf">{{ isi_ket }}</span>
+      <a class="tombol ghost kecil" href="/export/{{ nama }}">Unduh</a>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="kaca gelap" style="display:flex;flex-direction:column;justify-content:center;gap:8px">
+    <div class="label" style="font-size:11px;text-transform:uppercase;letter-spacing:.06em">
+      Catatan format</div>
+    <div style="font-size:12.5px;line-height:1.65">
+      Pemisah <b>titik koma (;)</b> — langsung rapi di Excel Indonesia.<br>
+      Angka kosong dibiarkan kosong, bukan 0.<br>
+      PDF cetak-layar belum dibuat.
+    </div>
+  </div>
 </div>
 {% endblock %}

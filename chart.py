@@ -1,13 +1,23 @@
-"""Helper tampilan: format angka, donut SVG, warna status. Tanpa dependency."""
-import math
+"""Helper tampilan: donut SVG, line chart area, sparkline, format angka."""
 
-NAVY = "#0B2A5B"
+NAVY = "#1C1B45"
+VIOLET = "#6C5CE7"
 ORANGE = "#F97316"
-PALET = ["#F97316", "#2563eb", "#8b5cf6", "#0d9488", "#db2777", "#64748b"]
+PALET = ["#6C5CE7", "#3B82F6", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
 WARNA_STATUS = {"hijau": "#15803d", "hijau-muda": "#4d7c0f", "kuning": "#a16207",
                 "merah": "#b91c1c", "abu": "#6b7280"}
-WARNA_LOG = {"ok": "#15803d", "gagal": "#b91c1c", "private": "#a16207",
-             "kosong": "#a16207", "notfound": "#b91c1c"}
+WARNA_LOG = {"ok": "#22c55e", "gagal": "#ef4444", "private": "#f59e0b",
+             "kosong": "#f59e0b", "notfound": "#ef4444"}
+# nada lembut untuk badge (bg, teks)
+NADA = {
+    "hijau": ("#dcfce7", "#15803d"),
+    "hijau-muda": ("#ecfccb", "#3f6212"),
+    "kuning": ("#fef3c7", "#a16207"),
+    "merah": ("#fee2e2", "#b91c1c"),
+    "abu": ("#f1f5f9", "#475569"),
+    "violet": ("#ede9fe", "#5b21b6"),
+    "biru": ("#dbeafe", "#1d4ed8"),
+}
 
 
 def rupiah(n):
@@ -18,51 +28,129 @@ def pct(v):
     return "—" if v is None else f"{v:+d}%"
 
 
-def donut(parts, size=150, tebal=22):
-    """parts: [(label, nilai, warna)] -> (svg, total)."""
+def _arc(cx, cy, r, a1, a2, besar):
+    x1, y1 = cx + r * __import__("math").cos(a1), cy + r * __import__("math").sin(a1)
+    x2, y2 = cx + r * __import__("math").cos(a2), cy + r * __import__("math").sin(a2)
+    return f"M {x1:.2f} {y1:.2f} A {r} {r} 0 {besar} 1 {x2:.2f} {y2:.2f}"
+
+
+def donut(parts, size=150, tebal=20, celah=2.0):
+    """parts: [(label, nilai, warna)] -> (svg, total). Cincin dengan celah halus."""
+    import math
     total = sum(p[1] for p in parts) or 1
     cx = cy = size / 2
     r = (size - tebal) / 2
     sudut = -90.0
     busur = []
-    for _label, nilai, warna in parts:
-        if nilai <= 0:
-            continue
+    nyata = [(n, v, w) for n, v, w in parts if v > 0]
+    for i, (_label, nilai, warna) in enumerate(nyata):
         d = nilai / total * 360
-        if d >= 359.99:  # segmen penuh: arc 360 derajat tidak bisa digambar
+        gap = celah if len(nyata) > 1 else 0
+        if d >= 359.99:
             busur.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
                          f'stroke="{warna}" stroke-width="{tebal}"/>')
             sudut += d
             continue
-        a1, a2 = math.radians(sudut), math.radians(sudut + d)
-        x1, y1 = cx + r * math.cos(a1), cy + r * math.sin(a1)
-        x2, y2 = cx + r * math.cos(a2), cy + r * math.sin(a2)
+        a1 = math.radians(sudut + gap / 2)
+        a2 = math.radians(sudut + d - gap / 2)
         besar = 1 if d > 180 else 0
-        busur.append(f'<path d="M {x1:.2f} {y1:.2f} A {r} {r} 0 {besar} 1 {x2:.2f} {y2:.2f}" '
-                     f'fill="none" stroke="{warna}" stroke-width="{tebal}"/>')
+        busur.append(f'<path d="{_arc(cx, cy, r, a1, a2, besar)}" fill="none" '
+                     f'stroke="{warna}" stroke-width="{tebal}" stroke-linecap="round"/>')
         sudut += d
-    return (f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}">'
-            + "".join(busur) + "</svg>"), total
+    return (f'<svg width="{size}" height="{size}" viewBox="0 0 {size} {size}" '
+            f'role="img">' + "".join(busur) + "</svg>"), total
 
 
-def tren_svg(tren, lebar=46, tinggi=120):
-    """Bar chart sederhana dari [(minggu, post)]."""
+def tren_svg(tren, lebar=1000, tinggi=220, kunci="post", warna=VIOLET, id_="tren"):
+    """Line chart dengan area gradient + titik. viewBox lebar (≈4,5:1) supaya saat
+    dilebarkan ke panel tetap proporsional tanpa letterbox."""
     if not tren:
         return None
-    mx = max([t["post"] for t in tren] + [1])
-    bars = "".join(
-        f'<text x="{i*lebar+lebar/2}" y="{104-t["post"]/mx*80}" fill="#111827" '
-        f'font-size="10" text-anchor="middle">{t["post"]}</text>'
-        f'<rect x="{i*lebar+10}" y="{108-t["post"]/mx*80}" width="26" '
-        f'height="{max(2, t["post"]/mx*80)}" fill="{ORANGE}" rx="3"/>'
+    nilai = [t[kunci] for t in tren]
+    mx = max(nilai + [1]) * 1.15  # headroom supaya titik puncak tidak menempel tepi
+    n = len(tren)
+    pad_x, pad_y = 30, 30
+    w, h = lebar, tinggi
+    langkah = (w - pad_x * 2) / max(n - 1, 1)
+
+    def X(i):
+        return pad_x + i * langkah
+
+    def Y(v):
+        return h - pad_y - (v / mx) * (h - pad_y * 2)
+
+    titik = [(X(i), Y(v)) for i, v in enumerate(nilai)]
+    garis = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in titik)
+    area = f"{garis} L {titik[-1][0]:.1f} {h - pad_y} L {titik[0][0]:.1f} {h - pad_y} Z"
+
+    titik_svg = "".join(
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="#fff" stroke="{warna}" '
+        f'stroke-width="2.2"><title>{t["minggu"]}: {v} {kunci}</title></circle>'
+        for (x, y), v, t in zip(titik, nilai, tren))
+    label = "".join(
+        f'<text x="{X(i):.1f}" y="{h - 6}" font-size="10" fill="#8b8ba7" '
+        f'text-anchor="middle">{t["minggu"][-2:]}</text>'
         for i, t in enumerate(tren))
-    labels = "".join(
-        f'<span style="width:{lebar}px;text-align:center;flex:none">{t["minggu"][-2:]}</span>'
-        for t in tren)
+    nilai_svg = "".join(
+        f'<text x="{x:.1f}" y="{y - 11:.1f}" font-size="10.5" font-weight="600" '
+        f'fill="#3b3b57" text-anchor="middle">{v}</text>'
+        for (x, y), v in zip(titik, nilai))
+
+    # gridline horizontal + label sumbu Y supaya besaran terbaca
+    langkah_y = max(1, int(mx / 4))
+    grid = []
+    for i in range(0, 6):
+        v = langkah_y * i
+        if v > mx:
+            break
+        y = Y(v)
+        grid.append(
+            f'<line x1="{pad_x}" y1="{y:.1f}" x2="{w - pad_x}" y2="{y:.1f}" '
+            f'stroke="#ececf6" stroke-width="1"/>'
+            f'<text x="{pad_x - 6}" y="{y + 3.5:.1f}" font-size="9.5" fill="#a5a5be" '
+            f'text-anchor="end">{v}</text>')
+    grid.append(f'<text x="{pad_x - 6}" y="{pad_y - 12}" font-size="9.5" '
+                f'fill="#a5a5be" text-anchor="end">post</text>')
+
     return {
-        "svg": (f'<svg viewBox="0 0 {len(tren)*lebar} {tinggi}" style="width:100%;'
-                f'height:{tinggi}px">{bars}'
-                f'<line x1="0" y1="108" x2="{len(tren)*lebar}" y2="108" stroke="#e3e6eb"/></svg>'),
-        "labels": labels,
-        "total": sum(t["post"] for t in tren),
+        "svg": (f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;'
+                f'aspect-ratio:{w}/{h}" class="chart" role="img" '
+                f'aria-label="Tren {kunci} per minggu">'
+                f'<defs><linearGradient id="g{id_}" x1="0" y1="0" x2="0" y2="1">'
+                f'<stop offset="0%" stop-color="{warna}" stop-opacity=".28"/>'
+                f'<stop offset="100%" stop-color="{warna}" stop-opacity="0"/>'
+                f'</linearGradient></defs>'
+                f'{"".join(grid)}'
+                f'<path d="{area}" fill="url(#g{id_})"/>'
+                f'<path d="{garis}" fill="none" stroke="{warna}" stroke-width="2.2" '
+                f'stroke-linejoin="round" stroke-linecap="round"/>'
+                f'{nilai_svg}{titik_svg}{label}</svg>'),
+        "total": sum(nilai),
     }
+
+
+def sparkline(deret, lebar=120, tinggi=34, warna=VIOLET):
+    """Sparkline mini tanpa sumbu, untuk kartu statistik. deret: list angka."""
+    deret = [v or 0 for v in (deret or [])]
+    if len(deret) < 2:
+        return ""
+    if not any(deret):  # semua nol: abu-abu, jangan hijau (hijau = positif)
+        warna = "#cbd5e1"
+    mx = max(deret + [1])
+    mn = min(deret)
+    span = (mx - mn) or 1
+    n = len(deret)
+    langkah = lebar / max(n - 1, 1)
+    titik = [(i * langkah, tinggi - 3 - ((v - mn) / span) * (tinggi - 6))
+             for i, v in enumerate(deret)]
+    garis = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in titik)
+    area = f"{garis} L {lebar} {tinggi} L 0 {tinggi} Z"
+    uid = "s" + str(abs(hash(tuple(deret))) % 99999)
+    return (f'<svg viewBox="0 0 {lebar} {tinggi}" class="spark" aria-hidden="true">'
+            f'<defs><linearGradient id="{uid}" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0%" stop-color="{warna}" stop-opacity=".30"/>'
+            f'<stop offset="100%" stop-color="{warna}" stop-opacity="0"/>'
+            f'</linearGradient></defs>'
+            f'<path d="{area}" fill="url(#{uid})"/>'
+            f'<path d="{garis}" fill="none" stroke="{warna}" stroke-width="1.8" '
+            f'stroke-linejoin="round" stroke-linecap="round"/></svg>')

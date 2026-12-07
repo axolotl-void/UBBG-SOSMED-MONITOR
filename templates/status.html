@@ -1,44 +1,99 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Status Pengumpulan{% endblock %}
-{% block sub %}Hijau/merah per akun — ini yang menjawab “kok kosong?”{% endblock %}
 
 {% block isi %}
-{% if d.perhatian %}
-<div class="warn"><b>Perlu ditindak:</b><ul>
-  {% for p in d.perhatian %}<li><b>{{ p.teks }}</b> — {{ p.detail }}</li>{% endfor %}
-</ul></div>
-{% endif %}
-
-<div class="info">Arti status: <b>OK</b> = data berhasil diambil (bukan berarti akun sudah
-  diverifikasi). <b>PRIVATE</b> = akun dikunci. <b>GAGAL</b> = provider menolak/error.
-  <b>KOSONG</b> = akun terbaca tapi tidak ada post dikembalikan. Verifikasi identitas
-  dilakukan di <a href="/data-dosen">Data Dosen</a>.</div>
-
-<div class="kpi">
-  <div class="card"><div class="lbl">Akun diproses</div>
-    <div class="val">{{ d.log|length }}</div></div>
-  <div class="card"><div class="lbl">Berhasil</div>
-    <div class="val" style="color:#15803d">{{ ok }}</div></div>
-  <div class="card"><div class="lbl">Gagal</div>
-    <div class="val" style="color:#b91c1c">{{ d.log|length - ok }}</div></div>
-  <div class="card"><div class="lbl">Snapshot terakhir</div>
-    <div class="val" style="font-size:16px">{{ d.snapshot or '—' }}</div></div>
+<div class="kepala">
+  <div>
+    <h1>Status <em>pengumpulan</em></h1>
+    <div class="sub">Hijau/merah per akun — halaman yang menjawab “kok kosong?”</div>
+  </div>
+  <div class="aksi">
+    <a class="tombol ghost" href="/export/status.csv">{{ ikon('laporan', 15) }} Ekspor log</a>
+    <a class="tombol violet" href="/data-dosen">{{ ikon('dosen', 15) }} Kelola akun</a>
+  </div>
 </div>
 
-<div class="card">
-  <h2>Status pengumpulan terakhir</h2>
-  <table>
-    <thead><tr><th>Platform</th><th>Akun</th><th>Status</th><th>Keterangan</th></tr></thead>
-    <tbody>
-    {% for l in d.log %}
-      <tr><td>{{ l.platform }}</td><td>@{{ l.username }}</td>
-        <td><span class="badge" style="background:{{ warna_log.get(l.status, '#6b7280') }}">
-          {{ l.status|upper }}</span></td>
-        <td class="kecil">{{ l.pesan }}</td></tr>
-    {% else %}
-      <tr><td colspan="4" class="mut">belum ada log</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="stat-grid">
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('status') }}</div><div class="label">Akun diproses</div></div>
+    <div class="nilai">{{ d.log|length }}</div>
+    <div class="bawah"><span class="huruf">snapshot terakhir</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon" style="background:#dcfce7;color:#15803d">{{ ikon('cek') }}</div>
+      <div class="label">Berhasil</div></div>
+    <div class="nilai" style="color:#15803d">{{ ok }}</div>
+    <div class="bawah"><span class="huruf">data masuk database</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon" style="background:#fee2e2;color:#b91c1c">{{ ikon('peringatan') }}</div>
+      <div class="label">Gagal</div></div>
+    <div class="nilai" style="color:#b91c1c">{{ d.log|length - ok }}</div>
+    <div class="bawah"><span class="huruf">perlu dicek manual</span></div>
+  </div>
+  <div class="stat">
+    <div class="atas"><div class="ikon">{{ ikon('lonceng') }}</div><div class="label">Perlu ditindak</div></div>
+    <div class="nilai">{{ d.perhatian|length }}</div>
+    <div class="bawah"><span class="huruf">lihat daftar di bawah</span></div>
+  </div>
+</div>
+
+{% if d.perhatian %}
+<div class="grid sama">
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Perlu ditindak</h2></div>
+    <div class="ingat">
+      {% for p in d.perhatian %}
+      <div class="item {{ 'bahaya' if p.jenis in ('kolektor','kosong') else ('info' if p.jenis == 'verifikasi' else '') }}">
+        <span class="ikon">{{ ikon('peringatan', 15) }}</span>
+        <div class="isi"><b>{{ p.teks }}</b><span>{{ p.detail }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Arti status</h2></div>
+    <div style="display:flex;flex-direction:column;gap:9px;font-size:12px">
+      <div><span class="badge-pil" style="background:#dcfce7;color:#15803d">OK</span>
+        &nbsp;data berhasil diambil — <span class="mut">bukan berarti akun sudah diverifikasi</span></div>
+      <div><span class="badge-pil" style="background:#fef3c7;color:#a16207">PRIVATE</span>
+        &nbsp;akun dikunci, tidak bisa dibaca</div>
+      <div><span class="badge-pil" style="background:#fee2e2;color:#b91c1c">GAGAL</span>
+        &nbsp;provider menolak atau error</div>
+      <div><span class="badge-pil" style="background:#fef3c7;color:#a16207">KOSONG</span>
+        &nbsp;akun terbaca tapi tidak ada post dikembalikan</div>
+    </div>
+    <div class="huruf" style="margin-top:12px">Verifikasi identitas dilakukan di
+      <a href="/data-dosen">Data Dosen</a>.</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="kaca">
+  <div class="panel-kepala">
+    <h2>Log pengumpulan terakhir</h2>
+    <span class="kecil mut">{{ d.snapshot or '—' }}</span>
+  </div>
+  <div class="tabel-bungkus">
+    <table>
+      <thead><tr><th>Platform</th><th>Akun</th><th>Status</th><th>Keterangan</th></tr></thead>
+      <tbody>
+      {% for l in d.log %}
+        <tr data-cari="{{ l.username }} {{ l.platform }}">
+          <td style="text-transform:capitalize">{{ l.platform }}</td>
+          <td class="nama">@{{ l.username }}</td>
+          <td>
+            <span class="badge-pil" style="background:{{ warna_log.get(l.status,'#6b7280') }};color:#fff">
+              {{ l.status|upper }}</span>
+          </td>
+          <td class="mut kecil">{{ l.pesan }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="kosong">belum ada log pengumpulan</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endblock %}

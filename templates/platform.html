@@ -1,53 +1,86 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Analisis Platform{% endblock %}
-{% block sub %}Perbandingan IG vs TikTok, keterbatasan data{% endblock %}
 
 {% block isi %}
-<div class="grid2">
-  <div class="card">
-    <h2>Ringkasan per platform (periode ini)</h2>
-    <table>
-      <thead><tr><th>Platform</th><th>Konten</th><th>Like</th><th>Komentar</th>
-        <th>Tayangan</th><th>Share</th><th>Status data</th></tr></thead>
-      <tbody>
-      {% for p in d.platform %}
-        <tr><td style="text-transform:capitalize">{{ p.nama }}</td>
-          <td class="num">{{ p.post if p.post else '—' }}</td>
-          <td class="num">{{ p.likes|rupiah if p.likes else '—' }}</td>
-          <td class="num">{{ p.comments|rupiah if p.comments else '—' }}</td>
-          <td class="num">{{ p.views|rupiah if p.views else '—' }}</td>
-          <td class="num">{{ p.shares|rupiah if p.shares else '—' }}</td>
-          <td class="kecil mut">{{ 'tersedia' if p.tersedia else 'tidak tersedia (profil pribadi)' }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+<div class="kepala">
+  <div>
+    <h1>Analisis <em>platform</em></h1>
+    <div class="sub">Instagram vs TikTok · {{ d.periode }} · keterbatasan data ditandai jelas</div>
   </div>
-
-  <div class="card">
-    <h2>Rata-rata per konten</h2>
-    <table>
-      <thead><tr><th>Platform</th><th>Like/konten</th><th>Total like</th><th>Rasio</th></tr></thead>
-      <tbody>
-      {% for p in d.platform if p.post %}
-        <tr><td style="text-transform:capitalize">{{ p.nama }}</td>
-          <td class="num">{{ ((p.likes + p.comments) / p.post)|round(1) }}</td>
-          <td class="num">{{ p.likes|rupiah }}</td>
-          <td class="num">{{ (p.likes / p.views)|round(3) if p.views else '—' }}</td></tr>
-      {% else %}
-        <tr><td colspan="4" class="mut">belum ada</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    <div class="kecil mut" style="margin-top:10px">Rasio = like dibagi tayangan. TikTok saja
-      yang punya tayangan, jadi perbandingan lintas platform dibatasi pada like dan komentar.</div>
+  <div class="aksi">
+    <a class="tombol ghost" href="/export/post.csv">{{ ikon('laporan', 15) }} Data mentah</a>
   </div>
 </div>
 
-<div class="card">
-  <h2>Hashtag terdeteksi</h2>
-  {% for t in d.tags %}<span class="tag">#{{ t.tag }} <b>{{ t.n }}</b></span>{% else %}
-    <span class="mut">—</span>{% endfor %}
-  <div class="kecil mut" style="margin-top:10px">Tag resmi (OR, tidak menambah biaya):
-    {% for t in hashtags %}<span class="tag">#{{ t }}</span>{% endfor %}</div>
+<div class="grid sama">
+  {% for p in d.platform %}
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2 style="text-transform:capitalize">{{ p.nama }}</h2>
+      {% if p.tersedia %}
+        <span class="badge-pil" style="background:#dcfce7;color:#15803d">
+          <span class="titik-hidup"></span>tersedia</span>
+      {% else %}
+        <span class="badge-pil" style="background:#f1f5f9;color:#64748b">tidak tersedia</span>
+      {% endif %}
+    </div>
+    <div style="display:flex;gap:22px;flex-wrap:wrap">
+      <div>
+        <div class="huruf">Konten relevan</div>
+        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.post }}</div>
+      </div>
+      <div>
+        <div class="huruf">Like</div>
+        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.likes|rupiah if p.likes else '—' }}</div>
+      </div>
+      <div>
+        <div class="huruf">Komentar</div>
+        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.comments|rupiah if p.comments else '—' }}</div>
+      </div>
+      <div>
+        <div class="huruf">Tayangan</div>
+        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.views|rupiah if p.views else '—' }}</div>
+      </div>
+    </div>
+    {% if p.post %}
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #eeeef8;display:flex;
+      justify-content:space-between;font-size:12px">
+      <span class="mut">Rata-rata per konten</span>
+      <b>{{ ((p.likes + p.comments) / p.post)|round(1) }} interaksi</b>
+    </div>
+    {% endif %}
+    {% if not p.tersedia %}
+    <div class="huruf" style="margin-top:14px;color:#b91c1c">
+      Profil pribadi tidak terbaca API, bahkan berbayar. Perlu Page resmi.
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="grid sama">
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Hashtag terdeteksi</h2>
+      <span class="kecil mut">{{ d.tags|sum(attribute='n') }} kemunculan</span></div>
+    {% for t in d.tags %}
+      <span class="tag">#{{ t.tag }} <b>{{ t.n }}</b></span>
+    {% else %}
+      <div class="kosong">belum ada hashtag terdeteksi</div>
+    {% endfor %}
+  </div>
+
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Tag resmi dipantau</h2>
+      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">
+        {{ hashtags|length }} tag</span></div>
+    <div class="huruf" style="margin-bottom:10px">Filter OR — post dihitung kalau punya
+      <b>salah satu</b> tag ini. Tidak menambah biaya pengambilan data.</div>
+    {% for t in hashtags %}
+      <span class="tag">#{{ t }}</span>
+    {% endfor %}
+    <div class="huruf" style="margin-top:12px">Hashtag di komentar pertama tidak terbaca
+      provider. Tag wajib di caption.</div>
+  </div>
 </div>
 {% endblock %}

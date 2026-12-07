@@ -1,59 +1,113 @@
+{% from '_ikon.html' import ikon %}
 <!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block judul %}Dashboard{% endblock %} — UBBG</title>
+<title>{% block judul %}Dashboard{% endblock %} — UBBG Monitoring</title>
+<meta name="theme-color" content="#1C1B45">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%236C5CE7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>U</text></svg>">
 </head>
 <body>
 <div class="shell">
-  <aside>
-    <div class="brand"><b>UBBG</b>
-      <span>Universitas Bina Bangsa Getsempena</span></div>
+
+  <aside class="rail">
+    <div class="logo" title="UBBG Monitoring">U</div>
     <nav>
       {% set menu = [
-        ('dashboard', '/dashboard', 'Dashboard'),
-        ('kinerja',   '/kinerja',   'Kinerja Dosen'),
-        ('platform',  '/platform',  'Analisis Platform'),
-        ('target',    '/target',    'Target & Penilaian'),
-        ('data-dosen','/data-dosen','Data Dosen'),
-        ('status',    '/status',    'Status Pengumpulan'),
-        ('laporan',   '/laporan',   'Laporan')
+        ('dashboard','/dashboard','dashboard','Dashboard'),
+        ('kinerja','/kinerja','kinerja','Kinerja Dosen'),
+        ('platform','/platform','platform','Analisis Platform'),
+        ('target','/target','target','Target & Penilaian'),
+        ('dosen','/data-dosen','dosen','Data Dosen'),
+        ('status','/status','status','Status Pengumpulan'),
+        ('laporan','/laporan','laporan','Laporan')
       ] %}
-      {% for kunci, tautan, label in menu %}
-      <a href="{{ tautan }}" class="{{ 'aktif' if aktif == kunci else '' }}">
-        {{ label }}
+      {% for kunci, tautan, ik, label in menu %}
+      <a href="{{ tautan }}" class="{{ 'aktif' if aktif == kunci else '' }}"
+         aria-label="{{ label }}" {% if aktif == kunci %}aria-current="page"{% endif %}>
+        {{ ikon(ik) }}
+        <span class="tip">{{ label }}</span>
         {% if kunci == 'status' and jumlah_perhatian %}
-          <small>{{ jumlah_perhatian }}</small>
+          <span class="notif">{{ jumlah_perhatian }}</span>
         {% endif %}
       </a>
       {% endfor %}
     </nav>
+    <div class="bawah">
+      <a href="/laporan" aria-label="Unduh laporan">
+        {{ ikon('laporan') }}<span class="tip">Unduh laporan</span>
+      </a>
+    </div>
   </aside>
-  <main>
-    <div class="top">
-      <div>
-        <h1>{% block h1 %}{{ self.judul() }}{% endblock %}</h1>
-        <div class="sub">{% block sub %}{% endblock %}</div>
+
+  <div class="utama">
+
+    <div class="topbar">
+      <div class="merek"><span class="dot"></span> UBBG <span class="mut" style="font-weight:500">Monitoring</span></div>
+      <div class="pemisah"></div>
+      <div class="crumb">FSTIK <span class="mut">›</span> Ilmu Komputer</div>
+      <div class="cari">
+        {{ ikon('cari', 15) }}
+        <input type="text" placeholder="Cari dosen, akun, atau hashtag…" id="cari-global"
+               aria-label="Cari" autocomplete="off">
+        <kbd>⌘K</kbd>
       </div>
-      <div class="kecil mut" style="text-align:right">
-        Periode <b>{{ d.periode }}</b>
-        {% if d.berjalan %}<span class="pill">berjalan</span>{% endif %}<br>
-        Snapshot {{ d.snapshot or 'belum ada' }}
+      <div class="kanan">
+        <span class="pill" title="Periode aktif">{{ d.periode }}{% if d.berjalan %} · berjalan{% endif %}</span>
+        <span class="ikon-tombol" title="Status pengumpulan: {{ jumlah_perhatian }} perlu ditindak">
+          {{ ikon('lonceng') }}
+          {% if jumlah_perhatian %}<span class="titik"></span>{% endif %}
+        </span>
+        <div class="avatar">
+          <div class="bulat">AD</div>
+          <div>
+            <div class="nama">Admin Prodi</div>
+            <div class="peran">Ketua Program Studi</div>
+          </div>
+        </div>
       </div>
     </div>
 
     {% with pesan = get_flashed_messages() %}
-      {% for p in pesan %}<div class="flash">{{ p }}</div>{% endfor %}
+      {% for p in pesan %}
+      <div class="flash">{{ ikon('cek', 15) }} {{ p }}</div>
+      {% endfor %}
     {% endwith %}
 
     {% block isi %}{% endblock %}
 
-    <footer>Data: Apify (Instagram profile scraper, TikTok scraper) ·
-      Hasil pengukuran nyata, bukan contoh.
-      Angka yang belum tersedia ditandai —, bukan 0.</footer>
-  </main>
+    <footer>
+      Sumber data: Apify — Instagram Profile Scraper, TikTok Scraper ·
+      snapshot {{ d.snapshot or 'belum ada' }} ·
+      {% if d.berjalan %}periode berjalan, angka bisa berubah{% else %}periode tertutup{% endif %}<br>
+      Angka yang belum tersedia ditandai <b>—</b>, bukan 0. Tidak ada angka contoh di halaman ini.
+    </footer>
+  </div>
 </div>
+<script>
+// ⌘K / Ctrl+K fokus ke kotak cari
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const c = document.getElementById('cari-global');
+    if (c) c.focus();
+  }
+});
+// pencarian sederhana: saring baris tabel & kartu berdasarkan teks
+const cari = document.getElementById('cari-global');
+if (cari) {
+  cari.addEventListener('input', () => {
+    const q = cari.value.trim().toLowerCase();
+    document.querySelectorAll('[data-cari]').forEach(el => {
+      el.style.display = !q || el.dataset.cari.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+}
+</script>
 </body>
 </html>

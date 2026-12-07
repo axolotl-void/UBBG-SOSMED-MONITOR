@@ -1,53 +1,83 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Target &amp; Penilaian{% endblock %}
-{% block sub %}Bobot skor, ambang status, target bulanan{% endblock %}
 
 {% block isi %}
-<div class="grid2">
-  <div class="card">
-    <h2>Bobot skor kinerja</h2>
-    <form method="post" action="/target">
-      <table><tbody>
-      {% for k, label in [('konten','Konten publikasi'),('jangkauan','Jangkauan/tayangan'),
-                          ('engagement','Engagement'),('kualitas','Kualitas konten (manual)'),
-                          ('pmb','Promosi PMB')] %}
-        <tr><td>{{ label }}</td>
-          <td style="text-align:right">
-            <input type="number" name="{{ k }}" value="{{ d.bobot[k] }}" min="0" max="100"
-                   style="width:80px"> %</td></tr>
-      {% endfor %}
-        <tr><td class="mut">Total</td>
-          <td class="num mut">{{ d.bobot|sum_bobot }} %</td></tr>
-      </tbody></table>
-      <div style="margin-top:12px"><button type="submit">Simpan bobot</button></div>
-      <div class="kecil mut" style="margin-top:8px">Menyimpan bobot baru membuat versi baru.
-        Skor periode lama tidak diubah — supaya dosen yang kemarin “Sangat Baik” tidak berubah
-        status secara retroaktif.</div>
-    </form>
-  </div>
-
-  <div class="card">
-    <h2>Ambang status</h2>
-    <table><tbody>
-    {% for a in d.ambang %}
-      <tr><td>{{ a.label }}</td><td class="num">≥ {{ a.min }}</td></tr>
-    {% endfor %}
-    </tbody></table>
-    <div class="kecil mut" style="margin-top:10px">Ambang diubah di <code>config.json</code>
-      agar perubahannya tercatat di versi berkas, bukan lewat klik yang tidak berjejak.</div>
+<div class="kepala">
+  <div>
+    <h1>Target &amp; <em>penilaian</em></h1>
+    <div class="sub">Bobot skor, ambang status, dan target bulanan · versi bobot {{ d.bobot.versi }}</div>
   </div>
 </div>
 
-<div class="card">
-  <h2>Target bulanan (dasar normalisasi)</h2>
-  <table>
-    <thead><tr><th>Metrik</th><th>Target</th></tr></thead>
-    <tbody>
-      <tr><td>Post relevan per dosen</td><td class="num">{{ d.target.post }}</td></tr>
-      <tr><td>Tayangan TikTok</td><td class="num">{{ d.target.views|rupiah }}</td></tr>
-      <tr><td>Interaksi</td><td class="num">{{ d.target.engagement|rupiah }}</td></tr>
-      <tr><td>Post promosi PMB</td><td class="num">{{ d.target.pmb }}</td></tr>
-    </tbody>
-  </table>
+<div class="grid sama">
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Bobot skor kinerja</h2>
+      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">{{ d.bobot.versi }}</span>
+    </div>
+    <form method="post" action="/target">
+      {% for k, label, warna in [
+          ('konten','Konten publikasi', '#6C5CE7'),
+          ('jangkauan','Jangkauan / tayangan', '#3B82F6'),
+          ('engagement','Engagement', '#0EA5E9'),
+          ('kualitas','Kualitas konten (manual)', '#22C55E'),
+          ('pmb','Promosi PMB', '#F59E0B')] %}
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;
+        {% if not loop.last %}border-bottom:1px solid #f2f2fa{% endif %}">
+        <span style="width:9px;height:9px;border-radius:3px;background:{{ warna }};flex:none"></span>
+        <label class="f" style="margin:0;flex:1;text-transform:none;letter-spacing:0;
+          font-size:12.5px;color:#3d3d5c">{{ label }}</label>
+        <input type="number" name="{{ k }}" value="{{ d.bobot[k] }}" min="0" max="100"
+               style="width:82px;text-align:right" aria-label="bobot {{ label }}">
+        <span class="mut kecil" style="width:12px">%</span>
+      </div>
+      {% endfor %}
+      <div style="display:flex;justify-content:space-between;padding:12px 0 0;
+        border-top:1.5px solid #eeeef8;margin-top:4px">
+        <span class="mut kecil">Total</span>
+        <b>{{ d.bobot|sum_bobot }} %</b>
+      </div>
+      <div style="margin-top:16px"><button class="violet" type="submit">
+        {{ ikon('cek', 15) }} Simpan bobot</button></div>
+      <div class="huruf" style="margin-top:10px">Menyimpan bobot baru membuat <b>versi baru</b>.
+        Skor periode lama tidak diubah — supaya dosen yang kemarin “Sangat Baik” tidak
+        berubah status secara retroaktif.</div>
+    </form>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="kaca">
+      <div class="panel-kepala"><h2>Ambang status</h2></div>
+      {% for a in d.ambang %}
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;
+        {% if not loop.last %}border-bottom:1px solid #f2f2fa{% endif %}">
+        <span class="badge-pil" style="background:{{ nada[a.warna][0] }};color:{{ nada[a.warna][1] }}">
+          {{ a.label }}</span>
+        <span style="margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums">
+          ≥ {{ a.min }}</span>
+      </div>
+      {% endfor %}
+      <div class="huruf" style="margin-top:10px">Ambang diubah di <code>config.json</code> agar
+        perubahannya tercatat di versi berkas, bukan lewat klik yang tidak berjejak.</div>
+    </div>
+
+    <div class="kaca">
+      <div class="panel-kepala"><h2>Target bulanan</h2>
+        <span class="kecil mut">dasar normalisasi nilai 0–100</span></div>
+      {% for label, nilai, ikon_nm in [
+          ('Post relevan per dosen', d.target.post, 'post'),
+          ('Tayangan TikTok', d.target.views|rupiah, 'mata'),
+          ('Interaksi', d.target.engagement|rupiah, 'hati'),
+          ('Post promosi PMB', d.target.pmb, 'target')] %}
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 0;
+        {% if not loop.last %}border-bottom:1px solid #f2f2fa{% endif %}">
+        <span class="mut">{{ ikon(ikon_nm, 15) }}</span>
+        <span style="flex:1;font-size:12.5px">{{ label }}</span>
+        <b style="font-variant-numeric:tabular-nums">{{ nilai }}</b>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
 </div>
 {% endblock %}

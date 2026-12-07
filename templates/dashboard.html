@@ -1,130 +1,204 @@
 {% extends 'base.html' %}
-{% block judul %}Monitoring Kinerja Dosen — Media Sosial{% endblock %}
-{% block sub %}Program Studi Ilmu Komputer · FSTIK UBBG{% endblock %}
+{% from '_ikon.html' import ikon %}
+{% block judul %}Dashboard{% endblock %}
 
-{% macro kartu(lbl, val, hint, dl=None) %}
-<div class="card">
-  <div class="lbl">{{ lbl }}</div>
-  <div class="val">{{ val }}
-    {% if dl is not none %}
-      <span class="delta {{ 'naik' if dl > 0 else ('turun' if dl < 0 else 'nol') }}">{{ dl|pct }}</span>
-    {% else %}
-      <span class="delta nol" title="butuh data periode sebelumnya">—</span>
-    {% endif %}
+{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='violet') %}
+<div class="stat">
+  <div class="atas">
+    <div class="ikon">{{ ikon(ik) }}</div>
+    <div class="label">{{ label }}</div>
   </div>
-  <div class="hint">{{ hint }}</div>
+  <div class="nilai">{{ nilai }}</div>
+  <div class="bawah">
+    <div>
+      {% if delta is not none %}
+        {% if delta > 0 %}<span class="pil-angka naik">{{ ikon('naik', 11) }} {{ delta }}%</span>
+        {% elif delta < 0 %}<span class="pil-angka turun">{{ ikon('turun', 11) }} {{ delta }}%</span>
+        {% else %}<span class="pil-angka datar">{{ ikon('datar', 11) }} 0%</span>{% endif %}
+      {% else %}
+        <span class="pil-angka datar" title="butuh data periode sebelumnya">belum ada pembanding</span>
+      {% endif %}
+      <span class="huruf" style="display:block;margin-top:4px">{{ hint }}</span>
+    </div>
+    {% if spark_svg %}{{ spark_svg|safe }}{% endif %}
+  </div>
 </div>
 {% endmacro %}
 
 {% block isi %}
-{% if d.perhatian %}
-<div class="warn"><b>Perlu ditindak:</b><ul>
-  {% for p in d.perhatian %}<li><b>{{ p.teks }}</b> — {{ p.detail }}</li>{% endfor %}
-</ul></div>
-{% endif %}
-
-<div class="kpi">
-  {{ kartu('Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini') }}
-  {{ kartu('Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten) }}
-  {{ kartu('Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi) }}
-  {{ kartu('Tayangan', k.tayangan_tiktok|rupiah,
-           'TikTok saja — IG tidak publikasikan views' if ada_tiktok
-           else 'belum ada post TikTok relevan bulan ini', k.delta_tayangan) }}
+<div class="kepala">
+  <div>
+    <h1>Selamat datang, <em>Ketua Prodi</em></h1>
+    <div class="sub">Ringkasan kinerja media sosial dosen · {{ d.periode }}{% if d.berjalan %}, periode masih berjalan{% endif %}</div>
+  </div>
+  <div class="aksi">
+    <a class="tombol ghost" href="/export/kinerja.csv">{{ ikon('laporan', 15) }} Unduh laporan</a>
+    <a class="tombol violet" href="/status">{{ ikon('status', 15) }} Cek pengumpulan</a>
+  </div>
 </div>
 
-<div class="grid2">
-  <div class="card">
-    <h2>Distribusi konten relevan per platform</h2>
-    <div style="display:flex;align-items:center;gap:18px">
-      <div class="donut-wrap">{{ donut_platform|safe }}
-        <div class="donut-center">
-          <div style="font-size:19px;font-weight:650">{{ total_platform }}</div>
-          <div class="kecil mut">konten</div>
-        </div>
-      </div>
-      <div class="legend" style="flex:1">
-        {% for p in platform_konten %}
-        <div><i style="background:{{ p.warna }}"></i>
-          <span style="flex:1;text-transform:capitalize">{{ p.nama }}</span>
-          <b>{{ p.post }}</b>
-          <span class="mut kecil">{{ p.persen }}%</span></div>
-        {% else %}
-        <div class="mut">belum ada data</div>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
+<div class="stat-grid">
+  {{ stat('dosen', 'Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini') }}
+  {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten, spark.konten|sparkline) }}
+  {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi, spark.interaksi|sparkline(warna='#3B82F6')) }}
+  {{ stat('mata', 'Tayangan', k.tayangan_tiktok|rupiah,
+          'TikTok saja — IG tidak publikasikan views' if ada_tiktok
+          else 'belum ada post TikTok relevan', k.delta_tayangan, spark.tayangan|sparkline(warna='#22C55E')) }}
+</div>
 
-  <div class="card">
-    <h2>Tren publikasi dosen</h2>
+<div class="grid">
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Tren publikasi dosen</h2>
+      <div class="tab-mini"><span class="on">Per minggu</span></div>
+      <span class="kecil mut">{{ k.konten }} post dosen bulan ini</span>
+    </div>
     {% if tren %}
       {{ tren.svg|safe }}
-      <div style="display:flex;font-size:10px;color:#6b7280">{{ tren.labels|safe }}</div>
-      <div class="kecil mut" style="margin-top:4px">8 minggu terakhir · angka = post relevan.
-        Total periode tampil: {{ tren.total }} post.</div>
+      <div class="huruf" style="margin-top:6px">8 minggu terakhir, termasuk minggu tanpa post
+        (ditampilkan 0) · post relevan yang lolos filter hashtag</div>
     {% else %}
-      <div class="mut">belum ada post relevan</div>
+      <div class="kosong">belum ada post relevan untuk digambarkan</div>
     {% endif %}
   </div>
-</div>
 
-<div class="grid2">
-  <div class="card">
-    <h2>Kinerja per platform</h2>
-    <table>
-      <thead><tr><th>Platform</th><th>Konten</th><th>Like</th>
-        <th>Komentar</th><th>Tayangan</th></tr></thead>
-      <tbody>
-      {% for p in d.platform %}
-        <tr><td style="text-transform:capitalize">{{ p.nama }}</td>
-          <td class="num">{{ p.post }}</td>
-          <td class="num">{{ p.likes|rupiah }}</td>
-          <td class="num">{{ p.comments|rupiah }}</td>
-          <td class="num">{{ p.views|rupiah if p.views else '—' }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    <div class="kecil mut" style="margin-top:6px">Facebook belum tersedia: profil pribadi
-      tidak terbaca API, bahkan berbayar.</div>
-  </div>
-
-  <div class="card">
-    <h2>Komposisi skor kinerja</h2>
-    <div style="display:flex;align-items:center;gap:16px">
-      <div class="donut-wrap">{{ donut_bobot|safe }}
-        <div class="donut-center"><div style="font-size:12px;font-weight:600">Skor</div></div>
+  <div class="kaca" style="display:flex;flex-direction:column">
+    <div class="panel-kepala">
+      <h2>Distribusi konten</h2>
+      <span class="kecil mut">{{ total_platform }} konten</span>
+    </div>
+    <div class="donat-bungkus" style="flex:1;align-content:center">
+      <div class="donat-pos">{{ donut_platform|safe }}
+        <div class="donat-tengah">
+          <div class="besar">{{ total_platform }}</div>
+          <div class="kecil">konten</div>
+        </div>
       </div>
-      <div class="legend" style="flex:1">
-        {% for b in komposisi %}
-        <div><i style="background:{{ b.warna }}"></i>
-          <span style="flex:1">{{ b.label }}</span><b>{{ b.nilai }}%</b></div>
+      <div class="legenda">
+        {% for p in platform_konten %}
+        <div class="baris">
+          <span class="titik" style="background:{{ p.warna }}"></span>
+          <span class="nm">{{ p.nama }}</span>
+          <span class="vl">{{ p.post }}</span>
+          <span class="pc">{{ p.persen }}%</span>
+        </div>
+        {% else %}
+        <div class="mut kecil">belum ada data</div>
+        {% endfor %}
+        {% for p in d.platform if not p.tersedia %}
+        <div class="baris" style="opacity:.55">
+          <span class="titik" style="background:#cbd5e1"></span>
+          <span class="nm" style="text-transform:capitalize">{{ p.nama }}</span>
+          <span class="vl mut kecil">belum tersedia</span>
+        </div>
         {% endfor %}
       </div>
     </div>
-    <div class="kecil mut" style="margin-top:8px">Bobot dinormalisasi ulang per dosen
-      kalau datanya belum ada — bukan diisi 0.</div>
   </div>
 </div>
 
-<div class="card">
-  <h2>Peringkat kinerja dosen</h2>
-  <table>
-    <thead><tr><th>Dosen</th><th>Konten</th><th>Like+Komen</th>
-      <th>Tayangan</th><th>Skor</th><th>Status</th></tr></thead>
-    <tbody>
-    {% for x in d.dosen[:5] %}
-      <tr><td>{{ loop.index }}. {{ x.nama }}</td>
-        <td class="num">{{ x.post_periode }}</td>
-        <td class="num">{{ (x.likes + x.comments)|rupiah }}</td>
-        <td class="num">{{ x.views|rupiah if x.views else '—' }}</td>
-        <td class="num"><b>{{ x.skor if x.skor is not none else '—' }}</b></td>
-        <td><span class="badge" style="background:{{ warna_status[x.warna] }}">{{ x.status }}</span></td>
-      </tr>
+<div class="grid tiga">
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Kinerja per platform</h2>
+      <div class="tab-mini"><span class="on">{{ d.periode }}</span></div>
+    </div>
+    <div class="tabel-bungkus">
+      <table>
+        <thead><tr><th>Platform</th><th>Konten</th><th>Like</th><th>Komentar</th>
+          <th>Tayangan</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for p in d.platform %}
+          <tr>
+            <td class="nama" style="text-transform:capitalize">{{ p.nama }}</td>
+            <td class="num">{{ p.post }}</td>
+            <td class="num">{{ p.likes|rupiah }}</td>
+            <td class="num">{{ p.comments|rupiah }}</td>
+            <td class="num">{{ p.views|rupiah if p.views else '—' }}</td>
+            <td>
+              {% if p.tersedia %}
+                <span class="badge-pil" style="background:#dcfce7;color:#15803d">
+                  <span class="titik-hidup"></span>aktif</span>
+              {% else %}
+                <span class="badge-pil" style="background:#f1f5f9;color:#64748b">belum</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="huruf" style="margin-top:8px">Facebook belum tersedia: profil pribadi tidak
+      terbaca API, bahkan berbayar.{% if k.pembanding_post %}
+      Akun resmi UBBG ({{ k.pembanding_post }} post, {{ k.pembanding_interaksi|rupiah }} interaksi)
+      dipantau terpisah dan <b>tidak masuk penilaian dosen</b>.{% endif %}</div>
+  </div>
+
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Komposisi skor</h2></div>
+    <div class="donat-bungkus" style="gap:14px">
+      <div class="donat-pos">{{ donut_bobot|safe }}
+        <div class="donat-tengah"><div class="kecil">Bobot</div></div>
+      </div>
+      <div class="legenda">
+        {% for b in komposisi %}
+        <div class="baris">
+          <span class="titik" style="background:{{ b.warna }}"></span>
+          <span class="nm">{{ b.label }}</span>
+          <span class="vl">{{ b.nilai }}%</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Perlu ditindak</h2>
+      {% if d.perhatian %}<span class="badge-pil" style="background:#fee2e2;color:#b91c1c">
+        {{ d.perhatian|length }}</span>{% endif %}
+    </div>
+    <div class="ingat">
+      {% for p in d.perhatian %}
+      <div class="item {{ 'bahaya' if p.jenis in ('kolektor','kosong') else ('info' if p.jenis == 'verifikasi' else '') }}">
+        <span class="ikon">{{ ikon('peringatan', 15) }}</span>
+        <div class="isi"><b>{{ p.teks }}</b><span>{{ p.detail }}</span></div>
+      </div>
+      {% else %}
+      <div class="kosong">{{ ikon('cek', 26) }}<div style="margin-top:6px">Semua aman</div></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="kaca">
+  <div class="panel-kepala">
+    <h2>Peringkat kinerja dosen</h2>
+    <a class="kecil" href="/kinerja">lihat semua →</a>
+  </div>
+  <div class="peringkat">
+    {% for x in d.dosen[:6] %}
+    <div class="baris-rings" data-cari="{{ x.nama }}">
+      <div class="no {{ 'top' if loop.index <= 3 }}">{{ loop.index }}</div>
+      <div class="siapa">
+        <span class="inisial" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>
+        <div>
+          <div class="nm">{{ x.nama }}</div>
+          <div class="ket">{{ x.post_periode }} konten · {{ (x.likes + x.comments)|rupiah }} interaksi
+            · {{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} pakai tag</div>
+        </div>
+      </div>
+      <div class="skor">{{ x.skor if x.skor is not none else '—' }}</div>
+      <div class="persen">
+        <div class="bar-track" style="height:6px;background:#eeeef8;border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:{{ [x.skor or 0, 100]|min }}%;
+            background:{{ warna_status[x.warna] }};border-radius:4px"></div>
+        </div>
+      </div>
+    </div>
     {% else %}
-      <tr><td colspan="6" class="mut">belum ada data</td></tr>
+    <div class="kosong">belum ada data dosen</div>
     {% endfor %}
-    </tbody>
-  </table>
-  <div style="margin-top:8px"><a href="/kinerja">lihat semua →</a></div>
+  </div>
 </div>
 {% endblock %}

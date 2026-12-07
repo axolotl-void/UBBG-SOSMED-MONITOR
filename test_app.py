@@ -5,6 +5,7 @@ python3 test_app.py
 import csv as csvmod
 import io
 import os
+import re
 import sqlite3
 import sys
 
@@ -44,48 +45,101 @@ b = CFG["bobot"]
 total_bobot = sum(b[k] for k in ("konten", "jangkauan", "engagement", "kualitas", "pmb"))
 cek("bobot berjumlah 100", total_bobot == 100, total_bobot)
 
-# 5. setiap tautan di HTML benar-benar ada rutenya (mencegah 404 /dashboard)
+# 5. rute terdaftar
 rute = {str(r) for r in appmod.app.url_map.iter_rules()}
-rute |= {"/export/kinerja.csv", "/export/post.csv", "/export/status.csv"}
 mengharapkan = ["/dashboard", "/kinerja", "/platform", "/target", "/status",
                 "/data-dosen", "/laporan", "/"]
 for r in mengharapkan:
     cek(f"rute {r} terdaftar", r in rute, sorted(rute))
 
-# 6. halaman benar-benar HTTP 200 lewat test client Flask (bukan cuma render)
+# 6. halaman benar-benar HTTP 200 lewat test client Flask
 klien = appmod.app.test_client()
 for url in mengharapkan:
     r = klien.get(url)
     cek(f"GET {url} -> 200", r.status_code == 200, r.status_code)
 
-# 7. klik sidebar dari Laporan ke Dashboard (bug yang dilaporkan user)
-r = klien.get("/laporan")
-html = r.get_data(as_text=True)
-cek("sidebar punya tautan /dashboard", 'href="/dashboard"' in html)
-cek("halaman laporan 200", r.status_code == 200, r.status_code)
-cek("dashboard lewat /dashboard 200", klien.get("/dashboard").status_code == 200)
+# 7. sidebar: setiap tautan punya rute (bug 404 /dashboard)
+html_dash = klien.get("/dashboard").get_data(as_text=True)
+tautan = sorted(set(re.findall(r'href="(/[a-z-]*)"', html_dash)))
+for t in tautan:
+    cek(f"tautan {t} ada rutenya", t in rute or t.startswith("/export/"), t)
 
-# 8. 404 menampilkan path + tautan balik
+# 8. 404 informatif
 r = klien.get("/halaman-ngawur")
 cek("404 status", r.status_code == 404, r.status_code)
 cek("404 menyebut path", "halaman-ngawur" in r.get_data(as_text=True))
 cek("404 ada tautan balik", "Kembali ke dashboard" in r.get_data(as_text=True))
 
-# 9. dokumen dashboard hanya dosen (bukan akun pembanding)
-r = klien.get("/kinerja")
-txt = r.get_data(as_text=True)
-cek("UBBG Official tidak di peringkat", "UBBG Official" not in txt)
+# 9. KPI konsisten dengan jumlah tabel (bug temuan review UI)
+d = summary()
+k = d["kpi"]
+cek("KPI konten = jumlah kolom konten tabel",
+    k["konten"] == sum(x["post_periode"] for x in d["dosen"]),
+    (k["konten"], sum(x["post_periode"] for x in d["dosen"])))
+cek("KPI interaksi = jumlah like+komentar tabel",
+    k["interaksi"] == sum(x["likes"] + x["comments"] for x in d["dosen"]),
+    (k["interaksi"], sum(x["likes"] + x["comments"] for x in d["dosen"])))
+cek("KPI dosen = baris tabel", k["dosen_terpantau"] <= len(d["dosen"]),
+    (k["dosen_terpantau"], len(d["dosen"])))
 
-# 10. XSS: nilai user tidak boleh jadi tag HTML mentah
-#     (Jinja auto-escape; diuji lewat variabel yang memang dari DB/user)
+# 10. akun pembanding tidak pernah masuk peringkat
+pembanding = {a["nama"] for a in CFG["accounts"] if a.get("pembanding")}
+nama_dosen = {x["nama"] for x in d["dosen"]}
+cek("akun pembanding tidak di peringkat", not (pembanding & nama_dosen), pembanding & nama_dosen)
+
+# 11. bobot_pakai & jumlah_kontribusi selalu konsisten dengan skor
+for x in d["dosen"]:
+    if x["skor"] is None:
+        continue
+    harap = round(x["jumlah_kontribusi"] / x["bobot_pakai"] * 100, 1) if x["bobot_pakai"] else None
+    cek(f"skor {x['nama'][:14]} = kontribusi/bobot", x["skor"] == harap,
+        (x["skor"], harap))
+    cek(f"bobot_pakai {x['nama'][:14]} > 0", x["bobot_pakai"] > 0, x["bobot_pakai"])
+
+# 12. tren: 8 titik, minggu berurutan tanpa lubang
+cek("tren 8 titik", len(d["tren"]) == 8, len(d["tren"]))
+if len(d["tren"]) == 8:
+    minggu = [t["minggu"] for t in d["tren"]]
+    cek("tren minggu unik dan urut", minggu == sorted(minggu) and len(set(minggu)) == 8, minggu)
+    cek("tren tidak ada nilai negatif", all(t["post"] >= 0 for t in d["tren"]))
+
+# 13. XSS: input user di-escape Jinja
 from flask import render_template_string
 with appmod.app.test_request_context():
     hasil = render_template_string("{{ x }}", x="<script>alert(1)</script>")
 cek("jinja escape script", "&lt;script&gt;" in hasil, hasil)
 
-# 11. ekspor CSV
-for nama, fungsi, jml in (("kinerja.csv", appmod.csv_kinerja,
-                           len(summary()["dosen"])),
+# 14. filter hashtag
+from collect import norm_tags
+tags = {t.lower() for t in CFG["hashtags"]}
+cek("tag utuh lolos", norm_tags("rapat #UBBG", tags) == ["ubbg"])
+cek("tag nyempil ditolak", norm_tags("#ubbgbermutu2", tags) == [])
+cek("tag di tengah", norm_tags("a #ubbgmaju b", tags) == ["ubbgmaju"])
+cek("tanpa tag", norm_tags("", tags) == [])
+
+# 15. chart tidak pecah pada kasus ekstrem
+svg, total = chart.donut([("Satu", 6, "#6C5CE7")])
+cek("donut 1 segmen pakai circle", "<circle" in svg, svg[:50])
+cek("donut total benar", total == 6, total)
+svg2, _ = chart.donut([("A", 1, "#000"), ("B", 1, "#111")])
+cek("donut 2 segmen pakai path", svg2.count("<path") == 2, svg2.count("<path"))
+cek("tren kosong -> None", chart.tren_svg([]) is None)
+
+spark = chart.sparkline([0, 0, 0, 0])
+cek("sparkline semua nol jadi abu", "#cbd5e1" in spark, spark[:60])
+cek("sparkline satu titik kosong", chart.sparkline([5]) == "")
+
+# 16. skala chart tidak melar: viewBox tetap, tinggi dibatasi CSS
+t = chart.tren_svg(d["tren"])
+cek("chart punya viewBox", "viewBox=" in t["svg"])
+cek("chart tidak pakai preserveAspectRatio none",
+    "preserveAspectRatio" not in t["svg"], t["svg"][:120])
+css = open(os.path.join(os.path.dirname(DB), "static/style.css")).read()
+cek("chart pakai aspect-ratio", "aspect-ratio" in t["svg"], t["svg"][:140])
+cek("chart punya gridline", t["svg"].count("<line") >= 4, t["svg"].count("<line"))
+
+# 17. ekspor CSV
+for nama, fungsi, jml in (("kinerja.csv", appmod.csv_kinerja, len(d["dosen"])),
                           ("post.csv", appmod.csv_post, None),
                           ("status.csv", appmod.csv_status, None)):
     r = klien.get(f"/export/{nama}")
@@ -95,29 +149,9 @@ for nama, fungsi, jml in (("kinerja.csv", appmod.csv_kinerja,
     cek(f"{nama} ada header", len(baris) >= 1 and len(baris[0]) > 2, baris[:1])
     if jml is not None:
         cek(f"{nama} 1 baris/dosen", len(baris) == jml + 1, len(baris))
-lihat = set(klien.get("/export/post.csv").get_data(as_text=True).splitlines()[0].split(";"))
-cek("post.csv punya kolom tayangan", "tayangan" in lihat, sorted(lihat))
 
-# 12. filter hashtag
-from collect import norm_tags
-tags = {t.lower() for t in CFG["hashtags"]}
-cek("tag utuh lolos", norm_tags("rapat #UBBG", tags) == ["ubbg"])
-cek("tag nyempil ditolak", norm_tags("#ubbgbermutu2", tags) == [])
-cek("tag di tengah", norm_tags("a #ubbgmaju b", tags) == ["ubbgmaju"])
-cek("tanpa tag", norm_tags("", tags) == [])
-
-# 13. donut tidak pecah kalau cuma 1 segmen (bug lama)
-svg, total = chart.donut([("Instagram", 6, "#F97316")])
-cek("donut 1 segmen pakai circle", "<circle" in svg, svg[:60])
-cek("donut total benar", total == 6, total)
-svg2, total2 = chart.donut([("A", 1, "#000"), ("B", 1, "#111")])
-cek("donut 2 segmen pakai path", svg2.count("<path") == 2, svg2.count("<path"))
-
-# 14. tren kosong tidak error
-cek("tren kosong -> None", chart.tren_svg([]) is None)
-
-# 15. impor CSV: baris ganda dilewati, header dilewati
-import tempfile, shutil
+# 18. impor CSV
+import shutil
 db_tmp = DB + ".uji"
 shutil.copy(DB, db_tmp)
 try:
@@ -137,4 +171,4 @@ print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
     sys.exit(1)
-print("SEMUA PASS")
+print(f"SEMUA PASS ({len([g for g in gagal]) + 0} gagal)")

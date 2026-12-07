@@ -19,9 +19,27 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or "dev-jangan-dipakai-di-produksi"
 
 
-# ---------------- filter Jinja ----------------
+# ---------------- filter & helper Jinja ----------------
+def _inisial(nama):
+    bagian = [b for b in (nama or "").replace(",", " ").split() if b]
+    if not bagian:
+        return "?"
+    if len(bagian) == 1:
+        return bagian[0][:2].upper()
+    return (bagian[0][0] + bagian[-1][0]).upper()
+
+
+def _warna_inisial(nama):
+    """Warna stabil per nama, dari palet violet-biru yang serasi dengan tema."""
+    palet = ["#6C5CE7", "#3B82F6", "#0EA5E9", "#8B5CF6", "#2563EB",
+             "#7C3AED", "#4F46E5", "#0284C7"]
+    return palet[sum(ord(c) for c in (nama or "?")) % len(palet)]
+
+
 app.jinja_env.filters["rupiah"] = chart.rupiah
 app.jinja_env.filters["pct"] = chart.pct
+app.jinja_env.filters["inisial"] = _inisial
+app.jinja_env.filters["sparkline"] = chart.sparkline
 app.jinja_env.filters["sum_bobot"] = lambda b: sum(
     b[k] for k in ("konten", "jangkauan", "engagement", "kualitas", "pmb"))
 
@@ -40,7 +58,7 @@ def konteks(aktif, d):
         {"label": "Promosi PMB", "nilai": b["pmb"], "warna": chart.PALET[4]},
     ]
     donut_bobot, _ = chart.donut([(c["label"], c["nilai"], c["warna"]) for c in komposisi],
-                                 size=130, tebal=18)
+                                 size=150, tebal=20)
     # rincian perhitungan per dosen untuk halaman kinerja
     rincian = {}
     for x in d["dosen"]:
@@ -71,8 +89,11 @@ def konteks(aktif, d):
         "jumlah_perhatian": len(d["perhatian"]),
         "warna_status": chart.WARNA_STATUS,
         "warna_log": chart.WARNA_LOG,
+        "nada": chart.NADA,
+        "inisial_warna": {x["nama"]: _warna_inisial(x["nama"]) for x in d["dosen"]},
         "hashtags": CFG["hashtags"],
         "k": d["kpi"],
+        "spark": d["spark"],
         "ok": sum(1 for x in d["log"] if x["status"] == "ok"),
         "ada_tiktok": any("tiktok" in x["platform"] and x["views"] for x in d["dosen"]),
         "platform_konten": [{"nama": n, "post": v, "warna": w,

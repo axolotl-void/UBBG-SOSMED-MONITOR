@@ -1,26 +1,86 @@
 {% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
 {% block judul %}Data Dosen{% endblock %}
-{% block sub %}Daftar akun + verifikasi identitas{% endblock %}
 
 {% block isi %}
-<div class="info">Verifikasi = admin memastikan akun ini benar milik dosen tersebut.
-  Wajib untuk 80 akun: username mirip dan typo adalah kesalahan yang pasti terjadi.</div>
+<div class="kepala">
+  <div>
+    <h1>Data <em>dosen</em></h1>
+    <div class="sub">{{ akun|length }} akun terpantau ·
+      {{ akun|selectattr('terverifikasi')|list|length }} terverifikasi</div>
+  </div>
+  <div class="aksi">
+    <a class="tombol violet" href="/status">{{ ikon('status', 15) }} Cek pengumpulan</a>
+  </div>
+</div>
 
-<div class="grid2">
-  <div class="card">
+<div class="grid sama">
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Tambah akun</h2></div>
+    <form method="post" action="/data-dosen">
+      <div style="margin-bottom:10px">
+        <label class="f" for="nama">Nama dosen</label>
+        <input id="nama" name="nama" required placeholder="mis. Ully Muzakir">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <div>
+          <label class="f" for="platform">Platform</label>
+          <select id="platform" name="platform">
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="username">Username</label>
+          <input id="username" name="username" required placeholder="tanpa @">
+        </div>
+      </div>
+      <button type="submit">{{ ikon('cek', 15) }} Tambah akun</button>
+      <div class="huruf" style="margin-top:10px">Tidak perlu password atau OAuth.
+        Cukup username publik. Akun private tidak terbaca.</div>
+    </form>
+  </div>
+
+  <div class="kaca">
+    <div class="panel-kepala"><h2>Impor massal</h2>
+      <span class="kecil mut">nama,instagram,tiktok</span></div>
+    <form method="post" action="/data-dosen/impor">
+      <textarea name="csv" rows="6" spellcheck="false"
+        placeholder="Ully Muzakir,ully.muzakir,ullymuzakir&#10;Lili Kasmini,prof.lili.kasmini,prof.lili.kasmini&#10;Ahmad Nasriadi,,ahmad_nasriadi"></textarea>
+      <div style="margin-top:12px"><button class="violet" type="submit">
+        {{ ikon('cek', 15) }} Impor</button></div>
+      <div class="huruf" style="margin-top:10px">Satu dosen satu baris. Kosongkan kolom kalau
+        tidak punya akun di platform itu. Header <code>nama,instagram,tiktok</code> boleh ikut,
+        akan dilewati. Baris ganda diabaikan.</div>
+    </form>
+  </div>
+</div>
+
+<div class="kaca">
+  <div class="panel-kepala">
     <h2>Akun terpantau</h2>
+    <span class="kecil mut">klik “Tandai benar” setelah memastikan akun milik dosen yang tepat</span>
+  </div>
+  <div class="tabel-bungkus">
     <table>
       <thead><tr><th>Dosen</th><th>Platform</th><th>Username</th><th>Post</th>
         <th>Verifikasi</th><th></th></tr></thead>
       <tbody>
       {% for a in akun %}
-        <tr><td>{{ a.nama }}</td><td>{{ a.platform }}</td><td>@{{ a.username }}</td>
+        <tr data-cari="{{ a.nama }} {{ a.username }}">
+          <td class="nama">
+            <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#6C5CE7') }}">
+              {{ a.nama|inisial }}</span>{{ a.nama }}
+          </td>
+          <td style="text-transform:capitalize">{{ a.platform }}</td>
+          <td class="mut">@{{ a.username }}</td>
           <td class="num">{{ a.jumlah_post }}</td>
           <td>
             {% if a.terverifikasi %}
-              <span class="badge" style="background:#15803d">terverifikasi</span>
+              <span class="badge-pil" style="background:#dcfce7;color:#15803d">
+                <span class="titik-hidup"></span>terverifikasi</span>
             {% else %}
-              <span class="badge" style="background:#a16207">belum</span>
+              <span class="badge-pil" style="background:#fef3c7;color:#a16207">belum</span>
             {% endif %}
           </td>
           <td>
@@ -29,40 +89,16 @@
               <input type="hidden" name="aksi" value="verif">
               <input type="hidden" name="platform" value="{{ a.platform }}">
               <input type="hidden" name="username" value="{{ a.username }}">
-              <button class="ghost">Tandai benar</button>
+              <button class="ghost kecil">Tandai benar</button>
             </form>
             {% endif %}
-          </td></tr>
+          </td>
+        </tr>
       {% else %}
-        <tr><td colspan="6" class="mut">belum ada akun</td></tr>
+        <tr><td colspan="6" class="kosong">belum ada akun terdaftar</td></tr>
       {% endfor %}
       </tbody>
     </table>
-  </div>
-
-  <div class="card">
-    <h2>Tambah akun</h2>
-    <form method="post" action="/data-dosen">
-      <table><tbody>
-        <tr><td>Nama dosen</td><td><input name="nama" required style="width:100%"></td></tr>
-        <tr><td>Platform</td><td>
-          <select name="platform"><option>instagram</option><option>tiktok</option></select></td></tr>
-        <tr><td>Username</td><td><input name="username" required placeholder="tanpa @"></td></tr>
-      </tbody></table>
-      <div style="margin-top:12px"><button type="submit">Tambah</button></div>
-      <div class="kecil mut" style="margin-top:8px">Tidak perlu password atau OAuth.
-        Cukup username publik. Postingan harus publik; akun private tidak terbaca.</div>
-    </form>
-
-    <h2 style="margin-top:20px">Impor massal (tempel CSV)</h2>
-    <form method="post" action="/data-dosen/impor">
-      <textarea name="csv" rows="5" style="width:100%;font-family:ui-monospace,Menlo,monospace;
-        font-size:12px;padding:8px;border:1px solid var(--line);border-radius:7px"
-        placeholder="nama,instagram,tiktok&#10;Ully Muzakir,ully.muzakir,ullymuzakir&#10;Lili Kasmini,prof.lili.kasmini,prof.lili.kasmini"></textarea>
-      <div style="margin-top:10px"><button type="submit">Impor</button></div>
-      <div class="kecil mut" style="margin-top:8px">Format: <code>nama,instagram,tiktok</code>.
-        Kosongkan kolom kalau dosen tidak punya akun di platform itu. Baris ganda dilewati.</div>
-    </form>
   </div>
 </div>
 {% endblock %}
