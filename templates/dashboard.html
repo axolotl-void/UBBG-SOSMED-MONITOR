@@ -16,7 +16,7 @@
         {% elif delta < 0 %}<span class="pil-angka turun">{{ ikon('turun', 11) }} {{ delta }}%</span>
         {% else %}<span class="pil-angka datar">{{ ikon('datar', 11) }} 0%</span>{% endif %}
       {% else %}
-        <span class="pil-angka datar" title="butuh data periode sebelumnya">belum ada pembanding</span>
+        <span class="pil-angka datar" title="butuh data periode sebelumnya">tanpa pembanding</span>
       {% endif %}
       <span class="huruf" style="display:block;margin-top:4px">{{ hint }}</span>
     </div>
@@ -51,12 +51,14 @@
     <div class="panel-kepala">
       <h2>Tren publikasi dosen</h2>
       <div class="tab-mini"><span class="on">Per minggu</span></div>
-      <span class="kecil mut">{{ k.konten }} post dosen bulan ini</span>
+      <span class="kecil mut">{{ tren.total }} post / 8 minggu</span>
     </div>
     {% if tren %}
-      {{ tren.svg|safe }}
+      <div class="chart-lebar">{{ tren.svg|safe }}</div>
+      <div class="chart-sempit">{{ tren_hp.svg|safe }}</div>
       <div class="huruf" style="margin-top:6px">8 minggu terakhir, termasuk minggu tanpa post
-        (ditampilkan 0) · post relevan yang lolos filter hashtag</div>
+        (ditampilkan 0) · hanya post relevan yang lolos filter hashtag. Angka KPI di atas
+        menghitung <b>bulan ini saja</b>, grafik ini 8 minggu — keduanya beda rentang.</div>
     {% else %}
       <div class="kosong">belum ada post relevan untuk digambarkan</div>
     {% endif %}

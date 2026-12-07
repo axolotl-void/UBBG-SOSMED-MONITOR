@@ -104,6 +104,9 @@ def konteks(aktif, d):
         "komposisi": komposisi,
         "donut_bobot": donut_bobot,
         "tren": chart.tren_svg(d["tren"]),
+        # versi ringkas untuk layar HP: viewBox 380px supaya teks tidak mengecil
+        # jadi 7px saat SVG diskalakan ke lebar kartu ~336px
+        "tren_hp": chart.tren_svg(d["tren"], lebar=380, tinggi=230, id_="trenhp"),
         "rincian": rincian,
     }
 

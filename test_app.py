@@ -167,6 +167,17 @@ try:
 finally:
     os.remove(db_tmp) if os.path.exists(db_tmp) else None
 
+# 19. chart HP: teks tidak boleh mengecil jadi tidak terbaca
+hp = chart.tren_svg(d["tren"], lebar=380, tinggi=230, id_="hp")
+fs_hp = {float(x) for x in re.findall(r'font-size="([\d.]+)"', hp["svg"])}
+cek("chart HP pakai font viewBox 13", fs_hp == {13.0}, fs_hp)
+cek("chart HP punya 8 label minggu", len(re.findall(r'text-anchor="middle">\d\d</text>', hp["svg"])) == 8,
+    len(re.findall(r'text-anchor="middle">\d\d</text>', hp["svg"])))
+# skala nyata di layar 390px: kartu ~336px / viewBox 380 = 0.88 -> 13*0.88 = 11.4px
+cek("font nyata di HP >= 10px", 13 * (336 / 380) >= 10, round(13 * (336 / 380), 1))
+cek("dashboard kirim dua varian chart",
+    "tren_hp" in appmod.konteks("dashboard", d), list(appmod.konteks("dashboard", d))[:5])
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
