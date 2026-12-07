@@ -131,7 +131,8 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
                 f'{"".join(grid)}'
                 f'<path d="{area}" fill="url(#g{id_})"/>'
                 f'<path d="{garis}" fill="none" stroke="{warna}" stroke-width="2.2" '
-                f'stroke-linejoin="round" stroke-linecap="round"/>'
+                f'stroke-linejoin="round" stroke-linecap="round" pathLength="1" '
+                f'class="garis-utama"/>'
                 f'{nilai_svg}{titik_svg}{label}</svg>'),
         "total": sum(nilai),
     }

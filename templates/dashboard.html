@@ -2,13 +2,17 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Dashboard{% endblock %}
 
-{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='violet') %}
+{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='violet', angka=None) %}
 <div class="stat">
   <div class="atas">
     <div class="ikon">{{ ikon(ik) }}</div>
     <div class="label">{{ label }}</div>
   </div>
-  <div class="nilai">{{ nilai }}</div>
+  {# angka===None: pakai teks apa adanya. angka=number: dihitung naik oleh JS,
+     dan tanpa JS tetap tampil angka akhirnya (progressive enhancement). #}
+  <div class="nilai"{% if angka is not none %} data-angka="{{ angka }}"{% endif %}>
+    {%- if angka is not none %}{{ angka|rupiah }}{% else %}{{ nilai }}{% endif -%}
+  </div>
   <div class="bawah">
     <div>
       {% if delta is not none %}
@@ -25,6 +29,18 @@
 </div>
 {% endmacro %}
 
+{% block gaya %}
+<style>
+  /* angka KPI naik dari 0 — hanya kalau browser dukung; kalau tidak, angka
+     langsung tampil (tidak pernah kosong). Lihat script di bawah. */
+  .stat .nilai{font-variant-numeric:tabular-nums}
+</style>
+{% endblock %}
+
+{% block skrip %}
+<script src="{{ url_for('static', filename='hitung.js') }}" defer></script>
+{% endblock %}
+
 {% block isi %}
 <div class="kepala">
   <div>
@@ -38,12 +54,16 @@
 </div>
 
 <div class="stat-grid">
-  {{ stat('dosen', 'Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini') }}
-  {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten, spark.konten|sparkline) }}
-  {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi, spark.interaksi|sparkline(warna='#3B82F6')) }}
+  {{ stat('dosen', 'Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini',
+          angka=k.dosen_terpantau) }}
+  {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten,
+          spark.konten|sparkline, angka=k.konten) }}
+  {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi,
+          spark.interaksi|sparkline(warna='#3B82F6'), angka=k.interaksi) }}
   {{ stat('mata', 'Tayangan', k.tayangan_tiktok|rupiah,
           'TikTok saja — IG tidak publikasikan views' if ada_tiktok
-          else 'belum ada post TikTok relevan', k.delta_tayangan, spark.tayangan|sparkline(warna='#22C55E')) }}
+          else 'belum ada post TikTok relevan', k.delta_tayangan,
+          spark.tayangan|sparkline(warna='#22C55E'), angka=k.tayangan_tiktok) }}
 </div>
 
 <div class="grid">

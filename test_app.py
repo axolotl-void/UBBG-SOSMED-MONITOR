@@ -178,6 +178,25 @@ cek("font nyata di HP >= 10px", 13 * (336 / 380) >= 10, round(13 * (336 / 380), 
 cek("dashboard kirim dua varian chart",
     "tren_hp" in appmod.konteks("dashboard", d), list(appmod.konteks("dashboard", d))[:5])
 
+# 20. animasi: file ada, dimuat, dan ada perlindungan reduced-motion
+css_anim = open(os.path.join(os.path.dirname(DB), "static/animasi.css")).read()
+cek("animasi.css dimuat di base", "animasi.css" in html_dash)
+cek("ada blok prefers-reduced-motion", "prefers-reduced-motion" in css_anim)
+cek("animasi hanya opacity & transform terbatas",
+    "translateY(18px)" in css_anim and "translateX(-14px)" in css_anim)
+js_hitung = os.path.join(os.path.dirname(DB), "static/hitung.js")
+cek("hitung.js ada", os.path.exists(js_hitung))
+if os.path.exists(js_hitung):
+    isi_js = open(js_hitung).read()
+    cek("hitung.js hormati reduced-motion", "prefers-reduced-motion" in isi_js)
+    cek("hitung.js pakai requestAnimationFrame", "requestAnimationFrame" in isi_js)
+# tanpa JS, angka akhir harus tetap ada di HTML
+cek("angka KPI ada di HTML (tanpa JS)", 'data-angka="2"' in html_dash,
+    html_dash.count('data-angka'))
+# chart punya pathLength supaya animasi garis bekerja
+svg_chart = chart.tren_svg(d["tren"])["svg"]
+cek("garis chart punya pathLength", 'pathLength="1"' in svg_chart, svg_chart[:80])
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

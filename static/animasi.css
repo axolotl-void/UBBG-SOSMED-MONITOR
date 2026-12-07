@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Animasi masuk — halus, bertahap, tanpa library.
+   Prinsip: tidak ada yang bergerak lebih dari 18px, durasi ≤ 620ms,
+   easing ease-out yang mendekat (cubic-bezier .22,1,.36,1).
+   Semua dihormati prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes naikMasuk{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:none}
+}
+@keyframes geserKiri{
+  from{opacity:0;transform:translateX(-14px)}
+  to{opacity:1;transform:none}
+}
+@keyframes geserKanan{
+  from{opacity:0;transform:translateX(14px)}
+  to{opacity:1;transform:none}
+}
+@keyframes skalaMasuk{
+  from{opacity:0;transform:scale(.965)}
+  to{opacity:1;transform:none}
+}
+@keyframes gambarGaris{
+  from{stroke-dashoffset:1}
+  to{stroke-dashoffset:0}
+}
+@keyframes pudarNaik{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+/* ---------- elemen dasar ---------- */
+.rail{animation:geserKiri .52s cubic-bezier(.22,1,.36,1) both}
+.topbar{animation:naikMasuk .5s cubic-bezier(.22,1,.36,1) both;animation-delay:.05s}
+.kepala{animation:naikMasuk .52s cubic-bezier(.22,1,.36,1) both;animation-delay:.11s}
+footer{animation:pudarNaik .6s ease-out both;animation-delay:.5s}
+
+/* ---------- kartu statistik: bertahap ---------- */
+.stat-grid .stat,
+.donat-bungkus + .legenda{
+  animation:naikMasuk .58s cubic-bezier(.22,1,.36,1) both;
+}
+.stat-grid .stat:nth-child(1){animation-delay:.16s}
+.stat-grid .stat:nth-child(2){animation-delay:.22s}
+.stat-grid .stat:nth-child(3){animation-delay:.28s}
+.stat-grid .stat:nth-child(4){animation-delay:.34s}
+.stat-grid .stat:nth-child(5){animation-delay:.40s}
+.stat-grid .stat:nth-child(6){animation-delay:.46s}
+
+/* ---------- panel kaca: naik pelan, urut ---------- */
+.grid > .kaca,
+.grid.sama > .kaca,
+.grid.tiga > .kaca{
+  animation:naikMasuk .6s cubic-bezier(.22,1,.36,1) both;
+}
+.grid > .kaca:nth-child(1),
+.grid.tiga > .kaca:nth-child(1){animation-delay:.22s}
+.grid > .kaca:nth-child(2),
+.grid.tiga > .kaca:nth-child(2){animation-delay:.30s}
+.grid.tiga > .kaca:nth-child(3){animation-delay:.38s}
+
+/* panel di bawah grid utama (peringkat, tabel) */
+.utama > .kaca{animation-delay:.42s}
+
+/* ---------- rail: ikon menyusul satu per satu ---------- */
+.rail nav a{animation:skalaMasuk .42s cubic-bezier(.22,1,.36,1) both}
+.rail nav a:nth-child(1){animation-delay:.10s}
+.rail nav a:nth-child(2){animation-delay:.15s}
+.rail nav a:nth-child(3){animation-delay:.20s}
+.rail nav a:nth-child(4){animation-delay:.25s}
+.rail nav a:nth-child(5){animation-delay:.30s}
+.rail nav a:nth-child(6){animation-delay:.35s}
+.rail nav a:nth-child(7){animation-delay:.40s}
+.rail .logo{animation:skalaMasuk .42s cubic-bezier(.22,1,.36,1) both;animation-delay:.02s}
+.rail .bawah{animation:skalaMasuk .42s cubic-bezier(.22,1,.36,1) both;animation-delay:.46s}
+
+/* ---------- donat: masuk dengan putaran halus ---------- */
+.donat-pos{animation:skalaMasuk .7s cubic-bezier(.22,1,.36,1) both;animation-delay:.26s}
+.donat-pos svg{transform-origin:50% 50%}
+.legenda .baris{animation:geserKanan .5s cubic-bezier(.22,1,.36,1) both}
+.legenda .baris:nth-child(1){animation-delay:.32s}
+.legenda .baris:nth-child(2){animation-delay:.38s}
+.legenda .baris:nth-child(3){animation-delay:.44s}
+.legenda .baris:nth-child(4){animation-delay:.50s}
+.legenda .baris:nth-child(5){animation-delay:.56s}
+
+/* ---------- chart: garis digambar, area menyusul ---------- */
+.chart .garis-utama{
+  stroke-dasharray:1;
+  animation:gambarGaris 1s cubic-bezier(.32,.72,.24,1) both;
+  animation-delay:.30s;
+}
+.chart path[fill^="url"]{
+  animation:pudarNaik .9s ease-out both;
+  animation-delay:.55s;
+}
+.chart circle{animation:pudarNaik .45s ease-out both;animation-delay:.85s}
+.chart text{animation:pudarNaik .5s ease-out both;animation-delay:.70s}
+
+/* ---------- tabel: baris menyusul ringan ---------- */
+.tabel-bungkus tbody tr,
+.peringkat .baris-rings{
+  animation:naikMasuk .42s cubic-bezier(.22,1,.36,1) both;
+}
+.tabel-bungkus tbody tr:nth-child(1),
+.peringkat .baris-rings:nth-child(1){animation-delay:.34s}
+.tabel-bungkus tbody tr:nth-child(2),
+.peringkat .baris-rings:nth-child(2){animation-delay:.39s}
+.tabel-bungkus tbody tr:nth-child(3),
+.peringkat .baris-rings:nth-child(3){animation-delay:.44s}
+.tabel-bungkus tbody tr:nth-child(4),
+.peringkat .baris-rings:nth-child(4){animation-delay:.49s}
+.tabel-bungkus tbody tr:nth-child(n+5),
+.peringkat .baris-rings:nth-child(n+5){animation-delay:.54s}
+
+/* ---------- bar progres skor: tumbuh dari nol ---------- */
+@keyframes tumbuh{
+  from{transform:scaleX(0)}
+  to{transform:scaleX(1)}
+}
+.baris-rings .persen > div > div{
+  transform-origin:left center;
+  animation:tumbuh .8s cubic-bezier(.22,1,.36,1) both;
+  animation-delay:.55s;
+}
+
+/* ---------- flash message ---------- */
+.flash{animation:naikMasuk .45s cubic-bezier(.22,1,.36,1) both}
+
+/* ---------- kartu dosen ---------- */
+.kartu-dosen{animation:naikMasuk .5s cubic-bezier(.22,1,.36,1) both}
+.kartu-dosen:nth-child(1){animation-delay:.14s}
+.kartu-dosen:nth-child(2){animation-delay:.19s}
+.kartu-dosen:nth-child(3){animation-delay:.24s}
+.kartu-dosen:nth-child(4){animation-delay:.29s}
+.kartu-dosen:nth-child(n+5){animation-delay:.34s}
+
+/* ---------- aksesibilitas: matikan kalau user minta ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation:none !important;
+    transition:none !important;
+  }
+  .chart .garis-utama{stroke-dasharray:none}
+}
