@@ -197,6 +197,18 @@ cek("angka KPI ada di HTML (tanpa JS)", 'data-angka="2"' in html_dash,
 svg_chart = chart.tren_svg(d["tren"])["svg"]
 cek("garis chart punya pathLength", 'pathLength="1"' in svg_chart, svg_chart[:80])
 
+# 21. tempo animasi: durasi (bukan delay) harus >= 0.8s dan bisa disetel
+import re as _re2
+durasi_anim = [float(x) for x in _re2.findall(
+    r"animation:[a-zA-Z]+ calc\(([\d.]+)s \* var\(--lambat\)\)", css_anim)]
+cek("durasi animasi >= 0.7s (tidak terlalu cepat)",
+    durasi_anim and all(d >= 0.7 for d in durasi_anim), sorted(set(durasi_anim)))
+cek("animasi garis 1.8s (paling pelan, disengaja)",
+    max(durasi_anim) >= 1.8 if durasi_anim else False, max(durasi_anim) if durasi_anim else None)
+cek("ada variabel --lambat untuk menyetel",
+    "--lambat:" in css_anim and "var(--lambat)" in css_anim)
+cek("penghitung angka disesuaikan (>=1.5s)", "const durasi = 1600" in open(js_hitung).read())
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

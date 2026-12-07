@@ -10,14 +10,17 @@
   if (!el.length) return;
 
   const format = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const durasi = 900;
+  const durasi = 1600;   // lebih panjang dari durasi kartu (1.05s) supaya terasa "mengisi"
+  // jeda mengikuti stagger kartu di animasi.css: 0.22s + i*0.09s, ditambah sedikit
+  const jedaDasar = 340;
+  const jedaAntar = 130;
 
   el.forEach((node, i) => {
     const target = parseInt(node.dataset.angka, 10);
     if (!isFinite(target) || target <= 0) return;
 
     // tunggu sampai kartunya mulai muncul, jangan menghitung saat masih opacity 0
-    const tunda = 200 + i * 70;
+    const tunda = jedaDasar + i * jedaAntar;
     setTimeout(() => {
       const mulai = performance.now();
       const langkah = now => {
