@@ -241,6 +241,7 @@ cek("grid tetap ada saat pakai_grid=True", svg_chart.count("<line ") >= 3,
 
 # 23. garis aksen sidebar + transisi antar halaman
 css_style = open(os.path.join(os.path.dirname(DB), "static/style.css")).read()
+_chart_src = open(os.path.join(os.path.dirname(DB), "chart.py")).read()
 cek("garis aksen pakai ::before di rail", ".rail a::before" in css_style)
 cek("garis aksen pakai token biru (bukan hex berulang)",
     "linear-gradient(180deg,var(--biru-muda),var(--biru))" in css_style)
@@ -318,6 +319,19 @@ for _h in ("dashboard.html", "kinerja.html", "laporan.html",
            "platform.html", "status.html"):
     _isi = open(os.path.join(os.path.dirname(DB), "templates", _h)).read()
     cek(f"link unduh di {_h} punya atribut download", "download" in _isi)
+
+# Animasi looping: harus ada, infinite, halus, dan mati saat reduced-motion
+for _nama in ("titikDenyut", "napasArea", "kilauGaris", "putarDonat",
+              "riakMeter", "apungOrnamen", "cincinStatus"):
+    cek(f"keyframes looping {_nama} ada", f"@keyframes {_nama}" in css_anim)
+cek("looping pakai infinite", css_anim.count("infinite") >= 7)
+cek("titik nilai 0 tidak berdenyut", "titik-hidup" in _chart_src
+    and 'if v > 0' in _chart_src)
+cek("titik pakai transform (bukan animasi r)", "transform:scale" in css_anim
+    and "{r:4" not in css_anim)
+cek("looping dimatikan saat reduced-motion",
+    ".chart .titik-data," in css_anim and ".stat .ornamen," in css_anim)
+cek("durasi looping tidak terlalu cepat (>=2.5s)", "3.2s" in css_anim and "2.8s" in css_anim)
 
 print()
 if gagal:

@@ -112,11 +112,15 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
     # jarak elemen dalam unit viewBox — tetap, tidak diskalakan
     r_titik = 4
     lebar_garis = 2.2
+    # Titik diberi class + nomor supaya bisa dianimasikan berdenyut bergilir.
+    # Hanya titik yang punya nilai > 0 yang berdenyut; nilai 0 dibiarkan diam
+    # (kalau semua berdenyut, mata tidak tahu mana yang penting).
     titik_svg = "".join(
         f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r_titik}" fill="#fff" '
-        f'stroke="{warna}" stroke-width="{lebar_garis + 0.3}">'
+        f'stroke="{warna}" stroke-width="{lebar_garis + 0.3}" '
+        f'class="titik-data{" titik-hidup" if v > 0 else ""} titik-{i}">'
         f'<title>{t["minggu"]}: {v} {kunci}</title></circle>'
-        for (x, y), v, t in zip(titik, nilai, tren))
+        for i, ((x, y), v, t) in enumerate(zip(titik, nilai, tren)))
     label = "".join(
         f'<text x="{X(i):.1f}" y="{h - 12:.1f}" font-size="{fs}" '
         f'fill="#8b8ba7" text-anchor="middle">{t["minggu"][-2:]}</text>'
