@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block judul %}Dashboard{% endblock %} — UBBG Monitoring</title>
-<meta name="theme-color" content="#1C1B45">
+<meta name="theme-color" content="#202021">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -23,32 +23,32 @@
    Aturan di bawah ini cukup untuk membuat sidebar langsung benar sejak
    paint pertama. Sisanya tetap dari style.css (di-load paralel).
    --------------------------------------------------------------------------- */
-html{background:#E9EAF6}
-body{margin:0;background:#E9EAF6}
+html{background:#e8eaf0}
+body{margin:0;background:#e8eaf0}
 .shell{display:flex;gap:18px;min-height:100vh;padding:18px;
        max-width:1600px;margin:0 auto;width:100%}
 /* Sidebar berlabel: 232px, ikon + nama menu. Angka ini HARUS sama dengan
    style.css — kalau beda, sidebar berkedip melebar sempit saat pindah
    halaman (CSS inline menang lebih dulu, lalu ditimpa style.css). */
 .rail{
-  width:240px;flex:none;background:#1C1B45;border-radius:24px;
+  width:240px;flex:none;background:#202021;border-radius:24px;
   display:flex;flex-direction:column;align-items:stretch;gap:6px;
   padding:18px 14px 16px;position:sticky;top:18px;
   height:calc(100vh - 36px);z-index:200;
 }
 .rail a{position:relative;width:auto;height:42px;border-radius:11px;
         display:flex;align-items:center;gap:11px;padding:0 34px 0 12px;
-        color:#a8a6cd;font-size:13px}
-.rail a.aktif{background:#fff;color:#1C1B45}
+        color:#a8aaae;font-size:13px}
+.rail a.aktif{background:#fff;color:#202021}
 .rail a svg{width:21px;height:21px;flex:none}
 .rail nav{display:flex;flex-direction:column;gap:3px;width:100%;align-items:stretch}
 .rail .logo{display:flex;align-items:center;gap:11px;
             margin:0 0 18px;padding:0 4px}
 .rail .logo .lambang{width:38px;height:38px;border-radius:12px;display:grid;
-            place-content:center;background:#6C5CE7;color:#fff;
+            place-content:center;background:#3f5d63;color:#fff;
             font-weight:800;font-size:14px;flex:none}
 .rail .logo .merek-rail{color:#fff;font-weight:700;font-size:13.5px;line-height:1.2}
-.rail .logo .merek-rail small{display:block;color:#9d9bc4;font-size:9.5px;
+.rail .logo .merek-rail small{display:block;color:#9e9fa3;font-size:9.5px;
             font-weight:500;letter-spacing:.09em;text-transform:uppercase;margin-top:2px}
 .rail .bawah{margin-top:auto;display:flex;flex-direction:column;gap:3px;
              align-items:stretch}

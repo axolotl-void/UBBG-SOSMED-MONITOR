@@ -7,13 +7,13 @@
    =========================================================================== #}
 {% from '_ikon.html' import ikon %}
 
-{% set AKSON = {'violet': '#6C5CE7', 'biru': '#3B82F6', 'hijau': '#12B981',
+{% set AKSON = {'netral': '#3f5d63', 'biru': '#3B82F6', 'hijau': '#12B981',
                 'amber': '#F59E0B', 'merah': '#EF4444', 'pink': '#EC4899'} %}
 
-{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='violet',
+{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='netral',
               angka=None, meter=None, meter_label=None, meter_note=None) %}
 <div class="stat{{ ' ada-spark' if spark_svg else '' }}"
-     style="--k:{{ AKSON.get(warna, AKSON['violet']) }}">
+     style="--k:{{ AKSON.get(warna, AKSON['netral']) }}">
   <span class="ornamen" aria-hidden="true"></span>
   <div class="atas">
     <div class="ikon">{{ ikon(ik) }}</div>

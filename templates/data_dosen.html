@@ -21,31 +21,31 @@
   display:flex;align-items:center;justify-content:center;gap:6px;
   padding:9px 8px;border-radius:11px;cursor:pointer;
   font-size:12px;font-weight:650;letter-spacing:.01em;
-  border:1.5px solid #e4e3f2;background:#fbfbfe;color:#5b5b78;
+  border:1.5px solid #e2e4ea;background:#f9fbff;color:#5d5e60;
   transition:background .22s ease, color .22s ease,
              border-color .22s ease, box-shadow .22s ease, transform .12s ease;
   user-select:none;
 }
 .pt svg{width:17px;height:17px;flex:none;stroke-width:1.9}
-.pt:hover{border-color:#cfcde8;background:#fff}
+.pt:hover{border-color:#cecfd5;background:#fff}
 
 /* keyboard: radio yang difokus harus kelihatan fokusnya di label */
 .plat-tombol input:focus-visible + .pt{
-  outline:2px solid var(--violet);outline-offset:2px;
+  outline:2px solid var(--aksen);outline-offset:2px;
 }
 
 /* ---------- saat dipilih: warna brand penuh ---------- */
 /* Instagram: gradien magenta-oranye khas IG */
 .plat-tombol input#p-ig:checked + .pt{
-  background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);
+  background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#595a5d 100%);
   border-color:transparent;color:#fff;
   box-shadow:0 10px 22px -12px #dd2a7bcc;
 }
 /* TikTok: hitam + aksen cyan/merah */
 .plat-tombol input#p-tt:checked + .pt{
-  background:linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%);
+  background:linear-gradient(135deg,#25F4EE 0%,#0f0f10 46%,#FE2C55 100%);
   border-color:transparent;color:#fff;
-  box-shadow:0 10px 22px -12px #0f0f14cc;
+  box-shadow:0 10px 22px -12px #0f0f10cc;
 }
 /* Facebook: biru brand */
 .plat-tombol input#p-fb:checked + .pt{
@@ -82,7 +82,7 @@
       {{ akun|selectattr('terverifikasi')|list|length }} terverifikasi</div>
   </div>
   <div class="aksi">
-    <a class="tombol violet" href="/status">{{ ikon('status', 15) }} Cek pengumpulan</a>
+    <a class="tombol aksen" href="/status">{{ ikon('status', 15) }} Cek pengumpulan</a>
   </div>
 </div>
 
@@ -132,7 +132,7 @@
     <form method="post" action="/data-dosen/impor">
       <textarea name="csv" rows="6" spellcheck="false"
         placeholder="Ully Muzakir,ully.muzakir,ullymuzakir&#10;Lili Kasmini,prof.lili.kasmini,prof.lili.kasmini&#10;Ahmad Nasriadi,,ahmad_nasriadi"></textarea>
-      <div style="margin-top:12px"><button class="violet" type="submit">
+      <div style="margin-top:12px"><button class="aksen" type="submit">
         {{ ikon('cek', 15) }} Impor</button></div>
       <div class="huruf" style="margin-top:10px">Satu dosen satu baris. Kosongkan kolom kalau
         tidak punya akun di platform itu. Header <code>nama,instagram,tiktok</code> boleh ikut,
@@ -154,7 +154,7 @@
       {% for a in akun %}
         <tr data-cari="{{ a.nama }} {{ a.username }}">
           <td class="nama">
-            <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#6C5CE7') }}">
+            <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#3f5d63') }}">
               {{ a.nama|inisial }}</span>{{ a.nama }}
           </td>
           <td style="text-transform:capitalize">{{ a.platform }}</td>

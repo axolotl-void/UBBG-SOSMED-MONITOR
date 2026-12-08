@@ -1,9 +1,13 @@
 """Helper tampilan: donut SVG, line chart area, sparkline, format angka."""
 
-NAVY = "#1C1B45"
-VIOLET = "#6C5CE7"
+NAVY = "#202021"
+# Dulu VIOLET (ungu). Sekarang grafit-teal: netral tapi punya karakter,
+# supaya garis tren di dashboard tidak terbaca "abu mati".
+AKSEN = "#3f5d63"
+AKSEN_TERANG = "#5b7f86"
+VIOLET = AKSEN   # alias lama, dipakai beberapa pemanggil
 ORANGE = "#F97316"
-PALET = ["#6C5CE7", "#3B82F6", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
+PALET = ["#3f5d63", "#3B82F6", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
 
 # Warna brand platform: supaya segmen donut & logo di legenda memakai warna
 # yang sama. Satu sumber warna, bukan dua.
@@ -25,7 +29,7 @@ NADA = {
     "kuning": ("#fef3c7", "#a16207"),
     "merah": ("#fee2e2", "#b91c1c"),
     "abu": ("#f1f5f9", "#475569"),
-    "violet": ("#ede9fe", "#5b21b6"),
+    "netral": ("#e9ebf1", "#48494b"),
     "biru": ("#dbeafe", "#1d4ed8"),
 }
 
@@ -125,11 +129,11 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
         for i, ((x, y), v, t) in enumerate(zip(titik, nilai, tren)))
     label = "".join(
         f'<text x="{X(i):.1f}" y="{h - 12:.1f}" font-size="{fs}" '
-        f'fill="#8b8ba7" text-anchor="middle">{t["minggu"][-2:]}</text>'
+        f'fill="#8c8d91" text-anchor="middle">{t["minggu"][-2:]}</text>'
         for i, t in enumerate(tren))
     nilai_svg = "".join(
         f'<text x="{x:.1f}" y="{y - 13:.1f}" font-size="{fs}" '
-        f'font-weight="600" fill="#3b3b57" text-anchor="middle">{v}</text>'
+        f'font-weight="600" fill="#3d3d3f" text-anchor="middle">{v}</text>'
         for (x, y), v in zip(titik, nilai))
 
     # grid bisa dimatikan kalau chart dipakai sebagai sparkline besar
@@ -144,11 +148,11 @@ def tren_svg(tren, lebar=720, tinggi=300, kunci="post", warna=VIOLET, id_="tren"
             y = Y(v)
             grid.append(
                 f'<line x1="{pad_x}" y1="{y:.1f}" x2="{w - pad_x}" y2="{y:.1f}" '
-                f'stroke="#ececf6" stroke-width="1.4"/>'
+                f'stroke="#eaecf3" stroke-width="1.4"/>'
                 f'<text x="{pad_x - 8}" y="{y + 5:.1f}" font-size="{fs}" '
-                f'fill="#a5a5be" text-anchor="end">{v}</text>')
+                f'fill="#a6a7ab" text-anchor="end">{v}</text>')
         grid.append(f'<text x="{pad_x - 8}" y="{pad_atas - 12}" '
-                    f'font-size="{fs}" fill="#a5a5be" text-anchor="end">post</text>')
+                    f'font-size="{fs}" fill="#a6a7ab" text-anchor="end">post</text>')
         grid_svg = "".join(grid)
 
     return {

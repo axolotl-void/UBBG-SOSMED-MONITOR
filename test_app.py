@@ -134,7 +134,7 @@ cek("tag di tengah", norm_tags("a #ubbgmaju b", tags) == ["ubbgmaju"])
 cek("tanpa tag", norm_tags("", tags) == [])
 
 # 15. chart tidak pecah pada kasus ekstrem
-svg, total = chart.donut([("Satu", 6, "#6C5CE7")])
+svg, total = chart.donut([("Satu", 6, "#3f5d63")])
 cek("donut 1 segmen pakai path (bukan circle)",
     "<circle" not in svg and "<path" in svg, svg[:50])
 cek("donut total benar", total == 6, total)
@@ -231,14 +231,14 @@ cek("ada variabel --lambat untuk menyetel",
 cek("penghitung angka disesuaikan (>=1.5s)", "const durasi = 1600" in open(js_hitung).read())
 
 # 22. animasi lapis kedua: busur donat, denyut, reveal
-donat_svg, _ = chart.donut([("A", 25, "#6C5CE7"), ("B", 20, "#3B82F6"),
+donat_svg, _ = chart.donut([("A", 25, "#3f5d63"), ("B", 20, "#3B82F6"),
                             ("C", 20, "#0EA5E9"), ("D", 20, "#22C55E"),
                             ("E", 15, "#F59E0B")])
 cek("busur donat punya class .busur", donat_svg.count('class="busur') == 5,
     donat_svg.count('class="busur'))
 cek("busur donat punya pathLength", donat_svg.count('pathLength="1"') == 5)
 cek("busur diberi nomor untuk stagger", 'busur-4' in donat_svg)
-satu_svg, _ = chart.donut([("Satu", 6, "#6C5CE7")])
+satu_svg, _ = chart.donut([("Satu", 6, "#3f5d63")])
 cek("donut 1 segmen tetap punya .busur", 'class="busur' in satu_svg)
 cek("CSS animasi busur ada", "@keyframes gambarBusur" in css_anim)
 cek("CSS denyut ada", "@keyframes denyut" in css_anim)
@@ -364,9 +364,9 @@ cek("durasi looping tidak terlalu cepat (>=2.5s)", "3.2s" in css_anim and "2.8s"
 # Terbukti: tanpa CSS, piksel rail jadi (255,255,255) = kedip putih.
 cek("CSS kritis sidebar inline di head", "<style>" in html_dash)
 cek("rail punya latar navy inline",
-    ".rail{" in html_dash and "#1C1B45" in html_dash)
+    ".rail{" in html_dash and "#202021" in html_dash)
 cek("latar html inline (tidak putih saat CSS gagal)",
-    "html{background:#E9EAF6}" in html_dash)
+    "html{background:#e8eaf0}" in html_dash)
 # CSS kritis inline HARUS sama dengan style.css; kalau beda, sidebar
 # berkedip melebar-sempit saat pindah halaman.
 cek("layout sidebar inline sama dengan style.css (240px)",
@@ -442,7 +442,7 @@ cek("status: hanya satu gaya panah (tanpa '→' di label aksi)",
     "{{ p.aksi }} →" not in _h)
 cek("status: legenda pakai grid supaya sejajar", 'class="artu"' in _h)
 cek("status: PRIVATE dan KOSONG beda warna",
-    'color:#a16207">PRIVATE' in _h and 'color:#3730a3">KOSONG' in _h)
+    'color:#a16207">PRIVATE' in _h and 'color:#424244">KOSONG' in _h)
 
 # ---------- summary: tiap butir perhatian wajib punya tautan ----------
 import summary as _sm

@@ -20,7 +20,7 @@
 .plat{
   position:relative;overflow:hidden;
   background:#fff;border-radius:20px;
-  border:1px solid color-mix(in srgb, var(--pc) 18%, #eaeaf4);
+  border:1px solid color-mix(in srgb, var(--pc) 18%, #e9eaf1);
   padding:18px 18px 16px;
   display:flex;flex-direction:column;gap:0;
   box-shadow:0 14px 34px -24px color-mix(in srgb, var(--pc) 55%, transparent);
@@ -28,7 +28,7 @@
 }
 .plat:hover{
   transform:translateY(-3px);
-  border-color:color-mix(in srgb, var(--pc) 38%, #eaeaf4);
+  border-color:color-mix(in srgb, var(--pc) 38%, #e9eaf1);
   box-shadow:0 22px 44px -26px color-mix(in srgb, var(--pc) 65%, transparent);
 }
 
@@ -76,7 +76,7 @@
 .plat-nama{min-width:0;flex:1}
 .plat-nama b{
   display:block;font-size:14.5px;font-weight:750;letter-spacing:-.015em;
-  color:#15142e;line-height:1.2;
+  color:#171718;line-height:1.2;
 }
 .plat-nama span{
   display:block;font-size:10.5px;color:var(--mut);margin-top:2px;
@@ -117,7 +117,7 @@
 /* ---------- baris metrik kecil ---------- */
 .plat-metrik{
   display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
-  padding-top:13px;border-top:1px solid #f1f1f9;
+  padding-top:13px;border-top:1px solid #eff1f8;
   position:relative;z-index:2;
 }
 .plat-metrik > div{min-width:0}
@@ -126,14 +126,14 @@
   color:var(--mut);font-weight:650;
 }
 .plat-metrik .v{
-  font-size:15px;font-weight:720;letter-spacing:-.02em;color:#1c1b45;
+  font-size:15px;font-weight:720;letter-spacing:-.02em;color:#202021;
   font-variant-numeric:tabular-nums;margin-top:2px;
 }
-.plat-metrik .v.kosong{color:#c3c3d6;font-weight:600}
+.plat-metrik .v.kosong{color:#c3c4c9;font-weight:600}
 
 /* ---------- kaki: rata-rata + catatan ---------- */
 .plat-kaki{
-  margin-top:13px;padding-top:11px;border-top:1px solid #f1f1f9;
+  margin-top:13px;padding-top:11px;border-top:1px solid #eff1f8;
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   font-size:11.5px;position:relative;z-index:2;
 }
@@ -155,7 +155,7 @@
   display:flex;align-items:baseline;justify-content:space-between;
   font-size:10.5px;color:var(--mut);margin-bottom:5px;
 }
-.plat-porsi .baris b{color:#1c1b45;font-variant-numeric:tabular-nums}
+.plat-porsi .baris b{color:#202021;font-variant-numeric:tabular-nums}
 .plat-porsi .rel{
   height:6px;border-radius:99px;overflow:hidden;
   background:color-mix(in srgb, var(--pc) 10%, #eef0f6);
@@ -214,13 +214,13 @@
 <div class="plat-grid">
   {% for p in d.platform %}
   {% set kunci = p.nama|lower %}
-  {% set warna = chart_warna.get(kunci, '#6C5CE7') %}
+  {% set warna = chart_warna.get(kunci, '#3f5d63') %}
   {# gradien brand asli tiap platform #}
   {% if kunci == 'instagram' %}
-    {% set gradien = 'linear-gradient(135deg,#F58529 0%,#DD2A7B 48%,#8134AF 100%)' %}
+    {% set gradien = 'linear-gradient(135deg,#F58529 0%,#DD2A7B 48%,#595a5d 100%)' %}
     {% set ket = 'Foto, carousel, reels' %}
   {% elif kunci == 'tiktok' %}
-    {% set gradien = 'linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%)' %}
+    {% set gradien = 'linear-gradient(135deg,#25F4EE 0%,#0f0f10 46%,#FE2C55 100%)' %}
     {% set ket = 'Video pendek' %}
   {% elif kunci == 'facebook' %}
     {% set gradien = 'linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%)' %}
@@ -229,7 +229,7 @@
     {% set gradien = 'linear-gradient(135deg,#FF4E45 0%,#C4302B 100%)' %}
     {% set ket = 'Video panjang' %}
   {% else %}
-    {% set gradien = 'linear-gradient(135deg,#8B8FF5 0%,#6C5CE7 100%)' %}
+    {% set gradien = 'linear-gradient(135deg,#97999d 0%,#3f5d63 100%)' %}
     {% set ket = '' %}
   {% endif %}
 
@@ -308,7 +308,7 @@
 
   <div class="kaca">
     <div class="panel-kepala"><h2>Tag resmi dipantau</h2>
-      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">
+      <span class="badge-pil" style="background:#e9ebf1;color:#48494b">
         {{ hashtags|length }} tag</span></div>
     <div class="huruf" style="margin-bottom:10px">Filter OR — post dihitung kalau punya
       <b>salah satu</b> tag ini. Tidak menambah biaya pengambilan data.</div>

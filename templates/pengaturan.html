@@ -14,11 +14,11 @@
 .petunjuk{
   display:flex;align-items:flex-start;gap:10px;
   padding:12px 14px;border-radius:13px;margin-bottom:16px;
-  background:#f5f4ff;border:1px solid #e7e4fb;
-  font-size:12px;line-height:1.5;color:#4a4870;
+  background:#f3f5fb;border:1px solid #e4e6ec;
+  font-size:12px;line-height:1.5;color:#4b4c4e;
 }
-.petunjuk svg{flex:none;margin-top:1px;color:var(--violet)}
-.petunjuk b{color:#2a2850}
+.petunjuk svg{flex:none;margin-top:1px;color:var(--aksen)}
+.petunjuk b{color:#2c2c2e}
 
 /* ---------- baris akun ---------- */
 .akun-list{display:flex;flex-direction:column;gap:8px}
@@ -28,12 +28,12 @@
   grid-template-columns:42px minmax(0,1fr) auto minmax(0,auto);
   align-items:center;gap:12px;
   padding:11px 13px;border-radius:13px;
-  background:#fbfbfe;border:1px solid #eeedf8;
+  background:#f9fbff;border:1px solid #eceef4;
   transition:background .2s ease, border-color .2s ease;
   animation:naikAkun .45s cubic-bezier(.16,1,.3,1) both;
   align-items:start;
 }
-.akun:hover{background:#fff;border-color:#dcd8f5}
+.akun:hover{background:#fff;border-color:#d9dbe1}
 @keyframes naikAkun{
   from{opacity:0;translate:0 7px}
   to{opacity:1;translate:0 0}
@@ -42,14 +42,14 @@
 .akun .av{
   width:38px;height:38px;border-radius:12px;display:grid;place-content:center;
   font-size:12px;font-weight:750;color:#fff;letter-spacing:.02em;
-  background:linear-gradient(145deg,#7C6BF0,#4F46E5);
+  background:linear-gradient(145deg,#7e7f82,#5f6063);
   box-shadow:inset 0 -2px 6px #00000022;
 }
 .akun.saya .av{background:linear-gradient(145deg,#34D399,#059669)}
 
 .akun .isi{min-width:0}
 .akun .nm{
-  font-size:13px;font-weight:700;color:#1c1b45;line-height:1.3;
+  font-size:13px;font-weight:700;color:#202021;line-height:1.3;
   display:flex;align-items:center;gap:6px;min-width:0;
 }
 .akun .nm .nama-teks{
@@ -64,7 +64,7 @@
 .akun .peran-pil{
   font-size:10px;font-weight:700;letter-spacing:.02em;
   padding:3px 9px;border-radius:20px;white-space:nowrap;
-  background:#ede9fe;color:#5b21b6;
+  background:#e9ebf1;color:#48494b;
 }
 .akun .peran-pil.admin{background:#dbeafe;color:#1d4ed8}
 .akun .peran-pil.btik{background:#dcfce7;color:#15803d}
@@ -78,23 +78,23 @@
 .akun .aksi form{display:flex;min-width:0}
 .akun .aksi button{
   font-size:11px;font-weight:650;padding:6px 11px;border-radius:9px;
-  border:1px solid #e4e3f2;background:#fff;color:#4a4870;cursor:pointer;
+  border:1px solid #e2e4ea;background:#fff;color:#4b4c4e;cursor:pointer;
   transition:background .16s ease, border-color .16s ease, color .16s ease;
   white-space:nowrap;
 }
-.akun .aksi button:hover{background:#f6f5fd;border-color:#cfcde8;color:var(--violet-d)}
+.akun .aksi button:hover{background:#f3f5fc;border-color:#cecfd5;color:var(--aksen-d)}
 .akun .aksi button.bahaya:hover{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
 .akun .aksi button[disabled]{
-  opacity:.9;cursor:not-allowed;color:#9d9db5;
-  background:repeating-linear-gradient(135deg,#f7f7fb 0 5px,#f1f1f8 5px 10px);
-  border-color:#e8e8f2;border-style:dashed;
+  opacity:.9;cursor:not-allowed;color:#9e9fa3;
+  background:repeating-linear-gradient(135deg,#f5f7fd 0 5px,#eff1f7 5px 10px);
+  border-color:#e7e8ee;border-style:dashed;
 }
 
 /* ---------- form ---------- */
 .baris-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-blok{margin-bottom:11px}
 .form-blok label{
-  display:block;font-size:11.5px;font-weight:650;color:#2f2f4a;margin-bottom:5px;
+  display:block;font-size:11.5px;font-weight:650;color:#313133;margin-bottom:5px;
 }
 .form-blok .ket{
   font-size:10.5px;color:var(--mut);font-weight:400;
@@ -102,19 +102,19 @@
 }
 .form-blok input, .form-blok select{
   width:100%;font:inherit;font-size:13.5px;padding:10px 12px;
-  border:1.5px solid #e4e3f2;border-radius:10px;background:#fff;color:var(--tx);
+  border:1.5px solid #e2e4ea;border-radius:10px;background:#fff;color:var(--tx);
   transition:border-color .16s ease, box-shadow .16s ease;
 }
 .form-blok input:focus, .form-blok select:focus{
-  outline:none;border-color:var(--violet);
-  box-shadow:0 0 0 3px #6c5ce726;
+  outline:none;border-color:var(--aksen);
+  box-shadow:0 0 0 3px #71717426;
 }
 .form-blok input.salah{border-color:#f0a0a0;background:#fffafa}
 
 /* kekuatan sandi */
 .sandi-meter{display:flex;gap:4px;margin-top:7px}
 .sandi-meter i{
-  height:4px;border-radius:99px;flex:1;background:#eeedf7;
+  height:4px;border-radius:99px;flex:1;background:#eceef4;
   transition:background .25s ease;
 }
 .sandi-meter i.on{background:#34D399}
@@ -124,30 +124,30 @@
 /* ---------- panel ubah (muncul saat klik Ubah) ---------- */
 .ubah-panel{
   display:none;padding:12px 13px;border-radius:12px;margin-top:2px;
-  background:#f7f6ff;border:1px solid #e7e4fb;
+  background:#f5f6fd;border:1px solid #e4e6ec;
   grid-column:1 / -1;
 }
 .ubah-panel.buka{display:block}
 .ubah-panel .baris{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .ubah-panel .grow{flex:1;min-width:130px}
-.ubah-panel label{font-size:10.5px;font-weight:650;color:#4a4870;display:block;margin-bottom:4px}
+.ubah-panel label{font-size:10.5px;font-weight:650;color:#4b4c4e;display:block;margin-bottom:4px}
 .ubah-panel input, .ubah-panel select{
   width:100%;font:inherit;font-size:12.5px;padding:7px 9px;
-  border:1.5px solid #e4e3f2;border-radius:8px;background:#fff;
+  border:1.5px solid #e2e4ea;border-radius:8px;background:#fff;
 }
 .ubah-panel button{
   font-size:11.5px;font-weight:650;padding:8px 13px;border-radius:8px;
-  border:0;background:var(--violet);color:#fff;cursor:pointer;
+  border:0;background:var(--aksen);color:#fff;cursor:pointer;
 }
 .ubah-panel button.ghost{
-  background:#fff;color:#4a4870;border:1px solid #e4e3f2;
+  background:#fff;color:#4b4c4e;border:1px solid #e2e4ea;
 }
 
 /* ---------- statistik kecil di kepala ---------- */
 .ringkas-akun{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}
 .ringkas-akun div{font-size:11.5px;color:var(--mut)}
 .ringkas-akun b{
-  display:block;font-size:19px;font-weight:780;color:#1c1b45;
+  display:block;font-size:19px;font-weight:780;color:#202021;
   letter-spacing:-.03em;font-variant-numeric:tabular-nums;
 }
 
@@ -177,7 +177,7 @@
   <div>
     <b>Ini akun login aplikasi, bukan akun media sosial dosen.</b>
     Akun Instagram/TikTok/Facebook dosen dikelola di
-    <a href="/data-dosen" style="color:var(--violet-d);font-weight:650">Data Dosen</a>.
+    <a href="/data-dosen" style="color:var(--aksen-d);font-weight:650">Data Dosen</a>.
     Sandi disimpan sebagai hash — tidak bisa dibaca siapa pun, termasuk admin.
   </div>
 </div>
@@ -187,7 +187,7 @@
   <div class="kaca">
     <div class="panel-kepala">
       <h2>Tambah akun pengguna</h2>
-      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">{{ akun_pengguna|length }} akun</span>
+      <span class="badge-pil" style="background:#e9ebf1;color:#48494b">{{ akun_pengguna|length }} akun</span>
     </div>
 
     <form method="post" action="/pengaturan" id="form-tambah" autocomplete="off">
@@ -236,7 +236,7 @@
         </div>
       </div>
 
-      <button class="violet" type="submit" id="tombol-tambah" disabled>
+      <button class="aksen" type="submit" id="tombol-tambah" disabled>
         {{ ikon('cek', 15) }} Buat akun
       </button>
       <div class="huruf" style="margin-top:10px">Sandi tidak ditampilkan lagi setelah
@@ -249,7 +249,7 @@
   <div class="kaca">
     <div class="panel-kepala">
       <h2>Akun terdaftar</h2>
-      <span class="kecil" style="color:#6b6a8a">klik Ubah / Ganti sandi / Hapus</span>
+      <span class="kecil" style="color:#6c6d70">klik Ubah / Ganti sandi / Hapus</span>
     </div>
 
     <div class="akun-list">
@@ -340,7 +340,7 @@
               <button type="button" class="ghost"
                       onclick="tutup('sandi-{{ a[1] }}')">Batal</button>
             </div>
-            <div style="font-size:10.5px;color:#7a7898;margin-top:7px">
+            <div style="font-size:10.5px;color:#7a7b7e;margin-top:7px">
               Sandi Anda sendiri diminta sebagai konfirmasi — mencegah orang lain
               mengganti sandi dari sesi yang tertinggal terbuka.
             </div>

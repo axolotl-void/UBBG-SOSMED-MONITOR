@@ -60,8 +60,8 @@ def _inisial(nama):
 
 def _warna_inisial(nama):
     """Warna stabil per nama, dari palet violet-biru yang serasi dengan tema."""
-    palet = ["#6C5CE7", "#3B82F6", "#0EA5E9", "#8B5CF6", "#2563EB",
-             "#7C3AED", "#4F46E5", "#0284C7"]
+    palet = ["#3f5d63", "#3B82F6", "#0EA5E9", "#7a7b7e", "#2563EB",
+             "#666769", "#5f6063", "#0284C7"]
     return palet[sum(ord(c) for c in (nama or "?")) % len(palet)]
 
 

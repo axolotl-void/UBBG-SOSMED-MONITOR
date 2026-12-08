@@ -18,7 +18,7 @@
   padding:9px 10px 10px;border-radius:11px;
   transition:background .18s ease;
 }
-.bobot-baris:hover{background:#faf9ff}
+.bobot-baris:hover{background:#f7f9ff}
 
 .bobot-nama{display:flex;align-items:center;gap:9px;min-width:0}
 .bobot-nama .tanda{
@@ -28,7 +28,7 @@
 }
 .bobot-nama .teks{min-width:0}
 .bobot-nama b{
-  display:block;font-size:12.5px;font-weight:650;color:#26253f;line-height:1.25;
+  display:block;font-size:12.5px;font-weight:650;color:#272829;line-height:1.25;
 }
 .bobot-nama .ket{
   display:block;font-size:10px;color:var(--mut);margin-top:1px;
@@ -41,22 +41,22 @@
   width:100%;font:inherit;font-size:15px;font-weight:750;
   font-variant-numeric:tabular-nums;
   text-align:right;padding:8px 30px 8px 10px;
-  border:1.5px solid #e4e3f2;border-radius:10px;background:#fff;
-  color:color-mix(in srgb, var(--bk) 70%, #1c1b45);
+  border:1.5px solid #e2e4ea;border-radius:10px;background:#fff;
+  color:color-mix(in srgb, var(--bk) 70%, #202021);
   transition:border-color .18s ease, box-shadow .18s ease, background .18s ease;
   -moz-appearance:textfield;appearance:textfield;
 }
 /* spinner bawaan menggeser angka dan bikin susah diklik -> dibuang */
 .bobot-input input::-webkit-outer-spin-button,
 .bobot-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.bobot-input input:hover{border-color:#cfcde8;background:#fdfdff}
+.bobot-input input:hover{border-color:#cecfd5;background:#fcfeff}
 .bobot-input input:focus{
   outline:none;border-color:var(--bk);background:#fff;
   box-shadow:0 0 0 3px color-mix(in srgb, var(--bk) 20%, transparent);
 }
 .bobot-input .persen{
   position:absolute;right:11px;top:50%;translate:0 -50%;
-  font-size:12px;font-weight:700;color:#b0afc4;pointer-events:none;
+  font-size:12px;font-weight:700;color:#afb1b5;pointer-events:none;
 }
 .bobot-input input:focus + .persen{color:var(--bk)}
 
@@ -65,7 +65,7 @@
    22% dan 23% tak bisa dibedakan. Selebar baris -> 1 poin ~6px. */
 .bobot-porsi{
   grid-column:1 / -1;
-  height:7px;border-radius:99px;background:#eeedf7;overflow:hidden;
+  height:7px;border-radius:99px;background:#eceef4;overflow:hidden;
 }
 .bobot-porsi i{
   display:block;height:100%;border-radius:99px;background:var(--bk);
@@ -76,7 +76,7 @@
 .bobot-total{
   display:flex;align-items:center;justify-content:space-between;
   gap:12px;margin-top:12px;padding:12px 13px;border-radius:12px;
-  background:#faf9ff;border:1px solid #eeecfb;
+  background:#f7f9ff;border:1px solid #ebedf3;
   transition:background .2s ease, border-color .2s ease;
 }
 .bobot-total.ok{background:#f0fdf4;border-color:#bbf7d0}
@@ -84,7 +84,7 @@
 .bobot-total .label{font-size:12px;color:var(--mut);font-weight:600}
 .bobot-total .angka{
   font-size:19px;font-weight:800;letter-spacing:-.03em;
-  font-variant-numeric:tabular-nums;color:#1c1b45;
+  font-variant-numeric:tabular-nums;color:#202021;
 }
 .bobot-total.ok .angka{color:#15803d}
 .bobot-total.salah .angka{color:#b91c1c}
@@ -113,8 +113,8 @@
 .ambang-baris{
   display:flex;align-items:center;gap:10px;
   padding:9px 11px;border-radius:11px;
-  background:color-mix(in srgb, var(--aw) 7%, #fbfbfe);
-  border:1px solid color-mix(in srgb, var(--aw) 16%, #eeeef8);
+  background:color-mix(in srgb, var(--aw) 7%, #f9fbff);
+  border:1px solid color-mix(in srgb, var(--aw) 16%, #eceef5);
 }
 .ambang-baris .titik{
   width:8px;height:8px;border-radius:50%;flex:none;
@@ -123,15 +123,15 @@
 }
 .ambang-baris .nama{
   flex:1;font-size:12.5px;font-weight:650;
-  color:color-mix(in srgb, var(--aw) 75%, #1c1b45);
+  color:color-mix(in srgb, var(--aw) 75%, #202021);
 }
 .ambang-baris .min{
   font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;
-  color:color-mix(in srgb, var(--aw) 85%, #1c1b45);
+  color:color-mix(in srgb, var(--aw) 85%, #202021);
 }
 /* skala visual: rentang tiap tingkat */
 .ambang-rel{
-  height:5px;border-radius:99px;background:#f0f0f8;overflow:hidden;
+  height:5px;border-radius:99px;background:#eef0f6;overflow:hidden;
   margin-top:5px;
 }
 .ambang-rel i{display:block;height:100%;background:var(--aw);border-radius:99px}
@@ -140,23 +140,23 @@
 .target-list{display:flex;flex-direction:column;gap:7px}
 .target-baris{
   display:flex;align-items:center;gap:11px;
-  padding:10px 11px;border-radius:11px;background:#fbfbfe;
-  border:1px solid #f0eff9;
+  padding:10px 11px;border-radius:11px;background:#f9fbff;
+  border:1px solid #eef0f6;
 }
 .target-baris .ikon{
   width:30px;height:30px;border-radius:9px;flex:none;
   display:grid;place-content:center;
   background:color-mix(in srgb, var(--tw) 12%, #f6f7ff);
-  color:color-mix(in srgb, var(--tw) 85%, #1c1b45);
+  color:color-mix(in srgb, var(--tw) 85%, #202021);
 }
 .target-baris .ikon svg{width:15px;height:15px}
 .target-baris .isi{flex:1;min-width:0}
-.target-baris .nama{font-size:12px;color:#3d3d5c;line-height:1.25}
+.target-baris .nama{font-size:12px;color:#3f4041;line-height:1.25}
 .target-baris .sub{font-size:9.5px;color:var(--mut);margin-top:1px}
 .target-baris .nilai{
   font-size:16px;font-weight:800;letter-spacing:-.03em;
   font-variant-numeric:tabular-nums;
-  color:color-mix(in srgb, var(--tw) 80%, #1c1b45);
+  color:color-mix(in srgb, var(--tw) 80%, #202021);
 }
 
 /* ---------- animasi masuk ---------- */
@@ -198,7 +198,7 @@
    blok ini tidak pernah dapat pesan -> pesan penolakan tidak pernah terlihat. #}
 
 {% set WARNA_BOBOT = [
-  ('konten','Konten publikasi','seberapa sering dosen menerbitkan post bertag resmi','#6C5CE7'),
+  ('konten','Konten publikasi','seberapa sering dosen menerbitkan post bertag resmi','#3f5d63'),
   ('jangkauan','Jangkauan / tayangan','views TikTok — IG tidak publikasikan views','#3B82F6'),
   ('engagement','Engagement','like + komentar + share','#0EA5E9'),
   ('kualitas','Kualitas konten','dinilai manual lewat rubrik','#22C55E'),
@@ -208,7 +208,7 @@
   <div class="kaca">
     <div class="panel-kepala">
       <h2>Bobot skor kinerja</h2>
-      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">{{ d.bobot.versi }}</span>
+      <span class="badge-pil" style="background:#e9ebf1;color:#48494b">{{ d.bobot.versi }}</span>
     </div>
 
     <form method="post" action="/target" id="form-bobot">
@@ -244,7 +244,7 @@
       </div>
 
       <div class="simpan-baris">
-        <button class="violet" type="submit" id="tombol-simpan">{{ ikon('cek', 15) }} Simpan bobot</button>
+        <button class="aksen" type="submit" id="tombol-simpan">{{ ikon('cek', 15) }} Simpan bobot</button>
         {# penanda perubahan: tanpa ini, pengguna tidak tahu apakah angka di
            layar sudah sama dengan versi tersimpan atau belum. #}
         <span class="belum-simpan" id="belum-simpan" hidden>belum disimpan</span>
@@ -283,7 +283,7 @@
         <span class="kecil mut">dasar normalisasi 0–100</span></div>
       <div class="target-list">
         {% for label, sub, nilai, ikon_nm, warna_t in [
-            ('Post relevan', 'per dosen, per bulan', d.target.post, 'post', '#6C5CE7'),
+            ('Post relevan', 'per dosen, per bulan', d.target.post, 'post', '#3f5d63'),
             ('Tayangan TikTok', 'akun yang views-nya terbaca', d.target.views|rupiah, 'mata', '#F59E0B'),
             ('Interaksi', 'like + komentar + share', d.target.engagement|rupiah, 'hati', '#3B82F6'),
             ('Post promosi PMB', 'bertag promosi penerimaan', d.target.pmb, 'target', '#22C55E')] %}
