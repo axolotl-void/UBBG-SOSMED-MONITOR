@@ -77,7 +77,8 @@ body{margin:0;background:#E9EAF6}
         ('target','/target','target','Target & Penilaian'),
         ('dosen','/data-dosen','dosen','Data Dosen'),
         ('status','/status','status','Status Pengumpulan'),
-        ('laporan','/laporan','laporan','Laporan')
+        ('laporan','/laporan','laporan','Laporan'),
+        ('postingan','/postingan','post','Link Postingan')
       ] %}
       {% for kunci, tautan, ik, label in menu %}
       <a href="{{ tautan }}" class="{{ 'aktif' if aktif == kunci else '' }}"

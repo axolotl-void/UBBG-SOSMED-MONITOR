@@ -762,3 +762,49 @@ footer a{color:var(--mut)}
   .topbar .cari kbd{display:none}
   .stat .spark{width:56px;height:22px}
 }
+
+/* ---------- halaman Link Postingan ---------- */
+.saring{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.saring-item{display:flex;flex-direction:column;gap:4px;min-width:130px;flex:1}
+.saring-item label{
+  font-size:10px;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--mut);font-weight:600;
+}
+.saring-item select{
+  font:inherit;font-size:12.5px;padding:8px 10px;border-radius:10px;
+  border:1px solid #dcdcf0;background:#fbfbfe;color:var(--tx);
+}
+.saring-aksi{display:flex;gap:8px;flex:none}
+
+.daftar-post{display:flex;flex-direction:column}
+.baris-post{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:12px 4px;border-top:1px solid #eeeef7;
+}
+.baris-post:first-child{border-top:0}
+.isi-post{flex:1;min-width:0}
+.atas-post{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
+.nama-post{font-weight:650;font-size:13px;color:#242444}
+.jam-post{
+  font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;
+  background:#f4f4fb;padding:1px 7px;border-radius:6px;
+}
+.ket-post{font-size:12px;color:#4a4a68;line-height:1.5;margin-bottom:5px}
+.angka-post{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#3d3d5c}
+.angka-post span{display:inline-flex;align-items:center;gap:4px}
+.angka-post svg{width:13px;height:13px;color:#8b8ba8}
+.angka-post .mut{color:var(--mut)}
+.aksi-post{flex:none;display:flex;align-items:center}
+.aksi-post .tombol{white-space:nowrap}
+.tombol.mati{
+  background:#eef1f6;color:#8b8ba8;cursor:not-allowed;
+  box-shadow:none;font-size:11px;
+}
+
+@media (max-width:760px){
+  .baris-post{flex-wrap:wrap;gap:8px}
+  .aksi-post{width:100%}
+  .aksi-post .tombol{width:100%;text-align:center;justify-content:center}
+  .saring-item{min-width:0;flex:1 1 46%}
+  .saring-aksi{flex:1 1 100%}
+}

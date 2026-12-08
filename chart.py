@@ -31,7 +31,9 @@ NADA = {
 
 
 def rupiah(n):
-    return f"{n:,}".replace(",", ".")
+    # None berarti "belum diukur", bukan nol. Menampilkan 0 akan menyesatkan
+    # (mis. like disembunyikan IG). Versi lama crash: f"{None:,}".
+    return "—" if n is None else f"{n:,}".replace(",", ".")
 
 
 def pct(v):

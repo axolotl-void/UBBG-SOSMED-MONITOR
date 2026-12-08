@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
+{% block judul %}Link Postingan{% endblock %}
+
+{% block isi %}
+<div class="kepala">
+  <div>
+    <h1>Link <em>postingan</em></h1>
+    <div class="sub">Klik untuk membuka postingan aslinya di Instagram atau TikTok ·
+      {{ jumlah_tampil }} post</div>
+  </div>
+  <div class="aksi">
+    <a class="tombol ghost" href="/export/post.csv">{{ ikon('laporan', 15) }} Ekspor CSV</a>
+  </div>
+</div>
+
+{# ---------- saringan ---------- #}
+<div class="kaca" style="padding:14px 16px">
+  <form method="get" action="/postingan" class="saring">
+    <div class="saring-item">
+      <label for="f-dosen">Dosen</label>
+      <select id="f-dosen" name="dosen">
+        <option value="">Semua dosen</option>
+        {% for n in daftar_dosen %}
+        <option value="{{ n }}" {% if n == f_dosen %}selected{% endif %}>{{ n }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="saring-item">
+      <label for="f-plat">Platform</label>
+      <select id="f-plat" name="platform">
+        <option value="">Semua platform</option>
+        {% for p in daftar_platform %}
+        <option value="{{ p }}" {% if p == f_platform %}selected{% endif %}>{{ p|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="saring-item">
+      <label for="f-tag">Tag</label>
+      <select id="f-tag" name="tag">
+        <option value="">Semua</option>
+        <option value="ya" {% if f_tag == 'ya' %}selected{% endif %}>Punya hashtag resmi</option>
+        <option value="tidak" {% if f_tag == 'tidak' %}selected{% endif %}>Belum ada hashtag</option>
+      </select>
+    </div>
+    <div class="saring-aksi">
+      <button type="submit" class="tombol">Terapkan</button>
+      <a class="tombol ghost" href="/postingan">Reset</a>
+    </div>
+  </form>
+</div>
+
+{# ---------- daftar ---------- #}
+{% if grup_hari %}
+  {% for hari, daftar in grup_hari %}
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>{{ hari }}</h2>
+      <span class="kecil mut">{{ daftar|length }} post</span>
+    </div>
+    <div class="daftar-post">
+      {% for p in daftar %}
+      <div class="baris-post">
+        <span class="logo-plat kecil{{ ' ig' if p.platform == 'instagram' else '' }}"
+              style="--warna-plat:{{ chart_warna.get(p.platform, '#94a3b8') }}"
+              title="{{ p.platform }}">
+          {{ ikon(p.platform, 15) }}
+        </span>
+
+        <div class="isi-post">
+          <div class="atas-post">
+            <span class="nama-post">{{ p.nama }}</span>
+            <span class="jam-post">{{ p.jam }}</span>
+            {% if p.relevan %}
+              <span class="badge-pil" style="background:#dcfce7;color:#15803d">relevan</span>
+            {% else %}
+              <span class="badge-pil" style="background:#f1f5f9;color:#4a5a6b">belum ada hashtag</span>
+            {% endif %}
+          </div>
+          <div class="ket-post">
+            {% if p.caption %}<span title="{{ p.caption }}">{{ p.caption|truncate(110, true, '…') }}</span>
+            {%- else %}<i class="mut">tanpa caption</i>{% endif %}
+          </div>
+          <div class="angka-post">
+            <span>{{ ikon('hati', 13) }} {{ p.likes|rupiah }}</span>
+            <span>{{ ikon('komentar', 13) }} {{ p.comments|rupiah }}</span>
+            {% if p.views is not none %}<span>{{ ikon('mata', 13) }} {{ p.views|rupiah }}</span>{% endif %}
+            <span class="mut">{{ p.username }}</span>
+          </div>
+        </div>
+
+        <div class="aksi-post">
+          {% if p.link_post %}
+          <a class="tombol kecil" href="{{ p.link_post }}" target="_blank"
+             rel="noopener noreferrer nofollow"
+             aria-label="Buka postingan {{ p.nama }} di {{ p.platform|capitalize }}, {{ p.tanggal }} {{ p.jam }} (tab baru)"
+             title="Buka di {{ p.platform|capitalize }} (tab baru)">
+            Buka {{ ikon('naik', 13) }}
+          </a>
+          {% else %}
+          <span class="tombol kecil mati" title="Post ini tidak punya ID yang bisa dipakai membentuk URL">
+            link belum ada
+          </span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="kaca">
+  <div class="panel-kepala"><h2>Tidak ada post</h2></div>
+  <div class="huruf">Tidak ada postingan yang cocok dengan saringan ini.
+    Coba <a href="/postingan">reset saringan</a>.</div>
+</div>
+{% endif %}
+
+<div class="huruf" style="padding:0 6px 8px">
+  Post tanpa ID tidak bisa dibuka lewat link — itu terjadi pada data TikTok lama
+  yang belum punya <code>post_id</code>. Jalankan ulang collector untuk mengisinya.
+</div>
+{% endblock %}

@@ -400,6 +400,37 @@ _s = sqlite3.connect(DB).execute("select sandi_hash from pengguna limit 1").fetc
 cek("sandi disimpan sebagai hash", _s and _s[0].startswith(("scrypt:", "pbkdf2:")))
 cek("hash bukan teks biasa", _s and "Sandi" not in _s[0])
 
+# Halaman Link Postingan
+from summary import link_post as _lp
+cek("link IG terbentuk", _lp("instagram", "ully.muzakir", "DgpCP9gpt_A")
+    == "https://www.instagram.com/p/DgpCP9gpt_A/")
+cek("link TikTok terbentuk", _lp("tiktok", "ullymuzakir", "7123456789012345678")
+    == "https://www.tiktok.com/@ullymuzakir/video/7123456789012345678")
+cek("link None kalau post_id kosong", _lp("instagram", "x", None) is None)
+cek("link tolak XSS di post_id", _lp("instagram", "x", '"><script>') is None)
+cek("link tolak spasi di post_id", _lp("instagram", "x", "abc def") is None)
+cek("link tolak platform asing", _lp("facebook", "x", "abc123456") is None)
+cek("rupiah(None) jadi em dash", chart.rupiah(None) == "—")
+
+with appmod.app.test_client() as _k:
+    masuk(_k)
+    _r = _k.get("/postingan")
+    _h = _r.get_data(as_text=True)
+    cek("GET /postingan -> 200", _r.status_code == 200, _r.status_code)
+    cek("postingan: ada link keluar instagram",
+        "https://www.instagram.com/p/" in _h)
+    cek("postingan: link pakai rel aman",
+        "noopener noreferrer nofollow" in _h)
+    cek("postingan: link buka tab baru", 'target="_blank"' in _h)
+    cek("postingan: ada saringan", 'class="saring"' in _h)
+    cek("postingan: tandai post tanpa link", "link belum ada" in _h)
+    cek("postingan: aria-label pada tombol buka",
+        "Buka postingan" in _h)
+    _r2 = _k.get("/postingan?platform=instagram")
+    cek("postingan: filter platform jalan", _r2.status_code == 200)
+    cek("postingan: sidebar menandai aktif",
+        _h.count('aria-current="page"') == 1)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

@@ -262,6 +262,65 @@ def laporan():
     return render_template("laporan.html", **konteks("laporan", summary()))
 
 
+@app.route("/postingan")
+def postingan():
+    """Daftar link postingan, dikelompokkan per hari.
+
+    Prodi minta: "hari ini dosen A sampai F posting, link-nya tersedia dan
+    bisa langsung diklik". Jadi urutannya tanggal terbaru dulu, lalu per
+    dosen. Saringan dosen/platform/tag lewat query string.
+    """
+    d = summary()
+    semua = d.get("post_semua") or []
+
+    f_dosen = (request.args.get("dosen") or "").strip()
+    f_platform = (request.args.get("platform") or "").strip().lower()
+    f_tag = (request.args.get("tag") or "").strip()
+
+    tersaring = []
+    for p in semua:
+        if f_dosen and p["nama"] != f_dosen:
+            continue
+        if f_platform and p["platform"] != f_platform:
+            continue
+        if f_tag == "ya" and not p["relevan"]:
+            continue
+        if f_tag == "tidak" and p["relevan"]:
+            continue
+        tersaring.append(p)
+
+    # kelompokkan per tanggal, tanggal terbaru dulu; di dalamnya jam terbaru dulu
+    grup = {}
+    for p in tersaring:
+        grup.setdefault(p["tanggal"], []).append(p)
+
+    HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+    BULAN = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+             "Agustus", "September", "Oktober", "November", "Desember"]
+    grup_hari = []
+    for tgl in sorted(grup, reverse=True):
+        if not tgl:
+            label = "Tanggal tidak diketahui"
+        else:
+            try:
+                from datetime import date
+                dd = date.fromisoformat(tgl)
+                label = f"{HARI[dd.weekday()]}, {dd.day} {BULAN[dd.month]} {dd.year}"
+            except ValueError:
+                label = tgl
+        baris = sorted(grup[tgl], key=lambda x: x["jam"], reverse=True)
+        grup_hari.append((label, baris))
+
+    k = konteks("postingan", d)
+    return render_template(
+        "postingan.html", **k,
+        grup_hari=grup_hari,
+        jumlah_tampil=len(tersaring),
+        daftar_dosen=sorted({p["nama"] for p in semua}),
+        daftar_platform=sorted({p["platform"] for p in semua}),
+        f_dosen=f_dosen, f_platform=f_platform, f_tag=f_tag)
+
+
 @app.route("/data-dosen")
 def data_dosen():
     # kunci harus 'dosen' agar cocok dengan daftar nav di base.html;

@@ -5,7 +5,7 @@ ditandai eksplisit sebagai belum tersedia, bukan diisi 0.
 
 Jalan: python3 app.py  -> http://127.0.0.1:8099
 """
-import json, os, sqlite3
+import json, os, re, sqlite3
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -31,6 +31,34 @@ def label_skor(s):
         if s >= a["min"]:
             return a["label"], a["warna"]
     return CFG["ambang"][-1]["label"], CFG["ambang"][-1]["warna"]
+
+
+def link_post(platform, username, post_id):
+    """URL asli postingan, atau None kalau tidak bisa dipastikan.
+
+    Kenapa divalidasi ketat: nilai ini masuk ke atribut href. Kalau post_id
+    bohong (mis. berisi `"><script>`), halaman bisa disusupi. Pola yang
+    diizinkan hanya bentuk ID asli tiap platform: huruf, angka, minus,
+    underscore. Selain itu -> None, dan UI menampilkan "link belum ada".
+
+    Bentuk URL (diperiksa 8 Des 2026):
+      IG     : https://www.instagram.com/p/{shortcode}/
+      TikTok : https://www.tiktok.com/@{user}/video/{video_id}
+    """
+    if not post_id:
+        return None
+    pid = str(post_id).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{5,64}", pid):
+        return None
+    platform = (platform or "").lower()
+    if platform == "instagram":
+        return f"https://www.instagram.com/p/{pid}/"
+    if platform == "tiktok":
+        user = str(username or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.]{2,40}", user):
+            return None
+        return f"https://www.tiktok.com/@{user}/video/{pid}"
+    return None
 
 
 def iso(dt):
@@ -65,6 +93,9 @@ def summary():
         if p["relevan_manual"] is not None:
             p["relevan"] = p["relevan_manual"]
         p["_dt"] = iso(p["posted_at"])
+        # URL asli postingan. Divalidasi ketat: post_id hanya huruf/angka/-/_
+        # supaya tidak bisa dipakai menyusupkan URL lain ke dalam atribut href.
+        p["link_post"] = link_post(p["platform"], p["username"], p["post_id"])
 
     log = [dict(r) for r in c.execute(
         "select * from kolektor_log where waktu=(select max(waktu) from kolektor_log)")]
@@ -310,6 +341,21 @@ def summary():
         "tags": [{"tag": k, "n": v} for k, v in tg.most_common(8)],
         "perhatian": perhatian,
         "log": [{k: l[k] for k in ("platform", "username", "status", "pesan")} for l in log],
+        # daftar semua post (bukan cuma periode aktif) untuk halaman Link
+        # Postingan. Diurutkan tanggal terbaru; yang tanpa tanggal ditaruh akhir.
+        "post_semua": sorted(
+            [{
+                "nama": p["nama"], "username": p["username"],
+                "platform": p["platform"], "post_id": p["post_id"],
+                "link_post": p["link_post"],
+                "caption": (p["caption"] or "").strip(),
+                "likes": p.get("likes"), "comments": p.get("comments"),
+                "views": p.get("views"), "relevan": bool(p["relevan"]),
+                "tanggal": p["_dt"].date().isoformat() if p["_dt"] else "",
+                "jam": p["_dt"].strftime("%H:%M") if p["_dt"] else "—",
+                "ts": p["_dt"].timestamp() if p["_dt"] else 0,
+            } for p in posts],
+            key=lambda x: x["ts"], reverse=True),
         "bobot": bobot,
         "target": target,
         "ambang": CFG["ambang"],
