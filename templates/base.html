@@ -117,12 +117,12 @@ body{margin:0;background:#e8eaf0}
       <a href="/developer" class="kartu-dev{{ ' aktif' if aktif == 'developer' else '' }}"
          aria-label="Informasi developer aplikasi"
          {% if aktif == 'developer' %}aria-current="page"{% endif %}>
-        <span class="dev-av" aria-hidden="true">YP</span>
+        <span class="dev-av" aria-hidden="true">DV</span>
         <span class="dev-isi">
-          <span class="dev-nama">Yogi Prasetya</span>
+          <span class="dev-nama">Developer</span>
           <span class="dev-peran">
             {%- if d and d.bobot %}{{ d.bobot.versi }} · {% endif -%}
-            Developer
+            Info aplikasi
           </span>
         </span>
         <span class="dev-panah" aria-hidden="true">›</span>
