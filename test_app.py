@@ -333,6 +333,18 @@ cek("looping dimatikan saat reduced-motion",
     ".chart .titik-data," in css_anim and ".stat .ornamen," in css_anim)
 cek("durasi looping tidak terlalu cepat (>=2.5s)", "3.2s" in css_anim and "2.8s" in css_anim)
 
+# FOUC: sidebar harus sudah benar SEBELUM style.css termuat.
+# Terbukti: tanpa CSS, piksel rail jadi (255,255,255) = kedip putih.
+cek("CSS kritis sidebar inline di head", "<style>" in html_dash)
+cek("rail punya latar navy inline",
+    ".rail{" in html_dash and "#1C1B45" in html_dash)
+cek("latar html inline (tidak putih saat CSS gagal)",
+    "html{background:#E9EAF6}" in html_dash)
+cek("layout rail inline (lebar + sticky)",
+    "width:76px;flex:none" in html_dash)
+cek("rail responsive inline untuk HP",
+    "flex-direction:row" in html_dash)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

@@ -55,6 +55,10 @@ a:hover{text-decoration:underline}
 
 /* ---------- kerangka ---------- */
 .shell{display:flex;gap:18px;min-height:100vh;padding:18px}
+/* Di layar lebar (1920/2560) kartu melar tanpa batas: terukur 437px di 1920
+   dan 597px di 2560, padahal isinya cuma 2 baris teks -> terlihat gepeng.
+   Batas 1560px membuat proporsi tetap enak dibaca di monitor besar. */
+.shell{max-width:1600px;margin:0 auto;width:100%}
 .rail{
   width:76px;flex:none;background:var(--navy);border-radius:28px;
   display:flex;flex-direction:column;align-items:center;gap:6px;
@@ -283,9 +287,10 @@ a:hover{text-decoration:underline}
   mask-image:linear-gradient(to top, #000 55%, transparent 100%);
   transition:opacity .25s ease;
 }
-/* kartu yang punya sparkline menyisakan ruang SEUKUR sparkline di bawah caption.
-   Terukur: padding 28px dengan spark 34px masih tumpang 6px -> pakai 36px. */
-.stat.ada-spark .bawah{padding-bottom:36px}
+/* Semua kartu menyisakan ruang 36px di bawah caption: kartu bersparkline
+   untuk grafiknya, kartu tanpa sparkline supaya meternya sejajar.
+   Terukur sebelumnya: 0px vs 34px -> meter tidak rata antar kartu. */
+.stat .bawah{padding-bottom:36px}
 .stat:hover .spark{opacity:.75}
 
 /* ---------- meter progres di kaki kartu ----------
@@ -375,6 +380,11 @@ a:hover{text-decoration:underline}
 /* ---------- donat ---------- */
 .donat-bungkus{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .donat-pos{position:relative;flex:none}
+/* Donut SVG-nya 150px tetap, jadi di panel lebar (874px @1920) ia hanya
+   mengisi ~17% dan menyisakan ~50% tinggi kartu kosong. Dinaikkan proporsional
+   di layar lebar; memakai clamp supaya tidak melar di layar kecil. */
+.donat-pos svg{width:clamp(150px, 15vw, 210px);height:auto}
+.legenda{min-width:0}
 .donat-tengah{
   position:absolute;inset:0;display:grid;place-content:center;text-align:center;
   line-height:1.1;
@@ -425,6 +435,11 @@ a:hover{text-decoration:underline}
 
 /* ---------- grafik ---------- */
 .chart{width:100%;height:auto;display:block;overflow:visible}
+/* Chart memakai aspect-ratio dari viewBox, jadi di layar lebar tingginya ikut
+   melar: terukur 426px di 1920 dan 586px di 2560 untuk 8 titik data.
+   Dibatasi 260px supaya panel tren tidak memaksa panel Distribusi di
+   sebelahnya jadi tinggi (terukur sisa kosong 85px di sana). */
+.grid > .kaca .chart{max-height:260px}
 /* dua varian chart: lebar (desktop) & sempit (HP). Teks SVG ikut mengecil saat
    SVG diskalakan, jadi di HP dipakai viewBox lebih kecil agar teks tetap terbaca. */
 .chart-sempit{display:none}
