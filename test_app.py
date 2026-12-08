@@ -496,6 +496,42 @@ cek("target: tidak ada flash duplikat", "kotak-flash" not in _tg)
 _home = open(os.path.join(os.path.dirname(DB), "templates/base.html")).read()
 cek("base: flash gagal dibedakan", "flash-gagal" in _home)
 
+# ---------- halaman Pengaturan: kelola akun pengguna ----------
+with appmod.app.test_client() as _k:
+    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    _h = _k.get("/pengaturan").get_data(as_text=True)
+
+cek("pengaturan: halaman bisa dibuka", 'id="form-tambah"' in _h)
+cek("pengaturan: menjelaskan ini akun aplikasi bukan medsos",
+    "bukan akun media sosial dosen" in _h)
+cek("pengaturan: form tambah punya user/nama/peran/sandi",
+    all(f'name="{n}"' in _h for n in ("user", "nama", "peran", "sandi", "sandi2")))
+cek("pengaturan: ganti sandi wajib konfirmasi sandi sendiri",
+    'name="sandi_aku"' in _h)
+cek("pengaturan: akun sendiri tidak bisa dihapus (tombol mati)",
+    "disabled" in _h)
+cek("pengaturan: ada menu di sidebar", 'href="/pengaturan"' in _h)
+
+# peran yang tidak boleh mengelola akun harus ditolak
+import auth as _auth
+_asli = _auth.ambil("kaprodi")
+try:
+    _auth.ubah("kaprodi", peran="Operator BTIK")
+    with appmod.app.test_client() as _k2:
+        _k2.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+        _r = _k2.get("/pengaturan")
+        _h2 = _r.get_data(as_text=True) if _r.status_code == 200 else ""
+    cek("pengaturan: operator BTIK ditolak",
+        'id="form-tambah"' not in _h2, _r.status_code)
+finally:
+    _auth.ubah("kaprodi", peran=_asli[3], nama=_asli[2])
+
+cek("auth: valid_user menolak spasi", not _auth.valid_user("ada spasi"))
+cek("auth: valid_user menolak terlalu pendek", not _auth.valid_user("ab"))
+cek("auth: valid_user menerima bentuk wajar", _auth.valid_user("btik.operator-1"))
+cek("auth: valid_sandi minimal 8", not _auth.valid_sandi("1234567")
+    and _auth.valid_sandi("12345678"))
+
 # rute terkunci tanpa sesi
 with appmod.app.test_client() as _k:
     for _r in ("/dashboard", "/kinerja", "/laporan", "/data-dosen", "/export/kinerja.csv"):

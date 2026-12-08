@@ -25,6 +25,7 @@ HALAMAN = {
     "status": "/status",
     "laporan": "/laporan",
     "postingan": "/postingan",
+    "pengaturan": "/pengaturan",
 }
 
 TOKEN_RUSAK = ("undefined", "NaN", "&lt;Undefined&gt;", "None</", "{{", "{%")

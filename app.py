@@ -164,6 +164,114 @@ def keluar():
     return redirect(url_for("login"))
 
 
+# ---------------- pengaturan: kelola akun pengguna ----------------
+PERAN = ("Ketua Program Studi", "Administrator", "Operator BTIK", "Pimpinan")
+
+
+def _perlu_kelola():
+    """Hanya peran yang boleh mengelola akun.
+
+    Kenapa diperiksa: tanpa ini, akun Operator BTIK bisa membuat akun baru
+    (termasuk memberi dirinya peran lebih tinggi) lalu memakai aplikasi
+    melebihi kewenangannya.
+    """
+    return session.get("peran") in ("Ketua Program Studi", "Administrator")
+
+
+@app.route("/pengaturan", methods=["GET", "POST"])
+def pengaturan():
+    if not _perlu_kelola():
+        flash("Hanya Ketua Program Studi atau Administrator yang boleh mengelola akun.")
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        aksi = (request.form.get("aksi") or "").strip()
+
+        # ---- tambah akun ----
+        if aksi == "tambah":
+            user = (request.form.get("user") or "").strip().lower()
+            nama = (request.form.get("nama") or "").strip()
+            peran = (request.form.get("peran") or "").strip()
+            sandi1 = request.form.get("sandi") or ""
+            sandi2 = request.form.get("sandi2") or ""
+
+            if not auth.valid_user(user):
+                flash("Nama pengguna 3-32 karakter: huruf kecil, angka, titik, "
+                      "garis bawah, atau minus. Tidak boleh spasi.")
+            elif auth.ambil(user):
+                flash(f"Nama pengguna '{user}' sudah dipakai. Pilih yang lain.")
+            elif not nama:
+                flash("Nama lengkap wajib diisi.")
+            elif peran not in PERAN:
+                flash("Peran tidak dikenal.")
+            elif not auth.valid_sandi(sandi1):
+                flash("Sandi minimal 8 karakter.")
+            elif sandi1 != sandi2:
+                flash("Sandi dan ulangi-sandi tidak sama.")
+            else:
+                auth.tambah(user, nama, sandi1, peran)
+                flash(f"Akun '{user}' dibuat dengan peran {peran}.")
+            return redirect(url_for("pengaturan"))
+
+        # ---- ganti sandi ----
+        # Wajib memasukkan sandi SENDIRI yang sedang dipakai. Tanpa ini, siapa
+        # pun yang menemukan sesi terbuka (komputer lab/prodi dipakai bersama)
+        # bisa mengganti sandi dan mengunci pemiliknya keluar.
+        if aksi == "sandi":
+            user = (request.form.get("user") or "").strip().lower()
+            sandi1 = request.form.get("sandi") or ""
+            sandi2 = request.form.get("sandi2") or ""
+            sandi_aku = request.form.get("sandi_aku") or ""
+            if not auth.ambil(user):
+                flash("Akun tidak ditemukan.")
+            elif not auth.valid_sandi(sandi1):
+                flash("Sandi baru minimal 8 karakter.")
+            elif sandi1 != sandi2:
+                flash("Sandi baru dan ulangi-sandi tidak sama.")
+            elif not auth.cek(session.get("user"), sandi_aku)[0]:
+                flash("Sandi Anda sendiri salah. Perubahan dibatalkan.")
+            else:
+                auth.ganti_sandi(user, sandi1)
+                flash(f"Sandi akun '{user}' diganti.")
+            return redirect(url_for("pengaturan"))
+
+        # ---- ubah nama/peran ----
+        if aksi == "ubah":
+            user = (request.form.get("user") or "").strip().lower()
+            peran = (request.form.get("peran") or "").strip()
+            if peran not in PERAN:
+                flash("Peran tidak dikenal.")
+            elif not auth.ubah(user, request.form.get("nama"), peran):
+                flash("Akun tidak ditemukan.")
+            else:
+                flash(f"Akun '{user}' diperbarui.")
+            return redirect(url_for("pengaturan"))
+
+        # ---- hapus ----
+        if aksi == "hapus":
+            user = (request.form.get("user") or "").strip().lower()
+            if user == (session.get("user") or "").lower():
+                # Jangan izinkan menghapus diri sendiri: pengguna terkunci
+                # keluar dari aplikasinya sendiri tanpa cara masuk lagi.
+                flash("Tidak bisa menghapus akun yang sedang dipakai.")
+            elif auth.jumlah() <= 1:
+                flash("Tidak bisa menghapus akun terakhir — tidak ada yang bisa masuk.")
+            elif not auth.ambil(user):
+                flash("Akun tidak ditemukan.")
+            else:
+                auth.hapus(user)
+                flash(f"Akun '{user}' dihapus.")
+            return redirect(url_for("pengaturan"))
+
+        flash("Aksi tidak dikenal.")
+        return redirect(url_for("pengaturan"))
+
+    return render_template("pengaturan.html", **konteks("pengaturan", summary()),
+                           akun_pengguna=auth.daftar_lengkap(),
+                           daftar_peran=PERAN,
+                           aku=(session.get("user") or "").lower())
+
+
 def konteks(aktif, d):
     parts = [(p["nama"], p["post"],
               chart.WARNA_PLATFORM.get(p["nama"].lower(),

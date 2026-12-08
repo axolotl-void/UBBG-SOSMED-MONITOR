@@ -16,6 +16,7 @@ HALAMAN = [
     ("status", "/status"),
     ("laporan", "/laporan"),
     ("postingan", "/postingan"),
+    ("pengaturan", "/pengaturan"),
 ]
 
 LEBAR = [(390, 844, True), (768, 1024, False), (1440, 900, False), (1920, 1080, False)]

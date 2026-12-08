@@ -1,0 +1,451 @@
+{% extends 'base.html' %}
+{% from '_ikon.html' import ikon %}
+{% block judul %}Pengaturan{% endblock %}
+
+{% block gaya %}
+<style>
+/* ===========================================================================
+   Halaman Pengaturan — kelola akun pengguna aplikasi.
+
+   Ini akun LOGIN aplikasi (kaprodi/BTIK), bukan akun media sosial dosen.
+   Akun medsos dikelola di halaman Data Dosen.
+   =========================================================================== */
+
+.petunjuk{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:12px 14px;border-radius:13px;margin-bottom:16px;
+  background:#f5f4ff;border:1px solid #e7e4fb;
+  font-size:12px;line-height:1.5;color:#4a4870;
+}
+.petunjuk svg{flex:none;margin-top:1px;color:var(--violet)}
+.petunjuk b{color:#2a2850}
+
+/* ---------- baris akun ---------- */
+.akun-list{display:flex;flex-direction:column;gap:8px}
+
+.akun{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto minmax(0,auto);
+  align-items:center;gap:12px;
+  padding:11px 13px;border-radius:13px;
+  background:#fbfbfe;border:1px solid #eeedf8;
+  transition:background .2s ease, border-color .2s ease;
+  animation:naikAkun .45s cubic-bezier(.16,1,.3,1) both;
+  align-items:start;
+}
+.akun:hover{background:#fff;border-color:#dcd8f5}
+@keyframes naikAkun{
+  from{opacity:0;translate:0 7px}
+  to{opacity:1;translate:0 0}
+}
+
+.akun .av{
+  width:38px;height:38px;border-radius:12px;display:grid;place-content:center;
+  font-size:12px;font-weight:750;color:#fff;letter-spacing:.02em;
+  background:linear-gradient(145deg,#7C6BF0,#4F46E5);
+  box-shadow:inset 0 -2px 6px #00000022;
+}
+.akun.saya .av{background:linear-gradient(145deg,#34D399,#059669)}
+
+.akun .isi{min-width:0}
+.akun .nm{
+  font-size:13px;font-weight:700;color:#1c1b45;line-height:1.3;
+  display:flex;align-items:center;gap:6px;min-width:0;
+}
+.akun .nm .nama-teks{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.akun .nm .aku-tag{flex:none}
+.akun .usr{
+  font-size:11px;color:var(--mut);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  margin-top:2px;
+}
+.akun .peran-pil{
+  font-size:10px;font-weight:700;letter-spacing:.02em;
+  padding:3px 9px;border-radius:20px;white-space:nowrap;
+  background:#ede9fe;color:#5b21b6;
+}
+.akun .peran-pil.admin{background:#dbeafe;color:#1d4ed8}
+.akun .peran-pil.btik{background:#dcfce7;color:#15803d}
+.akun .peran-pil.pimpinan{background:#fef3c7;color:#a16207}
+.akun .aku-tag{
+  font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  padding:2px 7px;border-radius:20px;background:#d1fae5;color:#047857;
+}
+
+.akun .aksi{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
+.akun .aksi form{display:flex;min-width:0}
+.akun .aksi button{
+  font-size:11px;font-weight:650;padding:6px 11px;border-radius:9px;
+  border:1px solid #e4e3f2;background:#fff;color:#4a4870;cursor:pointer;
+  transition:background .16s ease, border-color .16s ease, color .16s ease;
+  white-space:nowrap;
+}
+.akun .aksi button:hover{background:#f6f5fd;border-color:#cfcde8;color:var(--violet-d)}
+.akun .aksi button.bahaya:hover{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.akun .aksi button[disabled]{
+  opacity:.9;cursor:not-allowed;color:#9d9db5;
+  background:repeating-linear-gradient(135deg,#f7f7fb 0 5px,#f1f1f8 5px 10px);
+  border-color:#e8e8f2;border-style:dashed;
+}
+
+/* ---------- form ---------- */
+.baris-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-blok{margin-bottom:11px}
+.form-blok label{
+  display:block;font-size:11.5px;font-weight:650;color:#2f2f4a;margin-bottom:5px;
+}
+.form-blok .ket{
+  font-size:10.5px;color:var(--mut);font-weight:400;
+  display:block;margin-top:4px;line-height:1.4;
+}
+.form-blok input, .form-blok select{
+  width:100%;font:inherit;font-size:13.5px;padding:10px 12px;
+  border:1.5px solid #e4e3f2;border-radius:10px;background:#fff;color:var(--tx);
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+.form-blok input:focus, .form-blok select:focus{
+  outline:none;border-color:var(--violet);
+  box-shadow:0 0 0 3px #6c5ce726;
+}
+.form-blok input.salah{border-color:#f0a0a0;background:#fffafa}
+
+/* kekuatan sandi */
+.sandi-meter{display:flex;gap:4px;margin-top:7px}
+.sandi-meter i{
+  height:4px;border-radius:99px;flex:1;background:#eeedf7;
+  transition:background .25s ease;
+}
+.sandi-meter i.on{background:#34D399}
+.sandi-meter i.sedang{background:#FBBF24}
+.sandi-teks{font-size:10px;color:var(--mut);margin-top:5px}
+
+/* ---------- panel ubah (muncul saat klik Ubah) ---------- */
+.ubah-panel{
+  display:none;padding:12px 13px;border-radius:12px;margin-top:2px;
+  background:#f7f6ff;border:1px solid #e7e4fb;
+  grid-column:1 / -1;
+}
+.ubah-panel.buka{display:block}
+.ubah-panel .baris{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.ubah-panel .grow{flex:1;min-width:130px}
+.ubah-panel label{font-size:10.5px;font-weight:650;color:#4a4870;display:block;margin-bottom:4px}
+.ubah-panel input, .ubah-panel select{
+  width:100%;font:inherit;font-size:12.5px;padding:7px 9px;
+  border:1.5px solid #e4e3f2;border-radius:8px;background:#fff;
+}
+.ubah-panel button{
+  font-size:11.5px;font-weight:650;padding:8px 13px;border-radius:8px;
+  border:0;background:var(--violet);color:#fff;cursor:pointer;
+}
+.ubah-panel button.ghost{
+  background:#fff;color:#4a4870;border:1px solid #e4e3f2;
+}
+
+/* ---------- statistik kecil di kepala ---------- */
+.ringkas-akun{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+.ringkas-akun div{font-size:11.5px;color:var(--mut)}
+.ringkas-akun b{
+  display:block;font-size:19px;font-weight:780;color:#1c1b45;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+}
+
+@media (max-width:760px){
+  .akun{grid-template-columns:38px minmax(0,1fr);gap:9px}
+  .akun .peran-pil{grid-column:2}
+  .akun .aksi{grid-column:2;justify-content:flex-start}
+  .baris-2{grid-template-columns:1fr}
+  .ringkas-akun{gap:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .akun{animation:none}
+}
+</style>
+{% endblock %}
+
+{% block isi %}
+<div class="kepala">
+  <div>
+    <h1>Peng<em>aturan</em></h1>
+    <div class="sub">Akun pengguna aplikasi · siapa yang boleh masuk ke dashboard ini</div>
+  </div>
+</div>
+
+<div class="petunjuk">
+  {{ ikon('peringatan', 16) }}
+  <div>
+    <b>Ini akun login aplikasi, bukan akun media sosial dosen.</b>
+    Akun Instagram/TikTok/Facebook dosen dikelola di
+    <a href="/data-dosen" style="color:var(--violet-d);font-weight:650">Data Dosen</a>.
+    Sandi disimpan sebagai hash — tidak bisa dibaca siapa pun, termasuk admin.
+  </div>
+</div>
+
+<div class="grid sama">
+  {# ================= TAMBAH AKUN ================= #}
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Tambah akun pengguna</h2>
+      <span class="badge-pil" style="background:#ede9fe;color:#5b21b6">{{ akun_pengguna|length }} akun</span>
+    </div>
+
+    <form method="post" action="/pengaturan" id="form-tambah" autocomplete="off">
+      <input type="hidden" name="aksi" value="tambah">
+
+      <div class="form-blok">
+        <label for="user">Nama pengguna</label>
+        <input id="user" name="user" required spellcheck="false"
+               pattern="[a-z0-9._\-]{3,32}"
+               placeholder="mis. kaprodi"
+               title="3-32 karakter: huruf kecil, angka, titik, garis bawah, minus">
+        <span class="ket">Dipakai untuk login. Huruf kecil, angka, titik,
+          garis bawah, atau minus. 3–32 karakter.</span>
+      </div>
+
+      <div class="baris-2">
+        <div class="form-blok">
+          <label for="nama">Nama lengkap</label>
+          <input id="nama" name="nama" required placeholder="mis. Ully Muzakir">
+        </div>
+        <div class="form-blok">
+          <label for="peran">Peran</label>
+          <select id="peran" name="peran">
+            {% for p in daftar_peran %}
+            <option value="{{ p }}"{% if p == 'Ketua Program Studi' %} selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="baris-2">
+        <div class="form-blok">
+          <label for="sandi">Sandi</label>
+          <input id="sandi" name="sandi" type="password" required minlength="8"
+                 autocomplete="new-password" placeholder="minimal 8 karakter">
+          <div class="sandi-meter" id="meter" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </div>
+          <div class="sandi-teks" id="meter-teks">minimal 8 karakter</div>
+        </div>
+        <div class="form-blok">
+          <label for="sandi2">Ulangi sandi</label>
+          <input id="sandi2" name="sandi2" type="password" required minlength="8"
+                 autocomplete="new-password" placeholder="ketik ulang sandi">
+          <span class="ket" id="cocok-teks">harus sama dengan sandi di atas</span>
+        </div>
+      </div>
+
+      <button class="violet" type="submit" id="tombol-tambah" disabled>
+        {{ ikon('cek', 15) }} Buat akun
+      </button>
+      <div class="huruf" style="margin-top:10px">Sandi tidak ditampilkan lagi setelah
+        disimpan. Catat di tempat aman, atau ganti lagi lewat tombol
+        <b>Ganti sandi</b> di daftar akun.</div>
+    </form>
+  </div>
+
+  {# ================= DAFTAR AKUN ================= #}
+  <div class="kaca">
+    <div class="panel-kepala">
+      <h2>Akun terdaftar</h2>
+      <span class="kecil" style="color:#6b6a8a">klik Ubah / Ganti sandi / Hapus</span>
+    </div>
+
+    <div class="akun-list">
+      {% for a in akun_pengguna %}
+      {% set aku_ini = (a[1] == aku) %}
+      {% set kelas_peran = 'admin' if a[3] == 'Administrator'
+                           else ('btik' if a[3] == 'Operator BTIK'
+                           else ('pimpinan' if a[3] == 'Pimpinan' else '')) %}
+      <div class="akun{{ ' saya' if aku_ini }}" data-user="{{ a[1] }}"
+           style="animation-delay:{{ loop.index0 * 0.05 }}s">
+        <span class="av" aria-hidden="true">{{ a[2]|inisial }}</span>
+
+        <span class="isi">
+          <span class="nm">
+            <span class="nama-teks" title="{{ a[2] }}">{{ a[2] }}</span>
+            {% if aku_ini %}<span class="aku-tag">Anda</span>{% endif %}
+          </span>
+          <span class="usr">@{{ a[1] }}</span>
+        </span>
+
+        <span class="peran-pil {{ kelas_peran }}">{{ a[3] }}</span>
+
+        <span class="aksi">
+          <button type="button" onclick="bukaUbah('{{ a[1] }}')">Ubah</button>
+          <button type="button" onclick="bukaSandi('{{ a[1] }}')">Ganti sandi</button>
+          <form method="post" action="/pengaturan" style="margin:0"
+                onsubmit="return konfirmasiHapus(this, '{{ a[1] }}')">
+            <input type="hidden" name="aksi" value="hapus">
+            <input type="hidden" name="user" value="{{ a[1] }}">
+            {% set tak_bisa_hapus = aku_ini or akun_pengguna|length <= 1 %}
+            <button class="bahaya" type="submit"
+                    {% if tak_bisa_hapus %}disabled aria-disabled="true"
+                    title="{{ 'Akun yang sedang dipakai tidak bisa dihapus'
+                              if aku_ini else 'Akun terakhir tidak bisa dihapus' }}"{% endif %}>
+              {% if tak_bisa_hapus %}Hapus{% else %}Hapus{% endif %}</button>
+          </form>
+        </span>
+
+        {# --- panel ubah nama/peran --- #}
+        <div class="ubah-panel" id="ubah-{{ a[1] }}">
+          <form method="post" action="/pengaturan">
+            <input type="hidden" name="aksi" value="ubah">
+            <input type="hidden" name="user" value="{{ a[1] }}">
+            <div class="baris">
+              <div class="grow">
+                <label for="nama-{{ a[1] }}">Nama lengkap</label>
+                <input id="nama-{{ a[1] }}" name="nama" value="{{ a[2] }}" required>
+              </div>
+              <div class="grow">
+                <label for="peran-{{ a[1] }}">Peran</label>
+                <select id="peran-{{ a[1] }}" name="peran">
+                  {% for p in daftar_peran %}
+                  <option value="{{ p }}"{% if p == a[3] %} selected{% endif %}>{{ p }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit">Simpan</button>
+              <button type="button" class="ghost"
+                      onclick="tutup('ubah-{{ a[1] }}')">Batal</button>
+            </div>
+          </form>
+        </div>
+
+        {# --- panel ganti sandi --- #}
+        <div class="ubah-panel" id="sandi-{{ a[1] }}">
+          <form method="post" action="/pengaturan">
+            <input type="hidden" name="aksi" value="sandi">
+            <input type="hidden" name="user" value="{{ a[1] }}">
+            <div class="baris">
+              <div class="grow">
+                <label for="s1-{{ a[1] }}">Sandi baru</label>
+                <input id="s1-{{ a[1] }}" name="sandi" type="password" required
+                       minlength="8" autocomplete="new-password" placeholder="minimal 8 karakter">
+              </div>
+              <div class="grow">
+                <label for="s2-{{ a[1] }}">Ulangi sandi baru</label>
+                <input id="s2-{{ a[1] }}" name="sandi2" type="password" required
+                       minlength="8" autocomplete="new-password" placeholder="ketik ulang">
+              </div>
+              {# wajib: mencegah orang yang menemukan sesi terbuka mengganti
+                 sandi dan mengunci pemilik akun keluar #}
+              <div class="grow">
+                <label for="sa-{{ a[1] }}">Sandi Anda sekarang</label>
+                <input id="sa-{{ a[1] }}" name="sandi_aku" type="password" required
+                       autocomplete="current-password" placeholder="untuk konfirmasi">
+              </div>
+              <button type="submit">Ganti</button>
+              <button type="button" class="ghost"
+                      onclick="tutup('sandi-{{ a[1] }}')">Batal</button>
+            </div>
+            <div style="font-size:10.5px;color:#7a7898;margin-top:7px">
+              Sandi Anda sendiri diminta sebagai konfirmasi — mencegah orang lain
+              mengganti sandi dari sesi yang tertinggal terbuka.
+            </div>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="kosong">belum ada akun pengguna</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---- buka/tutup panel ---- */
+function tutup(id) {
+  var el = document.getElementById(id);
+  if (el) el.classList.remove('buka');
+}
+function bukaUbah(user) {
+  tutup('sandi-' + user);
+  var el = document.getElementById('ubah-' + user);
+  if (el) el.classList.toggle('buka');
+  if (el && el.classList.contains('buka')) {
+    var i = el.querySelector('input[name=nama]');
+    if (i) i.focus();
+  }
+}
+function bukaSandi(user) {
+  tutup('ubah-' + user);
+  var el = document.getElementById('sandi-' + user);
+  if (el) el.classList.toggle('buka');
+  if (el && el.classList.contains('buka')) {
+    var i = el.querySelector('input[name=sandi]');
+    if (i) i.focus();
+  }
+}
+
+/* ---- konfirmasi hapus: sebut nama akun, bukan "yakin?" kosong ---- */
+function konfirmasiHapus(form, user) {
+  return confirm('Hapus akun "' + user + '"?\n\nAkun ini tidak bisa masuk lagi. '
+                 + 'Periode penilaian yang sudah tercatat tidak terpengaruh.');
+}
+
+/* ---- meter kekuatan sandi + tombol aktif hanya kalau valid ---- */
+(function () {
+  var f = document.getElementById('form-tambah');
+  if (!f) return;
+  var s1 = document.getElementById('sandi');
+  var s2 = document.getElementById('sandi2');
+  var user = document.getElementById('user');
+  var nama = document.getElementById('nama');
+  var tombol = document.getElementById('tombol-tambah');
+  var meter = document.getElementById('meter').children;
+  var teks = document.getElementById('meter-teks');
+  var cocok = document.getElementById('cocok-teks');
+
+  function nilaiSandi(v) {
+    if (!v) return 0;
+    var n = 0;
+    if (v.length >= 8) n++;
+    if (v.length >= 12) n++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) n++;
+    if (/[0-9]/.test(v) && /[^A-Za-z0-9]/.test(v)) n++;
+    return Math.min(n, 4);
+  }
+
+  function perbarui() {
+    var v1 = s1.value, v2 = s2.value;
+
+    var n = nilaiSandi(v1);
+    // 4 bar, satu bar per tingkat. Label memakai indeks yang SAMA dengan
+    // jumlah bar menyala, jadi tidak mungkin bertentangan (dulu n=3 -> 3 bar
+    // menyala tapi label "kuat" terbaca seperti 3 dari 4 = belum penuh).
+    var label = ['terlalu pendek', 'lemah', 'cukup', 'kuat', 'sangat kuat'][n];
+    for (var i = 0; i < meter.length; i++) {
+      meter[i].className = i < n ? (n <= 2 ? 'sedang' : 'on') : '';
+    }
+    if (v1.length && n === 0) label = 'terlalu pendek';
+    teks.textContent = v1.length
+      ? (v1.length + ' karakter · ' + label + ' (' + n + '/4)')
+      : 'minimal 8 karakter';
+
+    var sama = v1 && v1 === v2;
+    cocok.textContent = !v2 ? 'harus sama dengan sandi di atas'
+                     : (sama ? 'sandi sama' : 'belum sama');
+    cocok.style.color = !v2 ? '' : (sama ? '#15803d' : '#b91c1c');
+    s2.classList.toggle('salah', !!v2 && !sama);
+
+    var userOk = /^[a-z0-9._\-]{3,32}$/.test(user.value.trim().toLowerCase());
+    user.classList.toggle('salah', !!user.value && !userOk);
+
+    tombol.disabled = !(userOk && nama.value.trim() && v1.length >= 8 && sama);
+  }
+
+  [s1, s2, user, nama].forEach(function (e) {
+    e.addEventListener('input', perbarui);
+  });
+  // nama pengguna: paksa huruf kecil saat mengetik
+  user.addEventListener('input', function () {
+    var p = this.selectionStart;
+    this.value = this.value.toLowerCase();
+    this.setSelectionRange(p, p);
+  });
+  perbarui();
+})();
+</script>
+{% endblock %}

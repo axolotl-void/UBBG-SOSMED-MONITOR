@@ -19,7 +19,11 @@ import time
 from werkzeug.security import check_password_hash, generate_password_hash
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(HERE, "ubbg.db")
+# Sama seperti summary.py: DB bisa diarahkan lewat env. Tanpa ini, menjalankan
+# aplikasi dengan UBBG_DB menghasilkan login yang memakai DB BERBEDA dari data
+# yang ditampilkan (auth jatuh ke ubbg.db bawaan) — membingungkan dan berbahaya
+# saat uji/deploy.
+DB = os.environ.get("UBBG_DB") or os.path.join(HERE, "ubbg.db")
 
 # Batas percobaan gagal: kunci sementara supaya password tidak bisa ditebak
 # berulang. Disimpan di memori proses — cukup untuk 1 server, hilang saat
@@ -64,6 +68,58 @@ def daftar():
     with sqlite3.connect(DB) as konek:
         return konek.execute(
             "SELECT user,nama,peran,dibuat FROM pengguna ORDER BY user").fetchall()
+
+
+def daftar_lengkap():
+    """Untuk halaman Pengaturan: id + jumlah, bukan hanya nama."""
+    siapkan()
+    with sqlite3.connect(DB) as konek:
+        return konek.execute(
+            "SELECT id,user,nama,peran,dibuat FROM pengguna ORDER BY user").fetchall()
+
+
+def ambil(user):
+    siapkan()
+    with sqlite3.connect(DB) as konek:
+        r = konek.execute(
+            "SELECT id,user,nama,peran,dibuat FROM pengguna WHERE user=?",
+            ((user or "").strip().lower(),)).fetchone()
+        return r
+
+
+def ubah(user, nama=None, peran=None):
+    """Ubah nama/peran. Sandi tidak disentuh di sini."""
+    siapkan()
+    kini = ambil(user)
+    if not kini:
+        return False
+    nama = (nama or kini[2]).strip() or kini[2]
+    peran = (peran or kini[3]).strip() or kini[3]
+    with sqlite3.connect(DB) as konek:
+        konek.execute("UPDATE pengguna SET nama=?, peran=? WHERE user=?",
+                      (nama, peran, user.strip().lower()))
+        return konek.total_changes > 0
+
+
+def jumlah():
+    siapkan()
+    with sqlite3.connect(DB) as konek:
+        return konek.execute("SELECT COUNT(*) FROM pengguna").fetchone()[0]
+
+
+USER_POLA = r"^[a-z0-9._-]{3,32}$"
+
+
+def valid_user(user):
+    import re
+    return bool(re.match(USER_POLA, (user or "").strip().lower()))
+
+
+def valid_sandi(sandi):
+    """Aturan sandi: minimal 8 karakter. Tidak dipaksa simbol — sandi panjang
+    lebih kuat daripada sandi pendek berjejal simbol, dan aturan berlebihan
+    membuat orang menuliskan sandi di kertas."""
+    return len(sandi or "") >= 8
 
 
 def hapus(user):
