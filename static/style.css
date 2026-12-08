@@ -51,6 +51,9 @@ a:hover{text-decoration:underline}
   display:flex;flex-direction:column;align-items:center;gap:6px;
   padding:16px 0 14px;box-shadow:0 18px 44px -20px rgba(28,27,69,.55);
   position:sticky;top:18px;height:calc(100vh - 36px);
+  /* rail punya lapisan sendiri supaya tooltip-nya selalu di atas kartu,
+     judul, dan topbar — sebelumnya z-index:40 kalah dari topbar (50) */
+  z-index:200;
 }
 .rail .logo{
   width:40px;height:40px;border-radius:13px;display:grid;place-content:center;
@@ -92,13 +95,14 @@ a:hover{text-decoration:underline}
 }
 .rail a.aktif::before{animation:garisDenyut 3s ease-in-out infinite}
 .rail a .tip{
-  position:absolute;left:58px;top:50%;transform:translateY(-50%) scale(.94);
+  position:absolute;left:56px;top:50%;transform:translateY(-50%) translateX(-4px) scale(.94);
   background:var(--navy);color:#fff;font-size:11.5px;font-weight:500;
   padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;
-  pointer-events:none;transition:.16s ease;z-index:40;
+  pointer-events:none;transition:opacity .16s ease, transform .16s ease;z-index:210;
   box-shadow:0 8px 20px -8px rgba(0,0,0,.5);
+  border:1px solid #ffffff1f;
 }
-.rail a:hover .tip{opacity:1;transform:translateY(-50%) scale(1)}
+.rail a:hover .tip{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
 .rail a .notif{
   position:absolute;top:9px;right:10px;min-width:16px;height:16px;border-radius:8px;
   background:var(--merah);color:#fff;font-size:9.5px;font-weight:700;
@@ -521,10 +525,17 @@ footer a{color:var(--mut)}
 
   /* tabel: scroll di dalam kartu, jangan melebarkan halaman */
   .tabel-bungkus{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
-  table{font-size:11.5px;min-width:520px}
+  /* 600px: cukup untuk "x/22 post pakai tag" + 2 pill platform sebaris
+     (193px) tanpa header KOMENTAR terpotong. Sisanya di-scroll di dalam kartu. */
+  table{font-size:11.5px;min-width:600px}
   th{padding:0 8px 8px;font-size:9.5px}
   td{padding:9px 8px}
-  td.nama small{font-size:10px}
+  /* kolom DOSEN memuat nama + pill tag: jangan dibiarkan menyusut jadi sempit
+     sampai teks pecah satu kata per baris */
+  td.nama{min-width:200px}
+  td.nama small{display:flex;flex-wrap:nowrap;gap:4px;margin-top:4px}
+  td.nama small .pill{margin-right:0;white-space:nowrap;flex:none}
+  th:nth-child(2),td.nama{text-align:left}
   .inisial{width:26px;height:26px;border-radius:9px;font-size:9.5px;margin-right:7px}
 
   .baris-rings{grid-template-columns:22px 1fr auto;gap:8px;padding:8px 4px}

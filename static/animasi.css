@@ -47,9 +47,8 @@
 }
 
 /* ---------- elemen dasar ---------- */
-.rail{
-  animation:geserKiri calc(.95s * var(--lambat)) var(--ease-lembut) both;
-}
+/* Rail TIDAK ikut animasi masuk: sidebar harus terasa diam & tetap, hanya
+   isi halaman yang berganti. Animasi rail hanya di load pertama (lihat bawah). */
 .topbar{
   animation:naikMasuk calc(.92s * var(--lambat)) var(--ease-lembut) both;
   animation-delay:calc(.06s * var(--lambat));
@@ -91,25 +90,11 @@ footer{
   animation-delay:calc(.58s * var(--lambat));
 }
 
-/* ---------- rail: ikon menyusul satu per satu ---------- */
-.rail nav a{
-  animation:skalaMasuk calc(.8s * var(--lambat)) var(--ease-lembut) both;
-}
-.rail nav a:nth-child(1){animation-delay:calc(.12s * var(--lambat))}
-.rail nav a:nth-child(2){animation-delay:calc(.175s * var(--lambat))}
-.rail nav a:nth-child(3){animation-delay:calc(.23s * var(--lambat))}
-.rail nav a:nth-child(4){animation-delay:calc(.285s * var(--lambat))}
-.rail nav a:nth-child(5){animation-delay:calc(.34s * var(--lambat))}
-.rail nav a:nth-child(6){animation-delay:calc(.395s * var(--lambat))}
-.rail nav a:nth-child(7){animation-delay:calc(.45s * var(--lambat))}
-.rail .logo{
-  animation:skalaMasuk calc(.8s * var(--lambat)) var(--ease-lembut) both;
-  animation-delay:calc(.03s * var(--lambat));
-}
-.rail .bawah{
-  animation:skalaMasuk calc(.8s * var(--lambat)) var(--ease-lembut) both;
-  animation-delay:calc(.51s * var(--lambat));
-}
+/* ---------- rail: SIDEBAR TIDAK PERNAH IKUT ANIMASI MASUK ----------
+   Sidebar adalah kerangka aplikasi: dia harus terasa diam dan tetap.
+   Yang beranimasi hanya ISI halaman (topbar, judul, kartu, chart).
+   Ini yang membuat perpindahan menu terasa seperti ganti isi panel,
+   bukan seperti halaman di-refresh. */
 
 /* ---------- donat: membesar sangat halus ---------- */
 .donat-pos{
@@ -230,37 +215,22 @@ body{transition:opacity .18s ease}
 body.memudar{opacity:0}
 
 /* ==========================================================================
-   ULANGI KUNJUNGAN (bukan load pertama dalam sesi)
-   Pindah menu tidak boleh menunggu 2,5 detik setiap kali. Versi ini:
-   - tanpa animasi masuk bertahap (rail, topbar, kartu sudah "ada")
-   - hanya fade pendek 200ms supaya perpindahan tidak terasa kasar
-   - busur donat & garis chart tetap beranimasi (itu konten, bukan kerangka)
+   SIDEBAR DIKUNCI DIAM
+   Satu aturan ini yang menjamin sidebar tidak pernah bergerak, apa pun
+   kondisinya (load awal, pindah menu, refresh). Isi halaman tetap
+   beranimasi penuh seperti biasa — lihat aturan di atas.
+
+   Transisi (bukan animasi) sengaja TIDAK dimatikan: hover ikon, garis aksen
+   yang tumbuh, dan tooltip memakai transition, bukan animation.
    ========================================================================== */
-.ulang .rail,
-.ulang .topbar,
-.ulang .kepala,
-.ulang .stat,
-.ulang .grid > .kaca,
-.ulang .grid.sama > .kaca,
-.ulang .grid.tiga > .kaca,
-.ulang .utama > .kaca,
-.ulang .legenda .baris,
-.ulang .tabel-bungkus tbody tr,
-.ulang .peringkat .baris-rings,
-.ulang .kartu-dosen,
-.ulang footer,
-.ulang .rail nav a,
-.ulang .rail .logo,
-.ulang .rail .bawah{
-  animation:pudarNaik .22s ease-out both;
-  animation-delay:0s !important;
+.rail,
+.rail *{
+  animation:none !important;
 }
-.ulang .donat-pos{animation:pudarNaik .25s ease-out both;animation-delay:0s}
-.ulang .baris-rings .persen > div > div{animation:none}
-.ulang .chart .garis-utama{animation-delay:.05s}
-.ulang .chart .area-chart{animation-delay:.10s}
-.ulang .chart text,
-.ulang .chart circle{animation-delay:.12s}
+/* pengecualian: garis aksen aktif tetap berdenyut pelan */
+.rail a.aktif::before{
+  animation:garisDenyut 3s ease-in-out infinite !important;
+}
 
 /* ---------- aksesibilitas: matikan kalau user minta ---------- */
 @media (prefers-reduced-motion:reduce){

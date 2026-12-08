@@ -255,9 +255,12 @@ if os.path.exists(transisi_js):
     cek("transisi.js pulihkan saat back", "pageshow" in isi_t)
     cek("transisi.js hormati reduced-motion", "prefers-reduced-motion" in isi_t)
 cek("transisi.js dimuat di base", "transisi.js" in html_dash)
-cek("ada mode .ulang untuk kunjungan berikutnya", ".ulang .topbar" in css_anim)
-cek("mode .ulang hanya 0.22s", ".22s ease-out" in css_anim)
-cek("sessionStorage dipasang sebelum render", "ubbg-masuk" in html_dash)
+cek("sidebar dikunci diam (animation:none)", ".rail,\n.rail *{\n  animation:none !important;" in css_anim)
+cek("garis aksen tetap berdenyut (pengecualian)",
+    ".rail a.aktif::before{\n  animation:garisDenyut" in css_anim)
+cek("rail tidak punya aturan animasi masuk",
+    "html:not(.ulang) .rail{" not in css_anim)
+cek("ke_dashboard.js dimuat", "ke_dashboard.js" in html_dash)
 
 print()
 if gagal:
