@@ -419,6 +419,13 @@ cek("login: catatan 'tanpa minta sandi' sudah dihapus",
 cek("login: animasi dimatikan saat reduced-motion",
     "prefers-reduced-motion:reduce" in _h)
 
+# inisial: huruf terakhir dulu bikin "T Mukhroji AshSigili" jadi "TA"
+from app import _inisial as _in
+cek("inisial nama depan+kedua (TM bukan TA)", _in("T Mukhroji AshSigili") == "TM")
+cek("inisial buang gelar bertitik", _in("Dr. H. Ahmad Fauzi, M.Kom") == "AF")
+cek("inisial nama satu kata", _in("Budi") == "BU")
+cek("inisial kosong jadi ?", _in("") == "?")
+
 # rute terkunci tanpa sesi
 with appmod.app.test_client() as _k:
     for _r in ("/dashboard", "/kinerja", "/laporan", "/data-dosen", "/export/kinerja.csv"):

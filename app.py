@@ -38,12 +38,23 @@ if app.secret_key == "dev-jangan-dipakai-di-produksi":
 
 # ---------------- filter & helper Jinja ----------------
 def _inisial(nama):
+    """Inisial 2 huruf dari nama orang Indonesia, gelar dibuang.
+
+    Versi lama ambil huruf pertama + huruf TERAKHIR: "T Mukhroji AshSigili"
+    jadi "TA" (dari "AshSigili"). Yang benar "TM" — "T" itu gelar Aceh
+    (Teuku), jadi tetap dihitung.
+
+    Aturan: buang token bergelar bertitik ("Dr.", "H.", "M.Kom", "S.Kom"),
+    lalu ambil inisial dua token pertama. Nama satu kata -> dua huruf awal.
+    """
     bagian = [b for b in (nama or "").replace(",", " ").split() if b]
     if not bagian:
         return "?"
-    if len(bagian) == 1:
-        return bagian[0][:2].upper()
-    return (bagian[0][0] + bagian[-1][0]).upper()
+    # gelar/derajat hampir selalu mengandung titik; nama orang jarang
+    kata = [b for b in bagian if "." not in b] or bagian
+    if len(kata) == 1:
+        return kata[0][:2].upper()
+    return (kata[0][0] + kata[1][0]).upper()
 
 
 def _warna_inisial(nama):

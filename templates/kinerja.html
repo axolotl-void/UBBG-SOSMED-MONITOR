@@ -214,7 +214,7 @@ details.rincian summary:hover{text-decoration:underline}
           {% if ada_pmb %}<td class="rapi">{{ x.pmb if x.pmb else '—' }}</td>{% endif %}
           <td class="rapi">
             <div class="sel-skor">
-              <span class="n">{{ x.skor if x.skor is not none else '—' }}</span>
+              <span class="n">{{ ('%.1f'|format(x.skor))|replace('.', ',') if x.skor is not none else '—' }}</span>
               <span class="bar" aria-hidden="true">
                 <i style="width:{{ [skor, 100]|min }}%;background:{{ nada[x.warna][1] }}"></i>
               </span>
@@ -236,16 +236,16 @@ details.rincian summary:hover{text-decoration:underline}
                   <tbody>
                   {% for row in rincian[x.nama] %}
                     <tr><td>{{ row.label }}</td>
-                      <td class="rapi">{{ row.nilai if row.nilai is not none else '—' }}</td>
+                      <td class="rapi">{{ ('%.1f'|format(row.nilai))|replace('.', ',') if row.nilai is not none else '—' }}</td>
                       <td class="rapi">{{ row.bobot }}%</td>
-                      <td class="rapi">{{ row.kontribusi if row.kontribusi is not none else '—' }}</td>
+                      <td class="rapi">{{ ('%.1f'|format(row.kontribusi))|replace('.', ',') if row.kontribusi is not none else '—' }}</td>
                       <td class="mut kecil">{{ row.dasar }}</td></tr>
                   {% endfor %}
                     <tr class="jumlah"><td>Jumlah</td><td></td>
                       <td class="rapi">{{ x.bobot_pakai }}%</td>
-                      <td class="rapi">{{ x.jumlah_kontribusi }}</td>
-                      <td class="kecil">{{ x.jumlah_kontribusi }} ÷ {{ x.bobot_pakai }}% =
-                        <b>{{ x.skor }}</b></td></tr>
+                      <td class="rapi">{{ ('%g'|format(x.jumlah_kontribusi))|replace('.', ',') }}</td>
+                      <td class="kecil">{{ ('%g'|format(x.jumlah_kontribusi))|replace('.', ',') }} ÷ {{ x.bobot_pakai }}% =
+                        <b>{{ ('%.1f'|format(x.skor))|replace('.', ',') }}</b></td></tr>
                   </tbody>
                 </table>
                 <div class="huruf" style="margin-top:8px">Nilai 0–100 = capaian terhadap target bulanan
