@@ -111,6 +111,9 @@ def summary():
         "konten": len(rel_dosen),
         "interaksi": tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),
         "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_dosen),
+        # views 100% NULL di snapshot ini -> tampilkan "—", bukan "0".
+        # "0 tayangan" menyiratkan sudah diukur dan hasilnya nol; itu berbeda.
+        "ada_views": any(p.get("views") is not None for p in rel_dosen),
         "delta_konten": delta(len(rel_dosen), len(rel_prev_dosen)),
         "delta_interaksi": delta(
             tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),

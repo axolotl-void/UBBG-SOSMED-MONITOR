@@ -61,10 +61,12 @@
           spark.konten|sparkline, angka=k.konten) }}
   {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi,
           spark.interaksi|sparkline(warna='#3B82F6'), angka=k.interaksi) }}
-  {{ stat('mata', 'Tayangan', k.tayangan_tiktok|rupiah,
-          'TikTok saja — IG tidak publikasikan views' if ada_tiktok
-          else 'belum ada post TikTok relevan', k.delta_tayangan,
-          spark.tayangan|sparkline(warna='#22C55E'), angka=k.tayangan_tiktok) }}
+  {{ stat('mata', 'Tayangan',
+          (k.tayangan_tiktok|rupiah) if k.ada_views else '—',
+          'TikTok saja — IG tidak publikasikan views' if k.ada_views
+          else 'view TikTok belum tersedia di snapshot ini', k.delta_tayangan,
+          spark.tayangan|sparkline(warna='#22C55E'),
+          angka=k.tayangan_tiktok if k.ada_views else None) }}
 </div>
 
 <div class="grid">

@@ -218,11 +218,21 @@ html.js .reveal.tampil{opacity:1;transform:none}
 .kartu-dosen:nth-child(n+5){animation-delay:calc(.42s * var(--lambat))}
 
 /* ---------- transisi antar halaman (dipasang transisi.js) ----------
-   Keluar: body memudar 180ms, lalu pindah.
-   Masuk: sudah ditangani animasi .rail/.topbar/.kaca di atas — tidak perlu
-   animasi tambahan, supaya tidak dobel dan tidak terasa lambat. */
-body{transition:opacity .18s ease}
-body.memudar{opacity:0}
+   Sidebar TIDAK boleh memudar. Versi lama memakai body.memudar{opacity:0}:
+   karena latar lavender ada di body, saat transparan yang terlihat latar
+   html (putih) -> sidebar berkedip putih di setiap pindah halaman.
+   Sekarang hanya ISI halaman yang memudar; rail tetap navy. */
+.utama{
+  transition:opacity .16s ease;
+}
+html.pindah .utama{
+  opacity:0;
+}
+/* latar ikut di html supaya tidak pernah ada area putih saat body transparan */
+html{
+  background:var(--lav);
+  background-attachment:fixed;
+}
 
 /* ==========================================================================
    SIDEBAR DIKUNCI DIAM

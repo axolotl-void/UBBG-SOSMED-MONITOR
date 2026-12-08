@@ -25,18 +25,19 @@
         a.hasAttribute('download')) return;
 
     e.preventDefault();
-    document.body.classList.add('memudar');
-    setTimeout(() => { window.location.href = href; }, 180);
+    // hanya ISI yang memudar; sidebar tetap navy (dulu body utuh -> kedip putih)
+    document.documentElement.classList.add('pindah');
+    setTimeout(() => { window.location.href = href; }, 160);
   });
 
   // kembali lewat tombol back: browser bisa memulihkan halaman dalam
   // keadaan memudar -> paksa tampil lagi
   window.addEventListener('pageshow', () => {
-    document.body.classList.remove('memudar');
+    document.documentElement.classList.remove('pindah');
   });
 
   // halaman di-cache (bfcache) lalu dibuka lagi: pastikan tidak transparan
   window.addEventListener('pagehide', () => {
-    document.body.classList.remove('memudar');
+    document.documentElement.classList.remove('pindah');
   });
 })();

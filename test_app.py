@@ -291,6 +291,22 @@ with appmod.app.test_client() as klien:
         sum(json.load(open(os.path.join(os.path.dirname(DB), "config.json")))["bobot"][k]
             for k in ("konten", "jangkauan", "engagement", "kualitas", "pmb")) == 100)
 
+# Regresi: sidebar TIDAK boleh memudar saat pindah halaman.
+# body.memudar + latar di body = kedip putih (terukur RGB 234,236,248).
+# cek ATURAN CSS nyata, bukan komentar: buang /* ... */ dulu supaya
+# penjelasan di komentar tidak bikin test lolos/gagal palsu
+_css_tanpa_komentar = re.sub(r"/\*.*?\*/", "", css_anim, flags=re.S)
+cek("tidak ada fade seluruh body (penyebab kedip putih)",
+    "body.memudar" not in _css_tanpa_komentar)
+cek("transisi hanya pada isi halaman",
+    "html.pindah .utama" in css_anim and ".utama{\n  transition:opacity" in css_anim)
+cek("latar juga dipasang di html (tidak pernah putih)",
+    "html{\n  background:var(--lav);" in css_anim)
+_isi_trans = open(os.path.join(os.path.dirname(DB), "static/transisi.js")).read()
+cek("transisi.js pakai kelas pindah di html (bukan body)",
+    "documentElement.classList.add('pindah')" in _isi_trans
+    and "classList.add('memudar')" not in _isi_trans)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
