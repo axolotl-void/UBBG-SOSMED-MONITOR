@@ -27,22 +27,36 @@ html{background:#E9EAF6}
 body{margin:0;background:#E9EAF6}
 .shell{display:flex;gap:18px;min-height:100vh;padding:18px;
        max-width:1600px;margin:0 auto;width:100%}
+/* Sidebar berlabel: 232px, ikon + nama menu. Angka ini HARUS sama dengan
+   style.css — kalau beda, sidebar berkedip melebar sempit saat pindah
+   halaman (CSS inline menang lebih dulu, lalu ditimpa style.css). */
 .rail{
-  width:76px;flex:none;background:#1C1B45;border-radius:28px;
-  display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:16px 0 14px;position:sticky;top:18px;
+  width:240px;flex:none;background:#1C1B45;border-radius:24px;
+  display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  padding:18px 14px 16px;position:sticky;top:18px;
   height:calc(100vh - 36px);z-index:200;
 }
-.rail a{position:relative;width:48px;height:48px;border-radius:16px;
-        display:grid;place-content:center;color:#9d9bc4}
+.rail a{position:relative;width:auto;height:42px;border-radius:11px;
+        display:flex;align-items:center;gap:11px;padding:0 34px 0 12px;
+        color:#a8a6cd;font-size:13px}
 .rail a.aktif{background:#fff;color:#1C1B45}
-.rail a svg{width:21px;height:21px}
-.rail nav{display:flex;flex-direction:column;gap:4px;width:100%;align-items:center}
-.rail .logo{width:40px;height:40px;border-radius:13px;display:grid;
+.rail a svg{width:21px;height:21px;flex:none}
+.rail nav{display:flex;flex-direction:column;gap:3px;width:100%;align-items:stretch}
+.rail .logo{display:flex;align-items:center;gap:11px;
+            margin:0 0 18px;padding:0 4px}
+.rail .logo .lambang{width:38px;height:38px;border-radius:12px;display:grid;
             place-content:center;background:#6C5CE7;color:#fff;
-            font-weight:800;font-size:13px;margin-bottom:14px}
-.rail .bawah{margin-top:auto;display:flex;flex-direction:column;gap:4px;
-             align-items:center}
+            font-weight:800;font-size:14px;flex:none}
+.rail .logo .merek-rail{color:#fff;font-weight:700;font-size:13.5px;line-height:1.2}
+.rail .logo .merek-rail small{display:block;color:#9d9bc4;font-size:9.5px;
+            font-weight:500;letter-spacing:.09em;text-transform:uppercase;margin-top:2px}
+.rail .bawah{margin-top:auto;display:flex;flex-direction:column;gap:3px;
+             align-items:stretch}
+/* label TETAP tampil (bukan tooltip) di desktop; di HP disembunyikan */
+.rail a .tip{display:inline;opacity:1;position:static;background:none;
+             border:0;box-shadow:none;padding:0;color:inherit;
+             font-size:inherit;max-width:none;overflow:hidden;
+             text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0}
 /* tombol keluar di topbar: bentuknya sama dengan ikon-tombol lain */
 .keluar-form{margin:0;display:flex}
 .keluar-form .ikon-tombol{
@@ -50,7 +64,6 @@ body{margin:0;background:#E9EAF6}
   font:inherit;color:inherit;display:grid;place-content:center;
 }
 .keluar-form .ikon-tombol:hover{color:#b91c1c}
-.rail a .tip{display:none}
 @media (max-width:760px){
   .shell{flex-direction:column;padding:0 0 84px;gap:0}
   .rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;
@@ -58,6 +71,8 @@ body{margin:0;background:#E9EAF6}
         justify-content:space-around;padding:8px 6px}
   .rail nav{flex-direction:row;justify-content:space-around;gap:0}
   .rail .logo{display:none}
+  .rail a{width:44px;height:44px;padding:0;gap:0}
+  .rail a .tip{display:none}
 }
 </style>
 {% block gaya %}{% endblock %}
@@ -68,7 +83,10 @@ body{margin:0;background:#E9EAF6}
 <div class="shell">
 
   <aside class="rail">
-    <div class="logo" title="UBBG Monitoring">U</div>
+    <div class="logo" title="UBBG Monitoring">
+      <span class="lambang">U</span>
+      <span class="merek-rail">UBBG<small>Monitoring</small></span>
+    </div>
     <nav aria-label="Menu utama">
       {% set menu = [
         ('dashboard','/dashboard','dashboard','Dashboard'),

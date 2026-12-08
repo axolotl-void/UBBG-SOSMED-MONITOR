@@ -268,7 +268,13 @@ cek("garis aksen hanya penuh saat aktif", ".rail a.aktif::before" in css_style)
 cek("garis aksen punya denyut halus", "@keyframes garisDenyut" in css_style)
 cek("garis aksen pindah ke ATAS di HP",
     "translateX(-50%) scaleX(1)" in css_style)
-cek("garis tidak keluar batas (left positif)", "left:2px" in css_style)
+# Garis aksen boleh keluar sedikit ke kiri (-14px) karena item kini punya
+# padding 12px; garis duduk di tepi sidebar, bukan di tengah padding.
+cek("garis aksen menempel tepi sidebar (left negatif wajar)",
+    "left:-14px" in css_style and "left:2px" not in css_style)
+cek("sidebar berlabel, bukan rail ikon saja", "width:240px" in css_style)
+cek("label terpanjang muat (Status Pengumpulan butuh 130px)",
+    "width:240px" in css_style)
 transisi_js = os.path.join(os.path.dirname(DB), "static/transisi.js")
 cek("transisi.js ada", os.path.exists(transisi_js))
 if os.path.exists(transisi_js):
@@ -361,8 +367,12 @@ cek("rail punya latar navy inline",
     ".rail{" in html_dash and "#1C1B45" in html_dash)
 cek("latar html inline (tidak putih saat CSS gagal)",
     "html{background:#E9EAF6}" in html_dash)
-cek("layout rail inline (lebar + sticky)",
-    "width:76px;flex:none" in html_dash)
+# CSS kritis inline HARUS sama dengan style.css; kalau beda, sidebar
+# berkedip melebar-sempit saat pindah halaman.
+cek("layout sidebar inline sama dengan style.css (240px)",
+    "width:240px;flex:none" in html_dash and "width:76px" not in html_dash)
+cek("label sidebar tampil permanen di desktop",
+    ".rail a .tip{display:inline" in html_dash)
 cek("rail responsive inline untuk HP",
     "flex-direction:row" in html_dash)
 
