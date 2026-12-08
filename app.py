@@ -150,7 +150,9 @@ def laporan():
 
 @app.route("/data-dosen")
 def data_dosen():
-    k = konteks("data-dosen", summary())
+    # kunci harus 'dosen' agar cocok dengan daftar nav di base.html;
+    # sebelumnya 'data-dosen' -> tidak ada item sidebar yang aktif
+    k = konteks("dosen", summary())
     k["akun"] = data_akun()
     return render_template("data_dosen.html", **k)
 

@@ -94,15 +94,38 @@ a:hover{text-decoration:underline}
   50%{box-shadow:0 0 14px 2px #60a5facc, 0 0 30px 5px #3b82f65c}
 }
 .rail a.aktif::before{animation:garisDenyut 3s ease-in-out infinite}
+/* Label fitur tampil DI ATAS ikon, bukan di tengah.
+   Versi lama memakai top:50% + memanjang ke kanan sehingga label melayang
+   di tengah tinggi ikon lalu menimpa judul halaman dan kartu di sebelahnya.
+   Sekarang label duduk di atas ikon, dibatasi max-width supaya teks panjang
+   membungkus dan TIDAK pernah keluar dari kolom sidebar (x < 112). */
 .rail a .tip{
-  position:absolute;left:56px;top:50%;transform:translateY(-50%) translateX(-4px) scale(.94);
-  background:var(--navy);color:#fff;font-size:11.5px;font-weight:500;
-  padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;
+  position:absolute;left:50%;bottom:calc(100% + 6px);
+  transform:translateX(-50%) translateY(4px) scale(.94);
+  background:var(--navy);color:#fff;font-size:10.5px;font-weight:500;
+  padding:4px 7px;border-radius:7px;
+  /* 76px rail: label dibatasi 76px supaya tidak melebar keluar kolom */
+  max-width:76px;width:max-content;white-space:normal;text-align:center;
+  line-height:1.2;opacity:0;
   pointer-events:none;transition:opacity .16s ease, transform .16s ease;z-index:210;
   box-shadow:0 8px 20px -8px rgba(0,0,0,.5);
   border:1px solid #ffffff1f;
 }
-.rail a:hover .tip{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
+/* panah penunjuk: memperjelas label milik ikon mana */
+.rail a .tip::after{
+  content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:4px solid transparent;border-top-color:var(--navy);
+}
+.rail nav a:first-child .tip::after{
+  top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--navy);
+}
+.rail a:hover .tip{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+/* ikon pertama: label ke BAWAH, kalau tidak terpotong tepi atas layar */
+.rail nav a:first-child .tip{
+  bottom:auto;top:calc(100% + 6px);
+  transform:translateX(-50%) translateY(-4px) scale(.94);
+}
+.rail nav a:first-child:hover .tip{transform:translateX(-50%) translateY(0) scale(1)}
 .rail a .notif{
   position:absolute;top:9px;right:10px;min-width:16px;height:16px;border-radius:8px;
   background:var(--merah);color:#fff;font-size:9.5px;font-weight:700;

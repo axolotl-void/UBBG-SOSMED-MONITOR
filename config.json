@@ -1,9 +1,20 @@
 {
-  "hashtags": ["ubbg", "ubbgbermutu", "ubbgmaju", "kampusberdampak", "diktisaintekberdampak", "pmbubbg", "penerimaanmahasiswabaru"],
-  "hashtag_pmb": ["pmbubbg", "penerimaanmahasiswabaru"],
+  "hashtags": [
+    "ubbg",
+    "ubbgbermutu",
+    "ubbgmaju",
+    "kampusberdampak",
+    "diktisaintekberdampak",
+    "pmbubbg",
+    "penerimaanmahasiswabaru"
+  ],
+  "hashtag_pmb": [
+    "pmbubbg",
+    "penerimaanmahasiswabaru"
+  ],
   "catatan_tag": "6 tag pertama diambil dari caption 83 post nyata dosen UBBG (7 Des 2026). Tag PMB dipakai untuk komponen Promosi PMB.",
   "bobot": {
-    "versi": "v1",
+    "versi": "v3",
     "konten": 25,
     "jangkauan": 20,
     "engagement": 20,
@@ -17,16 +28,71 @@
     "pmb": 2
   },
   "ambang": [
-    {"min": 85, "label": "Sangat Baik", "warna": "hijau"},
-    {"min": 70, "label": "Baik", "warna": "hijau-muda"},
-    {"min": 55, "label": "Cukup", "warna": "kuning"},
-    {"min": 0, "label": "Perlu Perhatian", "warna": "merah"}
+    {
+      "min": 85,
+      "label": "Sangat Baik",
+      "warna": "hijau"
+    },
+    {
+      "min": 70,
+      "label": "Baik",
+      "warna": "hijau-muda"
+    },
+    {
+      "min": 55,
+      "label": "Cukup",
+      "warna": "kuning"
+    },
+    {
+      "min": 0,
+      "label": "Perlu Perhatian",
+      "warna": "merah"
+    }
   ],
   "accounts": [
-    {"nama": "Ully Muzakir", "ig": "ully.muzakir", "tiktok": "ullymuzakir"},
-    {"nama": "T Mukhroji AshSigili", "ig": "mukhroeji", "tiktok": null},
-    {"nama": "Lili Kasmini", "ig": "prof.lili.kasmini", "tiktok": "prof.lili.kasmini"},
-    {"nama": "Ahmad Nasriadi", "ig": null, "tiktok": "ahmad_nasriadi"},
-    {"nama": "UBBG Official", "ig": "ubbgofficial", "tiktok": null, "pembanding": true}
+    {
+      "nama": "Ully Muzakir",
+      "ig": "ully.muzakir",
+      "tiktok": "ullymuzakir"
+    },
+    {
+      "nama": "T Mukhroji AshSigili",
+      "ig": "mukhroeji",
+      "tiktok": null
+    },
+    {
+      "nama": "Lili Kasmini",
+      "ig": "prof.lili.kasmini",
+      "tiktok": "prof.lili.kasmini"
+    },
+    {
+      "nama": "Ahmad Nasriadi",
+      "ig": null,
+      "tiktok": "ahmad_nasriadi"
+    },
+    {
+      "nama": "UBBG Official",
+      "ig": "ubbgofficial",
+      "tiktok": null,
+      "pembanding": true
+    }
+  ],
+  "bobot_lama": [
+    {
+      "versi": "v1",
+      "konten": 25,
+      "jangkauan": 20,
+      "engagement": 20,
+      "kualitas": 20,
+      "pmb": 15
+    },
+    {
+      "versi": "v2",
+      "konten": 25,
+      "jangkauan": 20,
+      "engagement": 20,
+      "kualitas": 20,
+      "pmb": 15
+    }
   ]
 }

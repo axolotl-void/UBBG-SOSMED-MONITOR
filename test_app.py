@@ -262,6 +262,15 @@ cek("rail tidak punya aturan animasi masuk",
     "html:not(.ulang) .rail{" not in css_anim)
 cek("ke_dashboard.js dimuat", "ke_dashboard.js" in html_dash)
 
+# Setiap halaman HARUS menandai tepat satu item sidebar aktif.
+# Bug nyata: /data-dosen mengirim konteks "data-dosen" padahal kunci nav "dosen".
+with appmod.app.test_client() as klien:
+    for rute in ("/dashboard", "/kinerja", "/platform", "/target",
+                 "/status", "/data-dosen", "/laporan"):
+        h = klien.get(rute).get_data(as_text=True)
+        jml = h.count('aria-current="page"')
+        cek(f"sidebar menandai 1 item aktif di {rute}", jml == 1)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
