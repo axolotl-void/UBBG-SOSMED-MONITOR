@@ -66,7 +66,9 @@ def periksa_csrf():
 
 
 def konteks(aktif, d):
-    parts = [(p["nama"], p["post"], chart.PALET[i % len(chart.PALET)])
+    parts = [(p["nama"], p["post"],
+              chart.WARNA_PLATFORM.get(p["nama"].lower(),
+                                       chart.PALET[i % len(chart.PALET)]))
              for i, p in enumerate([x for x in d["platform"] if x["post"]])]
     svg, total = chart.donut(parts) if parts else ("", 0)
     b = d["bobot"]
@@ -117,9 +119,11 @@ def konteks(aktif, d):
         "ok": sum(1 for x in d["log"] if x["status"] == "ok"),
         "ada_tiktok": any("tiktok" in x["platform"] and x["views"] for x in d["dosen"]),
         "platform_konten": [{"nama": n, "post": v, "warna": w,
+                             "kunci": n.lower(),
                              "persen": round(v / total * 100) if total else 0}
                             for n, v, w in parts],
         "donut_platform": svg,
+        "chart_warna": chart.WARNA_PLATFORM,
         "total_platform": total,
         "komposisi": komposisi,
         "donut_bobot": donut_bobot,

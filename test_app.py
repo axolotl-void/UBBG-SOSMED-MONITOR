@@ -120,7 +120,8 @@ cek("tanpa tag", norm_tags("", tags) == [])
 
 # 15. chart tidak pecah pada kasus ekstrem
 svg, total = chart.donut([("Satu", 6, "#6C5CE7")])
-cek("donut 1 segmen pakai circle", "<circle" in svg, svg[:50])
+cek("donut 1 segmen pakai path (bukan circle)",
+    "<circle" not in svg and "<path" in svg, svg[:50])
 cek("donut total benar", total == 6, total)
 svg2, _ = chart.donut([("A", 1, "#000"), ("B", 1, "#111")])
 cek("donut 2 segmen pakai path", svg2.count("<path") == 2, svg2.count("<path"))

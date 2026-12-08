@@ -4,6 +4,16 @@ NAVY = "#1C1B45"
 VIOLET = "#6C5CE7"
 ORANGE = "#F97316"
 PALET = ["#6C5CE7", "#3B82F6", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
+
+# Warna brand platform: supaya segmen donut & logo di legenda memakai warna
+# yang sama. Satu sumber warna, bukan dua.
+WARNA_PLATFORM = {
+    "instagram": "#C13584",   # magenta IG (gradient disederhanakan jadi satu warna)
+    "tiktok": "#111827",      # hitam TikTok
+    "facebook": "#1877F2",    # biru Facebook
+    "youtube": "#FF0000",
+}
+
 WARNA_STATUS = {"hijau": "#15803d", "hijau-muda": "#4d7c0f", "kuning": "#a16207",
                 "merah": "#b91c1c", "abu": "#6b7280"}
 WARNA_LOG = {"ok": "#22c55e", "gagal": "#ef4444", "private": "#f59e0b",
@@ -51,8 +61,12 @@ def donut(parts, size=150, tebal=20, celah=2.0):
         d = nilai / total * 360
         gap = celah if len(nyata) > 1 else 0
         if d >= 359.99:
-            # lingkaran penuh tetap diberi pathLength supaya animasinya sama
-            busur.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
+            # lingkaran penuh: PAKAI <path> 359.99°, bukan <circle>.
+            # <circle> + stroke-linecap:round menggambar kedua ujung bertumpuk
+            # di jam 3 dan terlihat seperti "celah putih / segmen pecah".
+            a1 = math.radians(sudut)
+            a2 = math.radians(sudut + 359.99)
+            busur.append(f'<path d="{_arc(cx, cy, r, a1, a2, 1)}" fill="none" '
                          f'stroke="{warna}" stroke-width="{tebal}" '
                          f'pathLength="1" class="busur busur-{i}"/>')
             sudut += d

@@ -61,11 +61,14 @@
           spark.konten|sparkline, angka=k.konten) }}
   {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi,
           spark.interaksi|sparkline(warna='#3B82F6'), angka=k.interaksi) }}
+  {# sparkline hanya kalau ada datanya. Deret 8 nol (views NULL) akan
+     tergambar sebagai garis tipis abu dan terbaca seperti "chart rusak",
+     padahal artinya belum diukur. #}
   {{ stat('mata', 'Tayangan',
           (k.tayangan_tiktok|rupiah) if k.ada_views else '—',
           'TikTok saja — IG tidak publikasikan views' if k.ada_views
           else 'view TikTok belum tersedia di snapshot ini', k.delta_tayangan,
-          spark.tayangan|sparkline(warna='#22C55E'),
+          (spark.tayangan|sparkline(warna='#22C55E')) if k.ada_views else None,
           angka=k.tayangan_tiktok if k.ada_views else None) }}
 </div>
 
@@ -90,19 +93,24 @@
   <div class="kaca" style="display:flex;flex-direction:column">
     <div class="panel-kepala">
       <h2>Distribusi konten</h2>
-      <span class="kecil mut">{{ total_platform }} konten</span>
+      {# angka total sudah tampil besar di tengah donut; jangan ulang di sini #}
     </div>
-    <div class="donat-bungkus" style="flex:1;align-content:center">
+    {# Kartu ini setinggi panel tren di sebelahnya, jadi isinya ditengahkan
+       vertikal supaya tidak menumpuk di atas dengan ruang kosong menggantung. #}
+    <div class="donat-bungkus" style="flex:1">
       <div class="donat-pos">{{ donut_platform|safe }}
         <div class="donat-tengah">
           <div class="besar">{{ total_platform }}</div>
           <div class="kecil">konten</div>
         </div>
       </div>
-      <div class="legenda">
+      <div class="legenda legenda-platform">
         {% for p in platform_konten %}
-        <div class="baris">
-          <span class="titik" style="background:{{ p.warna }}"></span>
+        <div class="baris plat">
+          <span class="logo-plat{{ ' ig' if p.kunci == 'instagram' else '' }}"
+                  style="--warna-plat:{{ p.warna }}">
+            {{ ikon(p.kunci, 17) }}
+          </span>
           <span class="nm">{{ p.nama }}</span>
           <span class="vl">{{ p.post }}</span>
           <span class="pc">{{ p.persen }}%</span>
@@ -111,8 +119,8 @@
         <div class="mut kecil">belum ada data</div>
         {% endfor %}
         {% for p in d.platform if not p.tersedia %}
-        <div class="baris" style="opacity:.55">
-          <span class="titik" style="background:#cbd5e1"></span>
+        <div class="baris plat" style="opacity:.6">
+          <span class="logo-plat mati">{{ ikon(p.nama|lower, 17) }}</span>
           <span class="nm" style="text-transform:capitalize">{{ p.nama }}</span>
           <span class="vl mut kecil">belum tersedia</span>
         </div>
@@ -133,9 +141,15 @@
         <thead><tr><th>Platform</th><th>Konten</th><th>Like</th><th>Komentar</th>
           <th>Tayangan</th><th>Status</th></tr></thead>
         <tbody>
-        {% for p in d.platform %}
+        {% for p in d.platform if p.tersedia or p.post %}
           <tr>
-            <td class="nama" style="text-transform:capitalize">{{ p.nama }}</td>
+            <td class="nama">
+              <span class="logo-plat kecil{{ ' ig' if p.nama|lower == 'instagram' else '' }}"
+                    style="--warna-plat:{{ chart_warna.get(p.nama|lower, '#94a3b8') }}">
+                {{ ikon(p.nama|lower, 15) }}
+              </span>
+              <span style="text-transform:capitalize">{{ p.nama }}</span>
+            </td>
             <td class="num">{{ p.post }}</td>
             <td class="num">{{ p.likes|rupiah }}</td>
             <td class="num">{{ p.comments|rupiah }}</td>

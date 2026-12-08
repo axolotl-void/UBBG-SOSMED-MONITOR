@@ -296,6 +296,38 @@ a:hover{text-decoration:underline}
 .legenda .vl{font-weight:700;font-variant-numeric:tabular-nums}
 .legenda .pc{color:var(--mut);font-size:11px;width:34px;text-align:right}
 
+/* ---------- legenda platform: logo tiap aplikasi ----------
+   Titik warna kecil sulit dibaca sebagai "Instagram / TikTok / Facebook".
+   Logo brand membuat mata langsung mengenali platform tanpa membaca teks. */
+.legenda-platform .baris.plat{padding:7px 0;gap:10px}
+.logo-plat{
+  width:30px;height:30px;border-radius:9px;flex:none;
+  display:grid;place-content:center;
+  background:var(--warna-plat,#eef0f8);
+  color:#fff;
+  box-shadow:0 4px 10px -6px rgba(28,27,69,.55);
+}
+/* Instagram brand aslinya gradient (kuning->magenta->ungu), bukan solid.
+   Donut tetap satu warna agar terbaca sebagai data, logo yang pakai gradient.
+   Kelas eksplisit, bukan cocok-cocokan string warna (rapuh). */
+.logo-plat.ig{
+  background:linear-gradient(45deg,#f9ce34 0%,#ee2a7b 45%,#6228d7 100%);
+}
+.logo-plat svg{width:17px;height:17px;stroke-width:1.9}
+.logo-plat.mati{
+  background:#eef0f8;color:#9aa0b8;box-shadow:none;
+}
+/* versi kecil di dalam tabel */
+.logo-plat.kecil{
+  width:24px;height:24px;border-radius:7px;
+  display:inline-grid;vertical-align:-6px;margin-right:8px;
+  box-shadow:none;
+}
+.logo-plat.kecil svg{width:14px;height:14px}
+.legenda-platform .nm{font-weight:600}
+.legenda-platform .vl{font-size:13px}
+.legenda-platform .pc{font-weight:600;color:#3d3d5c}
+
 /* ---------- grafik ---------- */
 .chart{width:100%;height:auto;display:block;overflow:visible}
 /* dua varian chart: lebar (desktop) & sempit (HP). Teks SVG ikut mengecil saat
