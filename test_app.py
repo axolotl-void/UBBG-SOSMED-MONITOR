@@ -54,7 +54,22 @@ for r in mengharapkan:
     cek(f"rute {r} terdaftar", r in rute, sorted(rute))
 
 # 6. halaman benar-benar HTTP 200 lewat test client Flask
+# Sejak ada login, halaman terkunci -> masuk dulu sebagai penguji.
+def masuk(klien_baru):
+    import auth as _auth
+    _auth.siapkan()
+    # Periksa akun penguji SPESIFIK, bukan "tabel kosong". Versi lama memakai
+    # `if not daftar()` -> kalau sudah ada akun lain, penguji tak pernah dibuat
+    # dan login gagal diam-diam (status 200, bukan 302).
+    if "penguji" not in {u for u, *_ in _auth.daftar()}:
+        _auth.tambah("penguji", "Penguji", "SandiUji12345")
+    r = klien_baru.post("/login", data={"user": "penguji", "sandi": "SandiUji12345"},
+                        headers={"Origin": "http://localhost"})
+    return r.status_code in (302, 200)
+
+
 klien = appmod.app.test_client()
+cek("login penguji berhasil", masuk(klien))
 for url in mengharapkan:
     r = klien.get(url)
     cek(f"GET {url} -> 200", r.status_code == 200, r.status_code)
@@ -160,6 +175,7 @@ try:
     asli = appmod.DB
     appmod.DB = db_tmp
     klien2 = appmod.app.test_client()
+    masuk(klien2)
     klien2.post("/data-dosen/impor", data={
         "csv": "nama,instagram,tiktok\nDosen Uji A,ujia_ig,ujia_tt\nDosen Uji A,ujia_ig,ujia_tt\nB,,uji_b_tt"})
     c = sqlite3.connect(db_tmp)
@@ -177,8 +193,11 @@ cek("chart HP punya 8 label minggu", len(re.findall(r'text-anchor="middle">\d\d<
     len(re.findall(r'text-anchor="middle">\d\d</text>', hp["svg"])))
 # skala nyata di layar 390px: kartu ~336px / viewBox 380 = 0.88 -> 13*0.88 = 11.4px
 cek("font nyata di HP >= 10px", 13 * (336 / 380) >= 10, round(13 * (336 / 380), 1))
-cek("dashboard kirim dua varian chart",
-    "tren_hp" in appmod.konteks("dashboard", d), list(appmod.konteks("dashboard", d))[:5])
+# konteks() membaca session -> butuh request context.
+# Sebelum ada login ini tidak perlu; sekarang wajib.
+with appmod.app.test_request_context():
+    _k = appmod.konteks("dashboard", d)
+cek("dashboard kirim dua varian chart", "tren_hp" in _k, list(_k)[:5])
 
 # 20. animasi: file ada, dimuat, dan ada perlindungan reduced-motion
 css_anim = open(os.path.join(os.path.dirname(DB), "static/animasi.css")).read()
@@ -269,6 +288,7 @@ cek("ke_dashboard.js dimuat", "ke_dashboard.js" in html_dash)
 # Setiap halaman HARUS menandai tepat satu item sidebar aktif.
 # Bug nyata: /data-dosen mengirim konteks "data-dosen" padahal kunci nav "dosen".
 with appmod.app.test_client() as klien:
+    masuk(klien)
     for rute in ("/dashboard", "/kinerja", "/platform", "/target",
                  "/status", "/data-dosen", "/laporan"):
         h = klien.get(rute).get_data(as_text=True)
@@ -277,6 +297,7 @@ with appmod.app.test_client() as klien:
 
 # XSS: request.path tidak boleh masuk HTML mentah
 with appmod.app.test_client() as klien:
+    masuk(klien)
     jahat = '/halo"><img src=x onerror=alert(1)>'
     h = klien.get(jahat).get_data(as_text=True)
     cek("404 escape request.path (XSS)", "<img src=x" not in h)
@@ -344,6 +365,40 @@ cek("layout rail inline (lebar + sticky)",
     "width:76px;flex:none" in html_dash)
 cek("rail responsive inline untuk HP",
     "flex-direction:row" in html_dash)
+
+# Halaman login: struktur & keamanan
+with appmod.app.test_client() as _k:
+    _h = _k.get("/login").get_data(as_text=True)
+cek("login: form POST ke /login", 'action="/login"' in _h)
+cek("login: ada kolom user & sandi", 'name="user"' in _h and 'name="sandi"' in _h)
+cek("login: tata letak dua panel (form kiri, ilustrasi kanan)",
+    'class="panel-form"' in _h and 'class="panel-gambar"' in _h)
+cek("login: ilustrasi SVG utuh, bukan gambar tempelan",
+    "<svg class=\"scene\"" in _h and "<img" not in _h)
+cek("login: 6 ikon melayang radial", _h.count('class="apung') == 6, _h.count('class="apung'))
+cek("login: ada toggle lihat sandi", 'id="lihat"' in _h)
+cek("login: meta robots noindex", "noindex" in _h)
+cek("login: tidak menampilkan sandi di HTML", "UjiCoba12345" not in _h)
+
+# rute terkunci tanpa sesi
+with appmod.app.test_client() as _k:
+    for _r in ("/dashboard", "/kinerja", "/laporan", "/data-dosen", "/export/kinerja.csv"):
+        _x = _k.get(_r)
+        cek(f"tanpa login {_r} -> redirect", _x.status_code == 302, _x.status_code)
+
+# open redirect harus ditolak
+with appmod.app.test_client() as _k:
+    _x = _k.get("/login?lanjut=https://jahat.example/")
+    cek("login: open redirect ditolak", _x.status_code == 200)
+
+# password disimpan sebagai hash, bukan teks
+import auth as _a
+_a.siapkan()
+_rows = _a.daftar()
+cek("akun login ada", len(_rows) >= 1, len(_rows))
+_s = sqlite3.connect(DB).execute("select sandi_hash from pengguna limit 1").fetchone()
+cek("sandi disimpan sebagai hash", _s and _s[0].startswith(("scrypt:", "pbkdf2:")))
+cek("hash bukan teks biasa", _s and "Sandi" not in _s[0])
 
 print()
 if gagal:

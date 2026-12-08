@@ -43,6 +43,13 @@ body{margin:0;background:#E9EAF6}
             font-weight:800;font-size:13px;margin-bottom:14px}
 .rail .bawah{margin-top:auto;display:flex;flex-direction:column;gap:4px;
              align-items:center}
+/* tombol keluar di topbar: bentuknya sama dengan ikon-tombol lain */
+.keluar-form{margin:0;display:flex}
+.keluar-form .ikon-tombol{
+  border:0;background:transparent;padding:0;cursor:pointer;
+  font:inherit;color:inherit;display:grid;place-content:center;
+}
+.keluar-form .ikon-tombol:hover{color:#b91c1c}
 .rail a .tip{display:none}
 @media (max-width:760px){
   .shell{flex-direction:column;padding:0 0 84px;gap:0}
@@ -109,12 +116,16 @@ body{margin:0;background:#E9EAF6}
           {% if jumlah_perhatian %}<span class="titik"></span>{% endif %}
         </span>
         <div class="avatar">
-          <div class="bulat">AD</div>
+          <div class="bulat">{{ (pengguna.nama or 'Pengguna')|inisial }}</div>
           <div>
-            <div class="nama">Admin Prodi</div>
-            <div class="peran">Ketua Program Studi</div>
+            <div class="nama">{{ pengguna.nama or 'Pengguna' }}</div>
+            <div class="peran">{{ pengguna.peran or 'Pengelola Prodi' }}</div>
           </div>
         </div>
+        <form method="post" action="{{ url_for('keluar') }}" class="keluar-form">
+          <button type="submit" class="ikon-tombol" title="Keluar dari akun"
+                  aria-label="Keluar">{{ ikon('keluar') }}</button>
+        </form>
       </div>
     </header>
 

@@ -9,15 +9,31 @@ Produksi: gunicorn -w 4 -b 127.0.0.1:8110 app:app
 import csv, io, json, os, sqlite3, sys
 from markupsafe import escape
 
-from flask import (Flask, Response, flash, redirect, render_template,
-                   request, url_for)
+from flask import (Flask, Response, flash, make_response, redirect,
+                   render_template, request, session, url_for)
 
+import auth
 import chart
 from summary import CFG, DB, HERE, summary
 
 app = Flask(__name__)
-# kunci sesi: dipakai untuk flash message. WAJIB diganti di produksi via env.
+# kunci sesi: dipakai untuk login & flash. WAJIB diganti di produksi via env.
 app.secret_key = os.environ.get("SECRET_KEY") or "dev-jangan-dipakai-di-produksi"
+
+# Cookie sesi: tidak bisa dibaca JavaScript, tidak ikut terkirim dari situs
+# lain. `secure` hanya saat HTTPS supaya dev di http tetap jalan.
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("HTTPS")),
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
+)
+
+# Kalau SECRET_KEY masih nilai dev, sesi bisa dipalsukan siapa pun yang tahu
+# string-nya. Jangan diamkan: beri peringatan jelas saat aplikasi dipakai.
+if app.secret_key == "dev-jangan-dipakai-di-produksi":
+    print("PERINGATAN: SECRET_KEY masih default. Set env SECRET_KEY sebelum "
+          "dipakai di server.", file=sys.stderr)
 
 
 # ---------------- filter & helper Jinja ----------------
@@ -65,6 +81,77 @@ def periksa_csrf():
     return None
 
 
+# ---------------- login & sesi ----------------
+# Daftar rute yang boleh diakses TANPA login. Semua rute lain terkunci —
+# pendekatan "kunci semua, kecualikan sedikit" jauh lebih aman daripada
+# menambah @login_required satu per satu (mudah lupa saat menambah rute).
+BEBAS_LOGIN = {"login", "static"}
+
+
+@app.before_request
+def wajib_login():
+    if request.endpoint in BEBAS_LOGIN:
+        return None
+    if request.endpoint is None:      # rute tidak ada -> biar 404 yang jawab
+        return None
+    if session.get("user"):
+        return None
+    # simpan tujuan supaya setelah login kembali ke halaman yang diminta
+    if request.method == "GET":
+        return redirect(url_for("login", lanjut=request.full_path.rstrip("?")))
+    return redirect(url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    lanjut = request.values.get("lanjut") or ""
+    # hanya izinkan tujuan internal: cegah open redirect ke situs luar
+    if not lanjut.startswith("/") or lanjut.startswith("//"):
+        lanjut = ""
+
+    if session.get("user"):
+        return redirect(lanjut or url_for("dashboard"))
+
+    # Ringkasan di panel kiri memakai angka NYATA dari DB, bukan hiasan.
+    # Dibungkus try: kalau DB belum siap, halaman login tetap harus bisa dibuka.
+    try:
+        d = summary()
+        ringkas = {
+            "jumlah_dosen": len([a for a in CFG["accounts"] if not a.get("pembanding")]),
+            "jumlah_akun": d.get("jumlah_akun") or len(CFG["accounts"]),
+            "jumlah_konten": d["kpi"]["konten"],
+            "periode": d.get("periode") or "-",
+            "snapshot": d.get("snapshot"),
+        }
+    except Exception:
+        ringkas = {"jumlah_dosen": 0, "jumlah_akun": 0, "jumlah_konten": 0,
+                   "periode": "-", "snapshot": None}
+
+    salah, kunci_sisa, isi_user = None, 0, ""
+    if request.method == "POST":
+        isi_user = (request.form.get("user") or "").strip()
+        ok, nama, peran, kunci_sisa = auth.cek(isi_user, request.form.get("sandi"))
+        if ok:
+            session.clear()                     # cegah session fixation
+            session["user"] = isi_user.lower()
+            session["nama"] = nama
+            session["peran"] = peran
+            session.permanent = False
+            return redirect(lanjut or url_for("dashboard"))
+        salah = ("Terlalu banyak percobaan. Tunggu sebentar."
+                 if kunci_sisa else "Nama pengguna atau sandi salah.")
+        flash(salah)
+
+    return render_template("login.html", lanjut=lanjut, isi_user=isi_user,
+                           kunci_sisa=kunci_sisa, **ringkas), (429 if kunci_sisa else 200)
+
+
+@app.route("/keluar", methods=["POST"])
+def keluar():
+    session.clear()
+    return redirect(url_for("login"))
+
+
 def konteks(aktif, d):
     parts = [(p["nama"], p["post"],
               chart.WARNA_PLATFORM.get(p["nama"].lower(),
@@ -108,6 +195,9 @@ def konteks(aktif, d):
         ]
     return {
         "d": d, "aktif": aktif,
+        "pengguna": {"user": session.get("user", ""),
+                     "nama": session.get("nama", ""),
+                     "peran": session.get("peran", "")},
         "jumlah_perhatian": len(d["perhatian"]),
         "warna_status": chart.WARNA_STATUS,
         "warna_log": chart.WARNA_LOG,

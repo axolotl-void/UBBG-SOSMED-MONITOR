@@ -1,0 +1,462 @@
+{% from '_ikon.html' import ikon %}
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk — UBBG Monitoring</title>
+<meta name="theme-color" content="#2E3192">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ===========================================================================
+   Halaman login — mengikuti tata letak referensi:
+     kartu besar di tengah, FORM di kiri, panel ilustrasi di kanan.
+     Di layar sempit: ilustrasi naik ke atas, form di bawah (satu kolom).
+
+   Ilustrasi digambar sebagai SATU svg utuh (figur + skateboard + ikon
+   melayang + daun) — bukan tempelan gambar terpisah, supaya menyatu
+   dengan panelnya.
+   =========================================================================== */
+:root{
+  --navy:#1C1B45; --violet:#6C5CE7; --violet-d:#4F46E5; --biru:#2E3192;
+  --tx:#14142B; --mut:#5f6472; --garis:#ececf6;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font:14px/1.55 var(--font);color:var(--tx);
+  /* latar lavender-pink lembut seperti referensi */
+  background:
+    radial-gradient(900px 600px at 12% 8%, #F3EEFF 0%, transparent 62%),
+    radial-gradient(900px 620px at 92% 96%, #FFF0F6 0%, transparent 60%),
+    linear-gradient(135deg,#F7F5FF 0%,#FBF3F8 100%);
+  display:grid;place-items:center;padding:28px 20px;
+  min-height:100vh;
+}
+.bingkai{
+  width:100%;max-width:1010px;background:#fff;border-radius:26px;
+  box-shadow:0 34px 80px -46px rgba(46,49,146,.42),
+             0 4px 14px rgba(46,49,146,.06);
+  display:grid;grid-template-columns:1fr 1.02fr;overflow:hidden;
+}
+
+/* ---------------- kiri: formulir ---------------- */
+.panel-form{padding:44px 46px;display:flex;flex-direction:column;justify-content:center}
+.merek{display:flex;align-items:center;gap:11px;margin-bottom:28px}
+.merek .lambang{
+  width:38px;height:38px;border-radius:12px;display:grid;place-content:center;
+  background:linear-gradient(145deg,#7C6BF0,#4F46E5);color:#fff;
+  font-weight:800;font-size:13px;
+  box-shadow:0 9px 18px -9px #6c5ce7bb, inset 0 1px 0 #ffffff40;
+}
+.merek .teks{font-weight:700;font-size:13.5px;letter-spacing:.01em;line-height:1.25}
+.merek .teks small{
+  display:block;font-weight:500;font-size:10px;color:#8f8fab;
+  letter-spacing:.07em;text-transform:uppercase;margin-top:1px;
+}
+
+.panel-form h1{
+  font-size:clamp(23px,2.4vw,28px);line-height:1.2;letter-spacing:-.028em;
+  font-weight:750;margin:0 0 6px;color:#15142e;
+}
+.panel-form h1 em{
+  font-family:'Instrument Serif',Georgia,serif;font-style:italic;
+  font-weight:400;color:var(--violet);
+}
+.panel-form .sub{font-size:12.5px;color:var(--mut);margin:0 0 24px;line-height:1.6}
+
+.field{margin-bottom:15px}
+.field .baris-label{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin-bottom:6px;
+}
+.field label{font-size:11.5px;font-weight:650;color:#2f2f4a;letter-spacing:.01em}
+.field .tautan{
+  font-size:11px;font-weight:600;color:var(--violet-d);text-decoration:none;
+}
+.field .tautan:hover{text-decoration:underline}
+.bingkai-input{position:relative;display:flex;align-items:center}
+.bingkai-input > svg{
+  position:absolute;left:13px;width:16px;height:16px;color:#a0a0bb;
+  pointer-events:none;transition:color .16s ease;
+}
+.bingkai-input:focus-within > svg{color:var(--violet)}
+.field input{
+  width:100%;font:inherit;font-size:13.5px;padding:12.5px 13px 12.5px 40px;
+  border:1px solid #e0e0f0;border-radius:11px;background:#FBFBFE;color:var(--tx);
+  transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.field input::placeholder{color:#a3a3bd}
+.field input:focus{
+  outline:none;border-color:var(--violet);background:#fff;
+  box-shadow:0 0 0 3px #6c5ce726;
+}
+.tombol-sandi{
+  position:absolute;right:7px;border:0;background:transparent;cursor:pointer;
+  padding:7px;border-radius:8px;color:#9494b0;display:grid;place-content:center;
+  transition:background .16s ease, color .16s ease;
+}
+.tombol-sandi:hover{background:#f1f0fb;color:var(--violet)}
+.tombol-sandi svg{width:16px;height:16px}
+
+.ingat{
+  display:flex;align-items:center;gap:8px;margin:4px 0 20px;
+  font-size:12px;color:var(--mut);cursor:pointer;width:fit-content;
+}
+.ingat input{
+  width:15px;height:15px;accent-color:var(--violet);cursor:pointer;margin:0;
+}
+
+.masuk-btn{
+  width:100%;font:inherit;font-size:13px;font-weight:700;letter-spacing:.05em;
+  padding:13px 16px;border:0;border-radius:11px;cursor:pointer;color:#fff;
+  text-transform:uppercase;
+  background:linear-gradient(145deg,#4F46E5,#3730A3);
+  box-shadow:0 14px 26px -14px #4f46e5cc, inset 0 1px 0 #ffffff2b;
+  transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.masuk-btn:hover{
+  transform:translateY(-1px);filter:brightness(1.08);
+  box-shadow:0 18px 30px -14px #4f46e5dd, inset 0 1px 0 #ffffff2b;
+}
+.masuk-btn:active{transform:translateY(0)}
+
+.kaki-form{
+  margin-top:20px;padding-top:16px;border-top:1px solid var(--garis);
+  font-size:11.5px;color:var(--mut);line-height:1.65;
+}
+.kaki-form b{color:#3d3d5c}
+
+.salah,.info-kunci{
+  display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;
+  padding:11px 13px;border-radius:11px;margin:0 0 16px;
+}
+.salah{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.info-kunci{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+.salah svg,.info-kunci svg{width:15px;height:15px;flex:none;margin-top:1px}
+
+/* ---------------- kanan: panel ilustrasi ---------------- */
+.panel-gambar{
+  position:relative;overflow:hidden;
+  background:linear-gradient(155deg,#3B3FA8 0%,#2E3192 46%,#232669 100%);
+  display:grid;place-items:center;padding:26px;
+}
+/* lingkaran cahaya di belakang ilustrasi */
+.panel-gambar::before{
+  content:"";position:absolute;width:118%;aspect-ratio:1;border-radius:50%;
+  right:-32%;top:-16%;
+  background:radial-gradient(circle at 38% 42%,
+    #5B60D6 0%, #464AB8 44%, transparent 70%);
+  opacity:.85;
+}
+.panel-gambar .scene{
+  position:relative;width:100%;max-width:430px;height:auto;display:block;
+  animation:masukLembut .9s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes masukLembut{
+  from{opacity:0;transform:translateY(16px) scale(.97)}
+  to{opacity:1;transform:none}
+}
+/* ikon melayang bergerak sangat halus */
+.scene .apung{animation:apung 6s ease-in-out infinite}
+.scene .apung.b{animation-delay:1.1s}
+.scene .apung.c{animation-delay:2.2s}
+.scene .apung.d{animation-delay:3.1s}
+.scene .apung.e{animation-delay:1.7s}
+@keyframes apung{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-7px)}
+}
+.panel-gambar .tulisan{
+  position:absolute;left:26px;right:26px;bottom:22px;color:#fff;text-align:center;
+  font-size:11.5px;line-height:1.6;color:#C7C9F2;
+}
+.panel-gambar .tulisan b{color:#fff;font-weight:650}
+
+/* ---------------- responsif ---------------- */
+@media (max-width:880px){
+  body{padding:0;place-items:stretch}
+  .bingkai{
+    grid-template-columns:1fr;max-width:none;min-height:100vh;
+    border-radius:0;box-shadow:none;
+  }
+  /* ilustrasi naik ke atas, form di bawah */
+  .panel-gambar{order:-1;padding:20px 20px 0;min-height:220px}
+  .panel-gambar .scene{max-width:250px}
+  .panel-gambar .tulisan{display:none}
+  .panel-form{padding:26px 22px 34px}
+  .merek{margin-bottom:20px}
+  .panel-form .sub{margin-bottom:20px}
+}
+@media (max-width:420px){
+  .panel-gambar{min-height:180px;padding:14px 14px 0}
+  .panel-gambar .scene{max-width:205px}
+  .panel-form{padding:22px 18px 30px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+<main class="bingkai">
+
+  {# ======================= KIRI: FORMULIR ======================= #}
+  <section class="panel-form">
+    <div class="merek">
+      <div class="lambang">U</div>
+      <div class="teks">UBBG Monitoring<small>FSTIK · Ilmu Komputer</small></div>
+    </div>
+
+    <h1>Masuk ke <em>akun</em> Anda</h1>
+    <p class="sub">Monitoring kinerja media sosial dosen · {{ periode }}</p>
+
+    {% with pesan = get_flashed_messages() %}
+      {% for p in pesan %}
+      <div class="salah" role="alert">{{ ikon('peringatan', 15) }}<span>{{ p }}</span></div>
+      {% endfor %}
+    {% endwith %}
+
+    {% if kunci_sisa %}
+    <div class="info-kunci" role="alert">
+      {{ ikon('peringatan', 15) }}
+      <span>Terlalu banyak percobaan gagal. Coba lagi dalam
+        <b>{{ kunci_sisa }} detik</b>.</span>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}" autocomplete="on" novalidate>
+      <div class="field">
+        <div class="baris-label"><label for="user">Nama pengguna</label></div>
+        <div class="bingkai-input">
+          {{ ikon('dosen', 16) }}
+          <input id="user" name="user" type="text" required autofocus
+                 autocomplete="username" spellcheck="false"
+                 value="{{ isi_user or '' }}" placeholder="Masukkan nama pengguna">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="baris-label">
+          <label for="sandi">Sandi</label>
+          <a href="#" class="tautan" id="bantuan">Lupa sandi?</a>
+        </div>
+        <div class="bingkai-input">
+          {{ ikon('keluar', 16) }}
+          <input id="sandi" name="sandi" type="password" required
+                 autocomplete="current-password" placeholder="Masukkan sandi">
+          <button type="button" class="tombol-sandi" id="lihat"
+                  aria-label="Tampilkan sandi" aria-pressed="false">
+            {{ ikon('mata', 16) }}
+          </button>
+        </div>
+      </div>
+
+      <label class="ingat" for="ingat">
+        <input type="checkbox" id="ingat" name="ingat" value="1"
+               {% if isi_user %}checked{% endif %}>
+        Ingat saya
+      </label>
+
+      <input type="hidden" name="lanjut" value="{{ lanjut or '' }}">
+      <button type="submit" class="masuk-btn">Masuk</button>
+    </form>
+
+    <div class="kaki-form" id="pesan-bantuan">
+      <b>Hanya untuk pengelola prodi.</b> Yang ditampilkan adalah data publik
+      media sosial dosen, bukan data pribadi. Sandi tidak bisa dipulihkan
+      sendiri — hubungi admin prodi untuk direset.
+    </div>
+  </section>
+
+  {# ======================= KANAN: ILUSTRASI ======================= #}
+  <section class="panel-gambar" aria-hidden="true">
+    <svg class="scene" viewBox="0 0 420 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="kaos" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#E6E7FA"/>
+        </linearGradient>
+        <linearGradient id="papan" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFD166"/>
+          <stop offset="100%" stop-color="#F2A93B"/>
+        </linearGradient>
+        <linearGradient id="daun" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#47C9A2"/>
+          <stop offset="100%" stop-color="#2C9C7C"/>
+        </linearGradient>
+        <linearGradient id="kaca" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#DCDEF7"/>
+        </linearGradient>
+      </defs>
+
+      <!-- daun tropis di tepi -->
+      <g opacity=".9">
+        <path d="M8 78c34-20 62-10 78 14-30 12-58 8-78-14z" fill="url(#daun)"/>
+        <path d="M14 108c30-14 54-6 68 14-26 10-50 6-68-14z" fill="url(#daun)" opacity=".75"/>
+        <path d="M412 372c-30 16-56 8-70-14 26-10 52-6 70 14z" fill="url(#daun)" opacity=".8"/>
+        <path d="M406 402c-26 12-48 5-60-12 22-9 44-5 60 12z" fill="url(#daun)" opacity=".6"/>
+      </g>
+
+      <!-- lampu latar -->
+      <circle cx="210" cy="240" r="152" fill="#FFFFFF" opacity=".07"/>
+      <circle cx="210" cy="240" r="118" fill="#FFFFFF" opacity=".06"/>
+
+      <!-- ============ FIGUR DI ATAS SKATEBOARD ============ -->
+      <g>
+        <!-- bayangan -->
+        <ellipse cx="212" cy="404" rx="86" ry="12" fill="#1A1C52" opacity=".35"/>
+
+        <!-- skateboard -->
+        <g>
+          <rect x="128" y="366" width="168" height="15" rx="7.5" fill="url(#papan)"/>
+          <rect x="128" y="366" width="168" height="6" rx="3" fill="#FFE7A8" opacity=".7"/>
+          <circle cx="163" cy="388" r="10" fill="#2B2E6B"/>
+          <circle cx="163" cy="388" r="4" fill="#8E91D6"/>
+          <circle cx="261" cy="388" r="10" fill="#2B2E6B"/>
+          <circle cx="261" cy="388" r="4" fill="#8E91D6"/>
+        </g>
+
+        <!-- kaki -->
+        <rect x="176" y="300" width="22" height="66" rx="11" fill="#3B3F8F"/>
+        <rect x="222" y="300" width="22" height="66" rx="11" fill="#3B3F8F"/>
+        <!-- sepatu -->
+        <rect x="166" y="356" width="42" height="16" rx="8" fill="#1F2260"/>
+        <rect x="212" y="356" width="42" height="16" rx="8" fill="#1F2260"/>
+        <rect x="166" y="360" width="42" height="5" rx="2.5" fill="#FFFFFF" opacity=".22"/>
+        <rect x="212" y="360" width="42" height="5" rx="2.5" fill="#FFFFFF" opacity=".22"/>
+
+        <!-- badan / kaos -->
+        <path d="M178 208c0-14 11-24 32-24s32 10 32 24v76c0 12-14 18-32 18s-32-6-32-18z"
+              fill="url(#kaos)"/>
+        <!-- lengan kiri: memegang ponsel, disambung ke tangan -->
+        <path d="M186 216l-26 46" stroke="#E9EAFB" stroke-width="21"
+              stroke-linecap="round" fill="none"/>
+        <!-- lengan kanan: diangkat, disambung ke tangan -->
+        <path d="M234 212l26-30" stroke="#E9EAFB" stroke-width="21"
+              stroke-linecap="round" fill="none"/>
+        <!-- manset: menutup sambungan lengan-tangan supaya tidak terlihat putus -->
+        <circle cx="163" cy="259" r="10.6" fill="#DCDEF7"/>
+        <circle cx="257" cy="186" r="10.6" fill="#DCDEF7"/>
+        <!-- tangan -->
+        <circle cx="157" cy="265" r="10.5" fill="#F0C39B"/>
+        <circle cx="262" cy="179" r="10.5" fill="#F0C39B"/>
+
+        <!-- ponsel di tangan kiri -->
+        <g transform="rotate(16 152 284)">
+          <rect x="139" y="266" width="27" height="43" rx="5.5" fill="#2B2E6B"/>
+          <rect x="142" y="270" width="21" height="35" rx="3.5" fill="#6EE7B7"/>
+          <rect x="147" y="307" width="11" height="2.4" rx="1.2" fill="#8E91D6"/>
+        </g>
+
+        <!-- leher -->
+        <rect x="200" y="192" width="20" height="16" fill="#E8B98F"/>
+        <!-- kepala -->
+        <circle cx="210" cy="164" r="30" fill="#F0C39B"/>
+        <!-- rambut -->
+        <path d="M180 160c0-19 13-32 30-32s30 13 30 32c0-6-9-11-18-11-7 0-9 3-13 3s-7-3-14-1c-8 2-15 5-15 9z"
+              fill="#23265E"/>
+        <!-- mata + senyum -->
+        <circle cx="199" cy="164" r="3.1" fill="#23265E"/>
+        <circle cx="221" cy="164" r="3.1" fill="#23265E"/>
+        <path d="M200 175c5 5 15 5 20 0" stroke="#B9743F" stroke-width="2.6"
+              stroke-linecap="round" fill="none"/>
+        <!-- telinga -->
+        <circle cx="180" cy="166" r="5" fill="#E8B98F"/>
+        <circle cx="240" cy="166" r="5" fill="#E8B98F"/>
+      </g>
+
+      <!-- ============ IKON MELAYANG ============
+           6 ikon ditempatkan pada lingkaran matematis: pusat (210,245),
+           radius 150, jarak antar 60 derajat. Versi pertama menaruh koordinat
+           manual -> jaraknya tidak rata dan terasa "ditempel". -->
+      <circle cx="210" cy="245" r="150" fill="none" stroke="#FFFFFF"
+              stroke-opacity=".10" stroke-width="1.5" stroke-dasharray="4 7"/>
+
+      <!-- 0. grafik batang : -120 derajat (135,115) -->
+      <g class="apung a">
+        <circle cx="135" cy="115" r="29" fill="url(#kaca)"/>
+        <rect x="121" y="119" width="7" height="14" rx="3" fill="#4F46E5"/>
+        <rect x="132" y="111" width="7" height="22" rx="3" fill="#6C5CE7"/>
+        <rect x="143" y="104" width="7" height="29" rx="3" fill="#8B7CF0"/>
+      </g>
+
+      <!-- 1. bubble chat : -60 derajat (285,115) -->
+      <g class="apung b">
+        <circle cx="285" cy="115" r="27" fill="url(#kaca)"/>
+        <path d="M275 107h20a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-11l-7 6v-6h-2a4 4 0 0 1-4-4v-10a4 4 0 0 1 4-4z"
+              fill="#F59E0B"/>
+      </g>
+
+      <!-- 2. megafon : 0 derajat (360,245) -->
+      <g class="apung c">
+        <circle cx="360" cy="245" r="29" fill="url(#kaca)"/>
+        <path d="M348 247l20-11v22z" fill="#EC4899"/>
+        <rect x="340" y="241" width="9" height="13" rx="3" fill="#BE185D"/>
+        <path d="M368 238c4 4 4 12 0 16" stroke="#EC4899" stroke-width="2.6"
+              stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- 3. hati : 60 derajat (285,375) -->
+      <g class="apung e">
+        <circle cx="285" cy="375" r="26" fill="url(#kaca)"/>
+        <path d="M285 386s-12-7-12-16a6.5 6.5 0 0 1 12-3 6.5 6.5 0 0 1 12 3c0 9-12 16-12 16z"
+              fill="#F43F5E"/>
+      </g>
+
+      <!-- 4. cek terverifikasi : 120 derajat (135,375) -->
+      <g class="apung b">
+        <circle cx="135" cy="375" r="26" fill="url(#kaca)"/>
+        <circle cx="135" cy="375" r="17" fill="#22C55E"/>
+        <path d="M127 375l6 6 11-12" stroke="#fff" stroke-width="3.2"
+              stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </g>
+
+      <!-- 5. pin lokasi : 180 derajat (60,245) -->
+      <g class="apung d">
+        <circle cx="60" cy="245" r="26" fill="url(#kaca)"/>
+        <path d="M60 231c-7 0-12 5-12 12 0 8 12 18 12 18s12-10 12-18c0-7-5-12-12-12z"
+              fill="#EF4444"/>
+        <circle cx="60" cy="243" r="4.4" fill="#fff"/>
+      </g>
+    </svg>
+
+    <div class="tulisan">
+      <b>Data publik, tanpa minta sandi.</b><br>
+      Konten, like, komentar, dan tayangan terkumpul otomatis.
+    </div>
+  </section>
+</main>
+
+<script>
+document.getElementById('lihat').addEventListener('click', function () {
+  const i = document.getElementById('sandi');
+  const tampil = i.type === 'password';
+  i.type = tampil ? 'text' : 'password';
+  this.setAttribute('aria-pressed', String(tampil));
+  this.setAttribute('aria-label', tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi');
+  i.focus();
+});
+
+document.getElementById('bantuan').addEventListener('click', function (e) {
+  e.preventDefault();
+  const kotak = document.getElementById('pesan-bantuan');
+  kotak.scrollIntoView({behavior: 'smooth', block: 'center'});
+  const asal = kotak.style.background;
+  kotak.style.transition = 'background .3s ease';
+  kotak.style.background = '#EEF1FF';
+  kotak.style.borderRadius = '10px';
+  kotak.style.padding = '10px 12px';
+  setTimeout(() => {
+    kotak.style.background = asal;
+    kotak.style.padding = '';
+  }, 1400);
+});
+</script>
+</body>
+</html>
