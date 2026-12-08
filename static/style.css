@@ -61,14 +61,36 @@ a:hover{text-decoration:underline}
 .rail nav{display:flex;flex-direction:column;gap:4px;width:100%;align-items:center}
 .rail a{
   position:relative;width:48px;height:48px;border-radius:16px;display:grid;
-  place-content:center;color:#9d9bc4;transition:.18s ease;
+  place-content:center;color:#9d9bc4;transition:color .22s ease, background .22s ease;
 }
-.rail a svg{width:21px;height:21px;stroke-width:1.8}
+.rail a svg{width:21px;height:21px;stroke-width:1.8;transition:transform .3s var(--ease-lembut)}
+/* garis aksen biru di samping item — tumbuh dari tengah saat aktif,
+   dan menyala tipis saat hover (memberi kesan "mengalir" antar menu) */
+.rail a::before{
+  content:"";position:absolute;left:2px;top:50%;width:3px;height:26px;
+  border-radius:3px;background:linear-gradient(180deg,#60a5fa,#3b82f6);
+  transform:translateY(-50%) scaleY(0);transform-origin:center;
+  transition:transform .42s var(--ease-lembut), opacity .3s ease, box-shadow .3s ease;
+  opacity:0;
+}
+.rail a:hover::before{transform:translateY(-50%) scaleY(.55);opacity:.55}
+.rail a:hover svg{transform:scale(1.08)}
 .rail a:hover{background:#ffffff14;color:#fff;text-decoration:none}
 .rail a.aktif{
   background:#fff;color:var(--navy);border-radius:16px;
-  box-shadow:0 8px 18px -10px rgba(0,0,0,.55);
+  box-shadow:0 8px 18px -10px rgba(0,0,0,.55), 0 0 0 4px #ffffff1f;
 }
+/* item aktif: garis aksen tumbuh penuh + glow biru halus (meniru halo di video) */
+.rail a.aktif::before{
+  transform:translateY(-50%) scaleY(1);opacity:1;
+  box-shadow:0 0 10px 1px #3b82f6b3, 0 0 22px 3px #3b82f64d;
+}
+/* denyut sangat halus pada garis aktif supaya terasa hidup, bukan statis */
+@keyframes garisDenyut{
+  0%,100%{box-shadow:0 0 10px 1px #3b82f6b3, 0 0 22px 3px #3b82f64d}
+  50%{box-shadow:0 0 14px 2px #60a5facc, 0 0 30px 5px #3b82f65c}
+}
+.rail a.aktif::before{animation:garisDenyut 3s ease-in-out infinite}
 .rail a .tip{
   position:absolute;left:58px;top:50%;transform:translateY(-50%) scale(.94);
   background:var(--navy);color:#fff;font-size:11.5px;font-weight:500;
@@ -444,6 +466,14 @@ footer a{color:var(--mut)}
   .rail .logo{display:none}
   .rail nav{flex-direction:row;justify-content:space-around;width:100%;gap:0}
   .rail a{width:44px;height:44px;border-radius:14px}
+  /* di HP rail jadi bottom bar: aksen pindah ke ATAS (bukan samping) */
+  .rail a::before{
+    left:50%;top:0;width:22px;height:3px;
+    transform:translateX(-50%) scaleX(0);
+    background:linear-gradient(90deg,#60a5fa,#3b82f6);
+  }
+  .rail a:hover::before{transform:translateX(-50%) scaleX(.6);opacity:.55}
+  .rail a.aktif::before{transform:translateX(-50%) scaleX(1);opacity:1}
   .rail a svg{width:20px;height:20px}
   .rail a .notif{top:5px;right:5px;min-width:15px;height:15px;font-size:9px}
   .rail .bawah{display:none}

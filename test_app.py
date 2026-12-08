@@ -237,6 +237,28 @@ cek("pakai_grid bisa dimatikan",
 cek("grid tetap ada saat pakai_grid=True", svg_chart.count("<line ") >= 3,
     svg_chart.count("<line "))
 
+# 23. garis aksen sidebar + transisi antar halaman
+css_style = open(os.path.join(os.path.dirname(DB), "static/style.css")).read()
+cek("garis aksen pakai ::before di rail", ".rail a::before" in css_style)
+cek("garis aksen biru gradient", "#60a5fa" in css_style and "#3b82f6" in css_style)
+cek("garis aksen hanya penuh saat aktif", ".rail a.aktif::before" in css_style)
+cek("garis aksen punya denyut halus", "@keyframes garisDenyut" in css_style)
+cek("garis aksen pindah ke ATAS di HP",
+    "translateX(-50%) scaleX(1)" in css_style)
+cek("garis tidak keluar batas (left positif)", "left:2px" in css_style)
+transisi_js = os.path.join(os.path.dirname(DB), "static/transisi.js")
+cek("transisi.js ada", os.path.exists(transisi_js))
+if os.path.exists(transisi_js):
+    isi_t = open(transisi_js).read()
+    cek("transisi.js cegah link luar", "startsWith('http')" in isi_t)
+    cek("transisi.js jaga ctrl/cmd+klik", "ctrlKey" in isi_t and "metaKey" in isi_t)
+    cek("transisi.js pulihkan saat back", "pageshow" in isi_t)
+    cek("transisi.js hormati reduced-motion", "prefers-reduced-motion" in isi_t)
+cek("transisi.js dimuat di base", "transisi.js" in html_dash)
+cek("ada mode .ulang untuk kunjungan berikutnya", ".ulang .topbar" in css_anim)
+cek("mode .ulang hanya 0.22s", ".22s ease-out" in css_anim)
+cek("sessionStorage dipasang sebelum render", "ubbg-masuk" in html_dash)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

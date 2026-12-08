@@ -11,6 +11,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='animasi.css') }}">
+<script>
+/* Dipasang sebelum render (bukan defer) supaya tidak ada kedipan.
+   Kunjungan pertama dalam sesi: animasi masuk penuh.
+   Pindah menu berikutnya: versi cepat — supaya tidak menunggu 2,5 detik
+   setiap kali klik sidebar. */
+try{
+  if (sessionStorage.getItem('ubbg-masuk')) {
+    document.documentElement.classList.add('ulang');
+  } else {
+    sessionStorage.setItem('ubbg-masuk', '1');
+  }
+}catch(e){}
+</script>
 {% block gaya %}{% endblock %}
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%236C5CE7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>U</text></svg>">
 </head>
@@ -111,6 +124,7 @@ if (cari) {
   });
 }
 </script>
+<script src="{{ url_for('static', filename='transisi.js') }}" defer></script>
 {% block skrip %}{% endblock %}
 </body>
 </html>

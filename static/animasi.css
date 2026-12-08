@@ -222,6 +222,46 @@ footer{
 .kartu-dosen:nth-child(4){animation-delay:calc(.36s * var(--lambat))}
 .kartu-dosen:nth-child(n+5){animation-delay:calc(.42s * var(--lambat))}
 
+/* ---------- transisi antar halaman (dipasang transisi.js) ----------
+   Keluar: body memudar 180ms, lalu pindah.
+   Masuk: sudah ditangani animasi .rail/.topbar/.kaca di atas — tidak perlu
+   animasi tambahan, supaya tidak dobel dan tidak terasa lambat. */
+body{transition:opacity .18s ease}
+body.memudar{opacity:0}
+
+/* ==========================================================================
+   ULANGI KUNJUNGAN (bukan load pertama dalam sesi)
+   Pindah menu tidak boleh menunggu 2,5 detik setiap kali. Versi ini:
+   - tanpa animasi masuk bertahap (rail, topbar, kartu sudah "ada")
+   - hanya fade pendek 200ms supaya perpindahan tidak terasa kasar
+   - busur donat & garis chart tetap beranimasi (itu konten, bukan kerangka)
+   ========================================================================== */
+.ulang .rail,
+.ulang .topbar,
+.ulang .kepala,
+.ulang .stat,
+.ulang .grid > .kaca,
+.ulang .grid.sama > .kaca,
+.ulang .grid.tiga > .kaca,
+.ulang .utama > .kaca,
+.ulang .legenda .baris,
+.ulang .tabel-bungkus tbody tr,
+.ulang .peringkat .baris-rings,
+.ulang .kartu-dosen,
+.ulang footer,
+.ulang .rail nav a,
+.ulang .rail .logo,
+.ulang .rail .bawah{
+  animation:pudarNaik .22s ease-out both;
+  animation-delay:0s !important;
+}
+.ulang .donat-pos{animation:pudarNaik .25s ease-out both;animation-delay:0s}
+.ulang .baris-rings .persen > div > div{animation:none}
+.ulang .chart .garis-utama{animation-delay:.05s}
+.ulang .chart .area-chart{animation-delay:.10s}
+.ulang .chart text,
+.ulang .chart circle{animation-delay:.12s}
+
 /* ---------- aksesibilitas: matikan kalau user minta ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
