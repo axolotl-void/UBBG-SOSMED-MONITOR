@@ -293,6 +293,17 @@ body{
   }
   .panel-gambar::before{display:none}
   .pratinjau{max-width:340px}
+  /* Di HP pratinjau lebih tinggi dari ruang panel, sehingga baris platform
+     terpotong di tengah judul (terukur: 'ENGAGEMENT PER PLATFORM' kepotong
+     tepi sheet putih). Sembunyikan bagian bawah, sisakan KPI + chart yang
+     sudah cukup jadi teaser. */
+  .pb-judul,
+  .pratinjau-baris,
+  .pratinjau-catatan{display:none}
+  .pratinjau-isi{padding:12px 12px 14px}
+  .pj-besar{font-size:14px}
+  .pk-angka{font-size:15px}
+  .pratinjau-grafik svg{height:56px}
   .panel-gambar .tulisan{display:none}
   /* form jadi kartu putih terpisah, bukan menempel ke tepi layar */
   .panel-form{
