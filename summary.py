@@ -12,8 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(HERE, "ubbg.db")
-CFG_PATH = os.path.join(HERE, "config.json")
+DB = os.environ.get("UBBG_DB") or os.path.join(HERE, "ubbg.db")
+CFG_PATH = os.environ.get("UBBG_CFG") or os.path.join(HERE, "config.json")
 
 
 def _muat_cfg():
@@ -107,6 +107,43 @@ def iso(dt):
         return None
 
 
+def _siapkan_db(c):
+    """Pastikan tabel dasar ada; buat kalau belum.
+
+    Tanpa ini, DB yang baru dibuat (belum pernah dijalankan collect.py) membuat
+    summary() melempar OperationalError "no such table: akun" dan SEMUA halaman
+    jadi 500. Terjadi nyata saat uji dengan DB kosong.
+    """
+    c.executescript("""
+        create table if not exists akun(
+            id integer primary key autoincrement,
+            nama text not null, platform text not null, username text not null,
+            terverifikasi integer default 0,
+            unique(platform, username)
+        );
+        create table if not exists post(
+            id integer primary key autoincrement,
+            akun_id integer, platform text, post_id text, posted_at text,
+            tipe text, caption text, relevan integer default 0, tags text,
+            relevan_manual integer
+        );
+        create table if not exists metrik(
+            id integer primary key autoincrement,
+            post_id text, platform text, captured_at text,
+            likes integer, comments integer, views integer, shares integer,
+            like_disembunyikan integer
+        );
+        create table if not exists kolektor_log(
+            id integer primary key autoincrement,
+            platform text, username text, status text, pesan text, waktu text
+        );
+        create table if not exists skor(
+            id integer primary key autoincrement,
+            nama text, periode text, skor real, status text, versi_bobot text
+        );
+    """)
+
+
 def summary():
     # Baca ulang config kalau file berubah. Tanpa ini, menyimpan bobot baru
     # hanya mengubah config.json sementara skor tetap dihitung dengan bobot
@@ -116,6 +153,7 @@ def summary():
         return {"kosong": True}
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
+    _siapkan_db(c)
 
     akun = [dict(r) for r in c.execute(
         "select id, nama, platform, username, terverifikasi from akun")]

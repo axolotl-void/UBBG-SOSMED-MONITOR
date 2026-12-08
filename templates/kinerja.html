@@ -108,7 +108,20 @@ details.rincian summary:hover{text-decoration:underline}
 
 /* table-layout:fixed WAJIB supaya lebar kolom di colgroup dipatuhi.
    Dengan auto, browser mengabaikannya dan DOSEN menelan ruang. */
-.tabel-peringkat table{table-layout:fixed}
+.tabel-peringkat table{table-layout:fixed;min-width:600px}
+/* wadah wajib bisa scroll, kalau tidak tabel 600px meluber keluar kartu */
+.tabel-peringkat{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* Tabel rincian di dalam <details> JANGAN ikut table-layout:fixed dan
+   min-width tabel luar: selnya jadi 120px dan isinya luber (terukur
+   scrollW 176 vs clientW 120). */
+.tabel-peringkat .rincian-isi table{
+  table-layout:auto;min-width:0;
+}
+
+/* header terpanjang ("KOMENTAR") butuh 76px pada lebar tabel minimum 600px;
+   dengan padding 8px per sisi cuma dapat 74px. Kurangi padding khusus tabel
+   ini, jangan global — tabel halaman lain tidak punya header sepanjang itu. */
+.tabel-peringkat th{padding-left:7px;padding-right:7px}
 
 @media (max-width:760px){
   .sel-skor .bar{display:none}
@@ -190,15 +203,19 @@ details.rincian summary:hover{text-decoration:underline}
          tengah tabel. Persen membagi lebar secara proporsional sehingga tidak
          ada kolom yang menelan ruang. #}
       <colgroup>
-        <col style="width:9.5%">
-        <col style="width:25%">
+        {# Persen dihitung dari KEBUTUHAN TERUKUR di lebar tabel minimum (600px,
+           batas HP). Persen lama tidak memenuhi: KONTEN butuh 60px dapat 49px
+           (header terpotong 11px), KOMENTAR butuh 76px dapat 55px (terpotong
+           21px). Sekarang tiap kolom angka dapat ruang minimalnya. #}
+        <col style="width:12%">
+        <col style="width:23%">
+        <col style="width:11.5%">
         <col style="width:8%">
-        <col style="width:7.5%">
-        <col style="width:9%">
-        {% if ada_views %}<col style="width:8%">{% endif %}
+        <col style="width:12.5%">
+        {% if ada_views %}<col style="width:9.5%">{% endif %}
         {% if ada_pmb %}<col style="width:6%">{% endif %}
-        <col style="width:14%">
-        <col style="width:{% if ada_views and ada_pmb %}11%{% elif ada_views or ada_pmb %}17%{% else %}25%{% endif %}">
+        <col style="width:12%">
+        <col style="width:{% if ada_views and ada_pmb %}6%{% elif ada_views or ada_pmb %}16%{% else %}22.5%{% endif %}">
       </colgroup>
       <thead><tr>
         <th class="kiri">#</th>
