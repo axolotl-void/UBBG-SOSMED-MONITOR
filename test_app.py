@@ -307,6 +307,17 @@ cek("transisi.js pakai kelas pindah di html (bukan body)",
     "documentElement.classList.add('pindah')" in _isi_trans
     and "classList.add('memudar')" not in _isi_trans)
 
+# Regresi KRITIS: klik Unduh tidak boleh meninggalkan halaman kosong.
+# /export/*.csv membalas Content-Disposition: attachment -> halaman TIDAK
+# pindah. Kalau transisi mencegatnya, .utama tetap opacity 0 selamanya.
+_t = open(os.path.join(os.path.dirname(DB), "static/transisi.js")).read()
+cek("transisi.js jangan cegat /export/", "startsWith('/export/')" in _t)
+cek("transisi.js punya jaring pengaman 1.2s", "1200" in _t)
+for _h in ("dashboard.html", "kinerja.html", "laporan.html",
+           "platform.html", "status.html"):
+    _isi = open(os.path.join(os.path.dirname(DB), "templates", _h)).read()
+    cek(f"link unduh di {_h} punya atribut download", "download" in _isi)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

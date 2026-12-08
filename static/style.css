@@ -132,6 +132,9 @@ a:hover{text-decoration:underline}
   top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--navy);
 }
 .rail a:hover .tip{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+/* pengguna keyboard juga harus dapat label: :hover saja tidak cukup
+   (terukur opacity tetap 0 saat a.focus()) */
+.rail a:focus-visible .tip{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
 /* ikon pertama: label ke BAWAH, kalau tidak terpotong tepi atas layar */
 .rail nav a:first-child .tip{
   bottom:auto;top:calc(100% + 6px);
@@ -602,8 +605,18 @@ footer a{color:var(--mut)}
   .kartu-dosen-grid{grid-template-columns:1fr}
 }
 
+/* 360px: kartu KPI masih 2 kolom (~150px), dan 56px spark + teks hint
+   membuat 14px grafik terpotong (terukur right=362 vs tepi kartu 348).
+   Sparkline mengecil + hint boleh membungkus. */
+@media (max-width:400px){
+  .stat .spark{width:40px;height:20px}
+  .stat .bawah{gap:6px}
+  .stat .bawah > div{min-width:0;overflow-wrap:anywhere}
+}
+
 @media (max-width:359px){
   .stat-grid{grid-template-columns:1fr}
   .kepala h1{font-size:19px}
   .topbar .cari kbd{display:none}
+  .stat .spark{width:56px;height:22px}
 }

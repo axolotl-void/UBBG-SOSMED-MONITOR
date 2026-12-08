@@ -22,11 +22,22 @@
     const href = a.getAttribute('href') || '';
     if (!href || href.startsWith('#') || href.startsWith('http') ||
         href.startsWith('mailto:') || a.target === '_blank' ||
-        a.hasAttribute('download')) return;
+        a.hasAttribute('download') ||
+        // Unduhan (Content-Disposition: attachment) TIDAK memindahkan halaman.
+        // Kalau dicegat, .utama tetap opacity 0 dan halaman jadi kosong
+        // permanen sampai ada navigasi lain. Jangan pernah dicegat.
+        href.startsWith('/export/')) return;
 
     e.preventDefault();
     // hanya ISI yang memudar; sidebar tetap navy (dulu body utuh -> kedip putih)
     document.documentElement.classList.add('pindah');
+    // JARING PENGAMAN: kalau navigasi tidak benar-benar terjadi (mis. server
+    // membalas attachment untuk rute yang tidak terdaftar di atas), buang
+    // kelasnya supaya halaman tidak tertinggal kosong selamanya.
+    const jaring = setTimeout(() => {
+      document.documentElement.classList.remove('pindah');
+    }, 1200);
+    window.addEventListener('pagehide', () => clearTimeout(jaring), { once: true });
     setTimeout(() => { window.location.href = href; }, 160);
   });
 
