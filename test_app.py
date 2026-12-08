@@ -371,11 +371,19 @@ with appmod.app.test_client() as _k:
     _h = _k.get("/login").get_data(as_text=True)
 cek("login: form POST ke /login", 'action="/login"' in _h)
 cek("login: ada kolom user & sandi", 'name="user"' in _h and 'name="sandi"' in _h)
-cek("login: tata letak dua panel (form kiri, ilustrasi kanan)",
+cek("login: tata letak dua panel (form kiri, panel kanan)",
     'class="panel-form"' in _h and 'class="panel-gambar"' in _h)
-cek("login: ilustrasi SVG utuh, bukan gambar tempelan",
-    "<svg class=\"scene\"" in _h and "<img" not in _h)
-cek("login: 6 ikon melayang radial", _h.count('class="apung') == 6, _h.count('class="apung'))
+# Panel kanan sekarang pratinjau dashboard HTML/CSS, bukan figur SVG.
+# Alasan: karakter SVG tangan ditolak 2x, dan crop gambar AI selalu menyisakan
+# figur terpotong + blur di tepi. Pratinjau ini tajam di semua ukuran layar.
+cek("login: panel kanan pakai pratinjau dashboard (bukan gambar)",
+    'class="pratinjau"' in _h and "<img" not in _h)
+cek("login: pratinjau punya 3 kartu KPI", _h.count('class="pk"') == 3,
+    _h.count('class="pk"'))
+cek("login: pratinjau punya grafik + 2 baris platform",
+    'class="pratinjau-grafik"' in _h and _h.count('class="pratinjau-baris"') == 2)
+cek("login: tidak ada lagi figur SVG tangan",
+    'class="scene"' not in _h and 'class="apung' not in _h)
 cek("login: ada toggle lihat sandi", 'id="lihat"' in _h)
 cek("login: meta robots noindex", "noindex" in _h)
 cek("login: tidak menampilkan sandi di HTML", "UjiCoba12345" not in _h)
