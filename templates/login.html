@@ -29,18 +29,32 @@
 html,body{height:100%}
 body{
   margin:0;font:14px/1.55 var(--font);color:var(--tx);
-  /* latar lavender-pink lembut seperti referensi */
-  background:
-    radial-gradient(900px 600px at 12% 8%, #F3EEFF 0%, transparent 62%),
-    radial-gradient(900px 620px at 92% 96%, #FFF0F6 0%, transparent 60%),
-    linear-gradient(135deg,#F7F5FF 0%,#FBF3F8 100%);
+  /* Latar: gambar kampus UBBG + lapisan PUTIH PUDAR di atasnya.
+     Tujuannya meredupkan detail foto supaya tidak bersaing dengan kartu
+     login, tanpa membuat latar jadi gelap. Warna dasar tetap terang supaya
+     kalau gambar gagal dimuat, halaman tidak jatuh ke hitam. */
+  background-color:#EEF0F8;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.62) 0%, rgba(255,255,255,.74) 50%,
+                    rgba(255,255,255,.66) 100%),
+    url("{{ url_for('static', filename='login-bg.jpg') }}");
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  /* JANGAN pakai background-attachment:fixed — di Chrome mobile & iOS latar
+     gagal di-paint (terukur: piksel jadi warna flat, foto tidak muncul).
+     Dengan scroll normal, gambar tetap benar di desktop maupun HP. */
   display:grid;place-items:center;padding:28px 20px;
   min-height:100vh;
 }
 .bingkai{
   width:100%;max-width:1010px;background:#fff;border-radius:26px;
-  box-shadow:0 34px 80px -46px rgba(46,49,146,.42),
-             0 4px 14px rgba(46,49,146,.06);
+  /* Latar putih pudar membuat tepi kartu nyaris menyatu (terukur: 665 di luar
+     vs 765 di dalam, selisih cuma 100/765). Border dibuat lebih tegas supaya
+     batas kartu tetap terbaca. */
+  border:1px solid rgba(28,27,69,.16);
+  box-shadow:0 34px 74px -32px rgba(20,19,60,.5),
+             0 8px 20px rgba(20,19,60,.16);
   display:grid;grid-template-columns:1fr 1.02fr;overflow:hidden;
 }
 
@@ -142,7 +156,9 @@ body{
 /* ---------------- kanan: panel ilustrasi ---------------- */
 .panel-gambar{
   position:relative;overflow:hidden;
-  background:linear-gradient(155deg,#3B3FA8 0%,#2E3192 46%,#232669 100%);
+  /* Panel kanan tetap berwarna supaya kontras dengan form putih, tapi
+     gradiennya dipertahankan gelap-halus agar tidak "menabrak" latar pudar. */
+  background:linear-gradient(155deg,#4A4FB5 0%,#35379A 48%,#262A6E 100%);
   display:grid;place-items:center;padding:26px;
 }
 /* lingkaran cahaya di belakang ilustrasi */
@@ -181,14 +197,32 @@ body{
 @media (max-width:880px){
   body{padding:0;place-items:stretch}
   .bingkai{
-    grid-template-columns:1fr;max-width:none;min-height:100vh;
-    border-radius:0;box-shadow:none;
+    grid-template-columns:1fr;max-width:none;
+    /* JANGAN min-height:100vh — itu membuat kartu menutupi seluruh latar
+       gambar (terukur: bingkai 844px = tinggi layar, foto tak terlihat).
+       Biarkan setinggi isinya supaya gambar kampus tetap tampil di atas
+       dan di bawah kartu. */
+    border-radius:0;box-shadow:none;background:transparent;
   }
-  /* ilustrasi naik ke atas, form di bawah */
-  .panel-gambar{order:-1;padding:20px 20px 0;min-height:220px}
-  .panel-gambar .scene{max-width:250px}
+  /* ilustrasi naik ke atas, form di bawah
+     Di HP panel ilustrasi dibuat semi-transparan supaya gambar kampus
+     di latar body tetap terlihat. */
+  .panel-gambar{
+    order:-1;padding:26px 20px 20px;min-height:250px;
+    background:linear-gradient(180deg, rgba(20,19,52,.30) 0%,
+                rgba(20,19,52,.58) 100%);
+    border-radius:0;
+  }
+  .panel-gambar::before{display:none}
+  .panel-gambar .scene{max-width:230px;filter:drop-shadow(0 12px 26px #0a0928aa)}
   .panel-gambar .tulisan{display:none}
-  .panel-form{padding:26px 22px 34px}
+  /* form jadi kartu putih terpisah, bukan menempel ke tepi layar */
+  .panel-form{
+    padding:26px 22px 34px;background:#fff;
+    border-radius:22px 22px 0 0;margin-top:-16px;
+    position:relative;z-index:2;
+    box-shadow:0 -18px 40px -20px rgba(10,9,40,.5);
+  }
   .merek{margin-bottom:20px}
   .panel-form .sub{margin-bottom:20px}
 }
@@ -243,7 +277,10 @@ body{
       <div class="field">
         <div class="baris-label">
           <label for="sandi">Sandi</label>
-          <a href="#" class="tautan" id="bantuan">Lupa sandi?</a>
+          {# Dulu ada link "Lupa sandi?" padahal footer bilang sandi TIDAK bisa
+             dipulihkan sendiri. Tautan yang menjanjikan hal mustahil lebih buruk
+             daripada tidak ada tautan. Sekarang jadi petunjuk, bukan janji. #}
+          <span class="tautan" title="Sandi hanya bisa direset oleh admin prodi">Lupa sandi? Hubungi admin</span>
         </div>
         <div class="bingkai-input">
           {{ ikon('keluar', 16) }}
@@ -441,21 +478,6 @@ document.getElementById('lihat').addEventListener('click', function () {
   this.setAttribute('aria-pressed', String(tampil));
   this.setAttribute('aria-label', tampil ? 'Sembunyikan sandi' : 'Tampilkan sandi');
   i.focus();
-});
-
-document.getElementById('bantuan').addEventListener('click', function (e) {
-  e.preventDefault();
-  const kotak = document.getElementById('pesan-bantuan');
-  kotak.scrollIntoView({behavior: 'smooth', block: 'center'});
-  const asal = kotak.style.background;
-  kotak.style.transition = 'background .3s ease';
-  kotak.style.background = '#EEF1FF';
-  kotak.style.borderRadius = '10px';
-  kotak.style.padding = '10px 12px';
-  setTimeout(() => {
-    kotak.style.background = asal;
-    kotak.style.padding = '';
-  }, 1400);
 });
 </script>
 </body>
