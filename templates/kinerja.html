@@ -18,36 +18,50 @@
 .rank.s2{background:linear-gradient(145deg,#E2E5EF,#B9BECF);color:#3d4056;
   box-shadow:0 4px 10px -6px #8b90a8aa}
 .rank.s3{background:linear-gradient(145deg,#F7D9C4,#DFA47A);color:#7a4420}
+/* tanda seri: kecil, di bawah angka, tidak menambah lebar kolom */
+.rank i{font-style:normal;font-size:8px;line-height:1;opacity:.75;margin-top:-1px}
 
-/* sel dosen: avatar + nama + chip, tanpa baris melebar */
-.sel-dosen{display:flex;align-items:center;gap:10px;min-width:0}
-.sel-dosen .av{
+/* Kolom pertama: peringkat + avatar jadi satu unit, supaya nama di kolom
+   DOSEN mulai tepat di bawah judul kolomnya (dulu menjorok 44px). */
+.sel-rank{display:flex;align-items:center;gap:9px}
+.sel-rank .av{
   width:34px;height:34px;border-radius:11px;flex:none;display:grid;
   place-content:center;font-size:11.5px;font-weight:750;color:#fff;
   letter-spacing:.02em;box-shadow:inset 0 -2px 6px #00000022;
 }
-.sel-dosen .ket{min-width:0}
+
+/* sel dosen: nama + chip, tanpa baris melebar */
+.sel-dosen{display:flex;align-items:center;min-width:0;max-width:100%}
+.sel-dosen .ket{min-width:0;overflow:hidden;display:block;width:100%}
 .sel-dosen .nm{font-weight:650;font-size:13px;line-height:1.25;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sel-dosen .chip{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+/* chip platform dibedakan dari chip hashtag: latar lebih gelap + monospace,
+   supaya "IG"/"TT" tidak terbaca sebagai bagian dari angka hashtag */
+.sel-dosen .pill.plat{
+  background:#e6e4f7;color:#4f46a5;font-weight:750;font-size:9px;
+  letter-spacing:.04em;padding:1px 6px;
+}
 
 /* skor: angka besar + bar relatif */
-/* Angka skor diberi lebar tetap: tanpa itu "12.4" dan "0.0" menggeser
-   bar sehingga ujung bar tidak sejajar antar baris. */
-.sel-skor{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+/* Susunan VERTIKAL: angka di atas, bar di bawah, keduanya center.
+   Versi mendatar (angka + bar sebaris) membuat angka duduk di kiri grup
+   sementara judul kolom di tengah grup -> terukur geser 35px. */
+.sel-skor{display:flex;flex-direction:column;align-items:center;gap:5px}
 .sel-skor .n{font-size:16px;font-weight:750;letter-spacing:-.03em;
-  font-variant-numeric:tabular-nums;color:#1c1b45;
-  min-width:38px;text-align:right;flex:none}
-.sel-skor .bar{width:56px;height:5px;border-radius:20px;background:#eef0fa;
+  font-variant-numeric:tabular-nums;color:#1c1b45;line-height:1.1}
+.sel-skor .bar{width:56px;height:4px;border-radius:20px;background:#eef0fa;
   overflow:hidden;flex:none}
 
 .sel-skor .bar i{display:block;height:100%;border-radius:20px}
 /* skor 0 TIDAK boleh dapat lebar minimum: 3px membuatnya tampil seperti
    titik merah dan terbaca "ada sedikit data" padahal nol. */
 
-/* kolom angka rata kanan supaya mudah dibandingkan */
-.rapi{text-align:right;font-variant-numeric:tabular-nums}
-th.kiri{text-align:left}
+/* Kolom angka rata TENGAH: nilai 1 digit jadi persis di bawah judulnya.
+   Rata kanan menyisakan void besar di kiri setiap angka sehingga tabel
+   terbaca "banyak kosong di tengah". */
+.rapi{text-align:center;font-variant-numeric:tabular-nums}
+th.kiri,td.kiri{text-align:left}
 .kosong-sel{color:#c3c3d6}
 
 /* rincian perhitungan: tetap <details>, tapi dipadatkan jadi satu baris */
@@ -92,10 +106,15 @@ details.rincian summary:hover{text-decoration:underline}
 /* legenda kecil di bawah judul tabel */
 .ket-tabel{font-size:11px;color:#7d7c9c;margin:2px 0 0}
 
+/* table-layout:fixed WAJIB supaya lebar kolom di colgroup dipatuhi.
+   Dengan auto, browser mengabaikannya dan DOSEN menelan ruang. */
+.tabel-peringkat table{table-layout:fixed}
+
 @media (max-width:760px){
   .sel-skor .bar{display:none}
   .rank{width:22px;height:22px;font-size:10.5px}
   .sel-dosen .av{width:30px;height:30px;border-radius:9px;font-size:10.5px}
+  .sel-rank .av{width:30px;height:30px;border-radius:9px;font-size:10.5px}
 }
 </style>
 {% endblock %}
@@ -163,20 +182,23 @@ details.rincian summary:hover{text-decoration:underline}
       <span>{{ d.ambang[0].label }} ≥{{ d.ambang[0].min }}</span></div>
   </div>
 
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-peringkat">
     <table>
-      {# Lebar kolom DIPATOK. Tanpa ini kolom angka melebar tidak beraturan
-         (terukur: 108/71/134/180px) sehingga angka terlihat melayang. #}
+      {# Lebar kolom dipatok PERSEN + table-layout:fixed.
+         Sebelumnya table-layout:auto mengabaikan colgroup, jadi kolom DOSEN
+         melebar sampai 522px padahal isinya cuma ~220px -> 300px kosong di
+         tengah tabel. Persen membagi lebar secara proporsional sehingga tidak
+         ada kolom yang menelan ruang. #}
       <colgroup>
-        <col style="width:52px">
-        <col>
-        <col style="width:88px">
-        <col style="width:76px">
-        <col style="width:96px">
-        {% if ada_views %}<col style="width:96px">{% endif %}
-        {% if ada_pmb %}<col style="width:64px">{% endif %}
-        <col style="width:132px">
-        <col style="width:150px">
+        <col style="width:9.5%">
+        <col style="width:25%">
+        <col style="width:8%">
+        <col style="width:7.5%">
+        <col style="width:9%">
+        {% if ada_views %}<col style="width:8%">{% endif %}
+        {% if ada_pmb %}<col style="width:6%">{% endif %}
+        <col style="width:14%">
+        <col style="width:{% if ada_views and ada_pmb %}11%{% elif ada_views or ada_pmb %}17%{% else %}25%{% endif %}">
       </colgroup>
       <thead><tr>
         <th class="kiri">#</th>
@@ -187,22 +209,33 @@ details.rincian summary:hover{text-decoration:underline}
         {% if ada_views %}<th class="rapi">Tayangan</th>{% endif %}
         {% if ada_pmb %}<th class="rapi">PMB</th>{% endif %}
         <th class="rapi">Skor</th>
-        <th>Status</th>
+        <th class="rapi">Status</th>
       </tr></thead>
       <tbody>
       {% for x in d.dosen %}
         {% set rank = loop.index %}
         {% set skor = x.skor if x.skor is not none else 0 %}
+        {# seri: skor sama dengan baris sebelumnya -> beri tanda "=" supaya
+           tidak terbaca sebagai urutan yang berbeda padahal identik #}
+        {# Seri ditandai di SEMUA baris yang nilainya kembar, bukan hanya yang
+           kedua. Dulu #3 (0,0) tidak bertanda padahal #4 juga 0,0, sehingga
+           tanda "=" di #4 terbaca seperti sisa logika. #}
+        {% set semua_skor = d.dosen|map(attribute='skor')|list %}
+        {% set seri = semua_skor|select('equalto', x.skor)|list|length > 1 %}
         <tr data-cari="{{ x.nama }}">
-          <td><span class="rank{{ ' s' ~ rank if rank <= 3 else '' }}">{{ rank }}</span></td>
+          <td>
+            <div class="sel-rank">
+              <span class="rank{{ ' s' ~ rank if rank <= 3 else '' }}"{% if seri %} title="skor sama dengan peringkat di atasnya"{% endif %}>{{ rank }}{% if seri %}<i aria-hidden="true">=</i>{% endif %}</span>
+              <span class="av" style="background:{{ inisial_warna[x.nama] }}" title="{{ x.nama }}">{{ x.nama|inisial }}</span>
+            </div>
+          </td>
           <td class="kiri">
             <div class="sel-dosen">
-              <span class="av" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>
               <span class="ket">
                 <span class="nm" title="{{ x.nama }}">{{ x.nama }}</span>
                 <span class="chip">
-                  <span class="pill">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} pakai tag</span>
-                  {% for p in x.platform %}<span class="pill">{{ p[:3] }}</span>{% endfor %}
+                  <span class="pill" title="{{ x.kelengkapan[0] }} dari {{ x.kelengkapan[1] }} post pakai hashtag resmi">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} hashtag</span>
+                  {% for p in x.platform %}<span class="pill plat" title="{{ p|capitalize }}">{{ {'instagram':'IG','tiktok':'TT','facebook':'FB'}.get(p.lower(), p[:2]|upper) }}</span>{% endfor %}
                 </span>
               </span>
             </div>
@@ -220,7 +253,7 @@ details.rincian summary:hover{text-decoration:underline}
               </span>
             </div>
           </td>
-          <td>
+          <td class="rapi">
             <span class="badge-pil" style="background:{{ nada[x.warna][0] }};color:{{ nada[x.warna][1] }}">
               {{ x.status }}</span>
           </td>
