@@ -388,6 +388,27 @@ cek("login: ada toggle lihat sandi", 'id="lihat"' in _h)
 cek("login: meta robots noindex", "noindex" in _h)
 cek("login: tidak menampilkan sandi di HTML", "UjiCoba12345" not in _h)
 
+# --- animasi halaman login ---
+_h = appmod.app.test_client().get("/login").get_data(as_text=True)
+cek("login: panel kiri masuk dari kiri (masukKiri)",
+    "masukKiri" in _h and "@keyframes masukKiri" in _h)
+cek("login: panel kanan masuk dari kanan (masukKanan)",
+    "masukKanan" in _h and "@keyframes masukKanan" in _h)
+cek("login: form kiri translateX negatif, panel kanan positif",
+    "translateX(-22%)" in _h and "translateX(22%)" in _h)
+cek("login: ada animasi looping (putarCahaya+apungHalus+kilauBar)",
+    all(k in _h for k in ("putarCahaya","apungHalus","kilauBar","denyutLambang")))
+cek("login: garis chart TIDAK putus-putus (dasharray dilarang)",
+    "stroke-dasharray:5 4" not in _h)
+cek("login: titik ujung pakai transform-box fill-box",
+    "transform-box:fill-box" in _h)
+cek("login: hover pratinjau tidak dibekukan fill-mode",
+    "translate:0 14px" in _h)
+cek("login: catatan 'tanpa minta sandi' sudah dihapus",
+    "tanpa minta sandi" not in _h and "terkumpul otomatis" not in _h)
+cek("login: animasi dimatikan saat reduced-motion",
+    "prefers-reduced-motion:reduce" in _h)
+
 # rute terkunci tanpa sesi
 with appmod.app.test_client() as _k:
     for _r in ("/dashboard", "/kinerja", "/laporan", "/data-dosen", "/export/kinerja.csv"):
