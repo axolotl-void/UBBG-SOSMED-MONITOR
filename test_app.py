@@ -4,6 +4,7 @@ python3 test_app.py
 """
 import csv as csvmod
 import io
+import json
 import os
 import re
 import sqlite3
@@ -240,7 +241,8 @@ cek("grid tetap ada saat pakai_grid=True", svg_chart.count("<line ") >= 3,
 # 23. garis aksen sidebar + transisi antar halaman
 css_style = open(os.path.join(os.path.dirname(DB), "static/style.css")).read()
 cek("garis aksen pakai ::before di rail", ".rail a::before" in css_style)
-cek("garis aksen biru gradient", "#60a5fa" in css_style and "#3b82f6" in css_style)
+cek("garis aksen pakai token biru (bukan hex berulang)",
+    "linear-gradient(180deg,var(--biru-muda),var(--biru))" in css_style)
 cek("garis aksen hanya penuh saat aktif", ".rail a.aktif::before" in css_style)
 cek("garis aksen punya denyut halus", "@keyframes garisDenyut" in css_style)
 cek("garis aksen pindah ke ATAS di HP",
@@ -270,6 +272,24 @@ with appmod.app.test_client() as klien:
         h = klien.get(rute).get_data(as_text=True)
         jml = h.count('aria-current="page"')
         cek(f"sidebar menandai 1 item aktif di {rute}", jml == 1)
+
+# XSS: request.path tidak boleh masuk HTML mentah
+with appmod.app.test_client() as klien:
+    jahat = '/halo"><img src=x onerror=alert(1)>'
+    h = klien.get(jahat).get_data(as_text=True)
+    cek("404 escape request.path (XSS)", "<img src=x" not in h)
+    cek("404 tetap menampilkan path", "halo" in h)
+    # CSRF: Origin asing harus ditolak.
+    # PENTING: jangan kirim POST yang LOLOS ke /target — handler itu menulis
+    # config.json sungguhan. Di sini hanya diuji penolakannya.
+    r = klien.post("/target", data={"konten": "25"}, headers={"Origin": "http://jahat.example"})
+    cek("POST tolak Origin asing (CSRF)", r.status_code == 403)
+    # Origin sendiri diterima: uji di rute yang tidak menulis apa pun
+    r2 = klien.post("/tidak-ada", data={}, headers={"Origin": "http://localhost"})
+    cek("POST Origin sendiri tidak diblokir CSRF", r2.status_code == 404)
+    cek("config.json bobot masih 100 setelah test",
+        sum(json.load(open(os.path.join(os.path.dirname(DB), "config.json")))["bobot"][k]
+            for k in ("konten", "jangkauan", "engagement", "kualitas", "pmb")) == 100)
 
 print()
 if gagal:

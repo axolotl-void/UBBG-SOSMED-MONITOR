@@ -11,11 +11,12 @@
   --violet:#6C5CE7;
   --violet-d:#5b21b6;
   --biru:#3B82F6;
+  --biru-muda:#60a5fa;   /* ujung terang garis aksen rail */
   --hijau:#22C55E;
   --merah:#EF4444;
   --amber:#F59E0B;
   --tx:#14142B;
-  --mut:#7C7C99;
+  --mut:#64647F;   /* 4.78:1 di latar lavender, 5.72:1 di putih (dulu #7C7C99 = 3.38:1, gagal WCAG AA) */
   --mut-2:#A5A5BE;
   --kaca:#ffffffd9;
   --kaca-2:#ffffffb3;
@@ -44,6 +45,14 @@ a{color:var(--violet-d);text-decoration:none}
 a:hover{text-decoration:underline}
 ::selection{background:#ddd9fb}
 
+/* ---------- skip-link: muncul hanya saat difokus keyboard ---------- */
+.lewati{
+  position:absolute;left:-9999px;top:8px;z-index:400;
+  background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;
+  font-size:13px;font-weight:600;
+}
+.lewati:focus{left:8px;text-decoration:none}
+
 /* ---------- kerangka ---------- */
 .shell{display:flex;gap:18px;min-height:100vh;padding:18px}
 .rail{
@@ -71,7 +80,7 @@ a:hover{text-decoration:underline}
    dan menyala tipis saat hover (memberi kesan "mengalir" antar menu) */
 .rail a::before{
   content:"";position:absolute;left:2px;top:50%;width:3px;height:26px;
-  border-radius:3px;background:linear-gradient(180deg,#60a5fa,#3b82f6);
+  border-radius:3px;background:linear-gradient(180deg,var(--biru-muda),var(--biru));
   transform:translateY(-50%) scaleY(0);transform-origin:center;
   transition:transform .42s var(--ease-lembut), opacity .3s ease, box-shadow .3s ease;
   opacity:0;
@@ -86,12 +95,15 @@ a:hover{text-decoration:underline}
 /* item aktif: garis aksen tumbuh penuh + glow biru halus (meniru halo di video) */
 .rail a.aktif::before{
   transform:translateY(-50%) scaleY(1);opacity:1;
-  box-shadow:0 0 10px 1px #3b82f6b3, 0 0 22px 3px #3b82f64d;
+  box-shadow:0 0 10px 1px color-mix(in srgb, var(--biru) 70%, transparent),
+             0 0 22px 3px color-mix(in srgb, var(--biru) 30%, transparent);
 }
 /* denyut sangat halus pada garis aktif supaya terasa hidup, bukan statis */
 @keyframes garisDenyut{
-  0%,100%{box-shadow:0 0 10px 1px #3b82f6b3, 0 0 22px 3px #3b82f64d}
-  50%{box-shadow:0 0 14px 2px #60a5facc, 0 0 30px 5px #3b82f65c}
+  0%,100%{box-shadow:0 0 10px 1px color-mix(in srgb, var(--biru) 70%, transparent),
+             0 0 22px 3px color-mix(in srgb, var(--biru) 30%, transparent)}
+  50%{box-shadow:0 0 14px 2px color-mix(in srgb, var(--biru-muda) 80%, transparent),
+             0 0 30px 5px color-mix(in srgb, var(--biru) 36%, transparent)}
 }
 .rail a.aktif::before{animation:garisDenyut 3s ease-in-out infinite}
 /* Label fitur tampil DI ATAS ikon, bukan di tengah.
@@ -379,7 +391,20 @@ input[type=text],input[type=number],input:not([type]),select,textarea{
   transition:.16s ease;
 }
 input:focus,select:focus,textarea:focus{
-  outline:none;border-color:#b9b2f5;box-shadow:0 0 0 3px #6c5ce71f;
+  outline:none;border-color:var(--violet);box-shadow:0 0 0 3px #6c5ce733;
+}
+/* Indikator fokus keyboard yang benar-benar terlihat.
+   Versi lama hanya mengubah border tipis (#b9b2f5) -> rasio 1.17:1, praktis
+   tak terlihat. :focus-visible hanya muncul saat navigasi keyboard, jadi
+   mouse tidak melihat ring ini. */
+:focus-visible{
+  outline:3px solid var(--violet);
+  outline-offset:2px;
+  border-radius:6px;
+}
+.rail a:focus-visible{
+  outline:3px solid var(--biru-muda);
+  outline-offset:3px;
 }
 button,.tombol{
   font:inherit;font-size:12.5px;font-weight:650;padding:9px 17px;border-radius:var(--r-pil);
@@ -497,7 +522,7 @@ footer a{color:var(--mut)}
   .rail a::before{
     left:50%;top:0;width:22px;height:3px;
     transform:translateX(-50%) scaleX(0);
-    background:linear-gradient(90deg,#60a5fa,#3b82f6);
+    background:linear-gradient(90deg,var(--biru-muda),var(--biru));
   }
   .rail a:hover::before{transform:translateX(-50%) scaleX(.6);opacity:.55}
   .rail a.aktif::before{transform:translateX(-50%) scaleX(1);opacity:1}
@@ -570,7 +595,10 @@ footer a{color:var(--mut)}
   .ingat .item{padding:9px 10px;font-size:11.5px}
   .rincian-isi{padding:10px 8px;overflow-x:auto}
   .rincian-isi table{min-width:420px}
-  footer{font-size:10px;padding-bottom:14px}
+  /* padding-bottom safe-area WAJIB ikut di sini: dua deklarasi footer di
+     media query yang sama membuat yang belakangan menimpa, dan bottom bar
+     bisa menutupi baris terakhir footer. */
+  footer{font-size:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   .kartu-dosen-grid{grid-template-columns:1fr}
 }
 

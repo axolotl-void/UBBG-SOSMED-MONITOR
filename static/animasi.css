@@ -85,8 +85,11 @@ footer{
 .grid.tiga > .kaca:nth-child(2){animation-delay:calc(.40s * var(--lambat))}
 .grid.tiga > .kaca:nth-child(3){animation-delay:calc(.50s * var(--lambat))}
 
-/* panel di bawah grid utama (peringkat, tabel) */
+/* panel di bawah grid utama (peringkat, tabel)
+   Sebelumnya hanya animation-delay yang ditulis, tanpa properti animation —
+   jadi panel ini sama sekali tidak beranimasi (animationName: 'none'). */
 .utama > .kaca{
+  animation:naikMasuk calc(1.10s * var(--lambat)) var(--ease-lembut) both;
   animation-delay:calc(.58s * var(--lambat));
 }
 
@@ -128,7 +131,6 @@ footer{
 .chart circle{
   animation:pudarNaik calc(.7s * var(--lambat)) ease-out both;
   animation-delay:calc(1.15s * var(--lambat));
-  transition:r .18s ease;
 }
 
 /* ---------- busur donat: tergambar sambil berputar sedikit ---------- */
@@ -146,10 +148,15 @@ footer{
 .donat-pos .busur-3{animation-delay:calc(.72s * var(--lambat))}
 .donat-pos .busur-4{animation-delay:calc(.84s * var(--lambat))}
 
-/* ---------- hover chart: garis sedikit lebih tebal (titik dibesarkan lewat JS) ---------- */
+/* ---------- hover chart: garis & titik sedikit menebal ----------
+   Deklarasi `transition` tidak boleh diulang di selektor yang sama: yang
+   terakhir menimpa, bukan bergabung. Dulu `transition:r` di .chart circle
+   dimatikan oleh `transition:stroke-width` di bawahnya. */
 .chart .garis-utama{transition:stroke-width .2s ease}
 .chart:hover .garis-utama{stroke-width:2.9}
-.chart circle{transition:stroke-width .18s ease}
+.chart circle{
+  transition:stroke-width .18s ease, r .18s ease, fill .18s ease;
+}
 .chart:hover circle{stroke-width:3.4}
 
 /* ---------- denyut untuk status hidup ---------- */
@@ -160,14 +167,17 @@ footer{
 .badge-pil .titik-hidup{animation:denyut 2.4s ease-out infinite}
 .topbar .merek .dot{animation:denyut 2.8s ease-out infinite}
 
-/* ---------- reveal saat scroll: kartu bawah muncul saat masuk layar ---------- */
-.reveal{
+/* ---------- reveal saat scroll: kartu bawah muncul saat masuk layar ----------
+   PENTING: opacity:0 HANYA berlaku kalau JS aktif (html.js). Kalau JS mati
+   atau gagal load, panel tetap terlihat. Versi lama menaruh opacity:0 sebagai
+   keadaan dasar sehingga panel Peringkat Kinerja hilang total tanpa JS. */
+html.js .reveal{
   opacity:0;
   transform:translateY(22px);
   transition:opacity .85s var(--ease-lembut), transform .85s var(--ease-lembut);
   will-change:opacity, transform;
 }
-.reveal.tampil{opacity:1;transform:none}
+html.js .reveal.tampil{opacity:1;transform:none}
 
 /* ---------- tabel: baris menyusul ringan ---------- */
 .tabel-bungkus tbody tr,
@@ -232,11 +242,20 @@ body.memudar{opacity:0}
   animation:garisDenyut 3s ease-in-out infinite !important;
 }
 
-/* ---------- aksesibilitas: matikan kalau user minta ---------- */
+/* ---------- aksesibilitas: matikan kalau user minta ----------
+   `*,*::before,*::after` punya specificity 0,0,0; aturan .rail a.aktif::before
+   (0,3,2) menang walau dua-duanya !important. Jadi selektor eksplisit dipakai
+   supaya denyut garis aksen benar-benar berhenti. */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation:none !important;
     transition:none !important;
   }
+  .rail a.aktif::before,
+  .badge-pil .titik-hidup,
+  .topbar .merek .dot{
+    animation:none !important;
+  }
+  .reveal,html.js .reveal{opacity:1 !important;transform:none !important}
   .chart .garis-utama{stroke-dasharray:none}
 }

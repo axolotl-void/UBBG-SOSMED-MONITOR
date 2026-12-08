@@ -7,6 +7,7 @@ Dev    : python3 app.py            -> http://127.0.0.1:8110
 Produksi: gunicorn -w 4 -b 127.0.0.1:8110 app:app
 """
 import csv, io, json, os, sqlite3, sys
+from markupsafe import escape
 
 from flask import (Flask, Response, flash, redirect, render_template,
                    request, url_for)
@@ -45,6 +46,25 @@ app.jinja_env.filters["sum_bobot"] = lambda b: sum(
 
 
 # ---------------- konteks bersama ----------------
+# Proteksi CSRF tanpa dependency: form POST hanya diterima kalau Origin/Referer
+# berasal dari host yang sama. Form lintas-situs akan ditolak.
+def _asal_sah():
+    if request.method != "POST":
+        return True
+    asal = request.headers.get("Origin") or request.headers.get("Referer") or ""
+    if not asal:
+        # tidak ada header: hanya izinkan kalau bukan dari browser (curl/test)
+        return True
+    return asal.startswith(request.host_url.rstrip("/"))
+
+
+@app.before_request
+def periksa_csrf():
+    if not _asal_sah():
+        return "Permintaan ditolak: asal tidak cocok (CSRF).", 403
+    return None
+
+
 def konteks(aktif, d):
     parts = [(p["nama"], p["post"], chart.PALET[i % len(chart.PALET)])
              for i, p in enumerate([x for x in d["platform"] if x["post"]])]
@@ -284,8 +304,10 @@ def api_summary():
 # ---------------- error ----------------
 @app.errorhandler(404)
 def tidak_ada(e):
-    return ("<h1>404</h1><p>Halaman <code>" + request.path +
-            "</code> tidak ada. <a href='/'>Kembali ke dashboard</a></p>"), 404
+    # request.path HARUS di-escape: sebelumnya masuk HTML mentah dan
+    # /halo"><img src=x onerror=alert(1)> mengeksekusi script (reflected XSS).
+    return (f"<h1>404</h1><p>Halaman <code>{escape(request.path)}</code>"
+            " tidak ada. <a href='/'>Kembali ke dashboard</a></p>"), 404
 
 
 @app.errorhandler(500)

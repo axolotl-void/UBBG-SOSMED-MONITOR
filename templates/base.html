@@ -15,6 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%236C5CE7'/><text x='16' y='22' font-size='15' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'>U</text></svg>">
 </head>
 <body>
+<a class="lewati" href="#konten-utama">Lewati ke konten utama</a>
 <div class="shell">
 
   <aside class="rail">
@@ -47,9 +48,9 @@
     </div>
   </aside>
 
-  <div class="utama">
+  <main class="utama" id="konten-utama">
 
-    <div class="topbar">
+    <header class="topbar">
       <div class="merek"><span class="dot"></span> UBBG <span class="mut" style="font-weight:500">Monitoring</span></div>
       <div class="pemisah"></div>
       <div class="crumb">FSTIK <span class="mut">›</span> Ilmu Komputer</div>
@@ -73,7 +74,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </header>
 
     {% with pesan = get_flashed_messages() %}
       {% for p in pesan %}
@@ -89,7 +90,7 @@
       {% if d.berjalan %}periode berjalan, angka bisa berubah{% else %}periode tertutup{% endif %}<br>
       Angka yang belum tersedia ditandai <b>—</b>, bukan 0. Tidak ada angka contoh di halaman ini.
     </footer>
-  </div>
+  </main>
 </div>
 <script>
 // ⌘K / Ctrl+K fokus ke kotak cari

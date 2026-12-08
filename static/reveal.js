@@ -5,6 +5,10 @@
    Tanpa JS atau tanpa dukungan IO: elemen tetap terlihat (class .tampil
    ditambahkan langsung), jadi tidak ada konten yang hilang. */
 (() => {
+  // penanda "JS hidup": CSS hanya menyembunyikan .reveal kalau kelas ini ada,
+  // jadi tanpa JS tidak ada konten yang hilang.
+  document.documentElement.classList.add('js');
+
   const daftar = [...document.querySelectorAll('.reveal')];
   if (!daftar.length) return;
 
