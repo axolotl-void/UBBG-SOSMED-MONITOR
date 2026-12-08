@@ -163,9 +163,15 @@ def summary():
     # Semua angka nyata dari CFG + DB. Tujuannya mengisi ruang kosong di kaki
     # kartu dengan informasi yang bisa ditindak, bukan hiasan.
     def _pct(nilai, target_v):
+        """Persen capaian 0-100, satu desimal.
+
+        Dulu dibulatkan ke int: 2/1200 = 0.17% jadi 0, lalu kartu menampilkan
+        "0%" padahal ada 2 interaksi — angka bertabrakan dengan datanya.
+        Satu desimal cukup untuk membedakan 0.2% dari 0%.
+        """
         if not target_v:
             return None
-        return min(round(nilai / target_v * 100), 100)
+        return min(round(nilai / target_v * 100, 1), 100)
 
     jumlah_dosen = len([a for a in CFG["accounts"] if not a.get("pembanding")])
     kpi["target"] = {

@@ -2,57 +2,9 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Dashboard{% endblock %}
 
+{% from '_stat.html' import stat with context %}
 {% set AKSON = {'violet': '#6C5CE7', 'biru': '#3B82F6', 'hijau': '#12B981',
                 'amber': '#F59E0B', 'merah': '#EF4444', 'pink': '#EC4899'} %}
-{% macro stat(ik, label, nilai, hint, delta=None, spark_svg=None, warna='violet',
-              angka=None, meter=None, meter_label=None, meter_note=None) %}
-<div class="stat{{ ' ada-spark' if spark_svg else '' }}"
-     style="--k:{{ AKSON.get(warna, AKSON['violet']) }}">
-  <span class="ornamen" aria-hidden="true"></span>
-  <div class="atas">
-    <div class="ikon">{{ ikon(ik) }}</div>
-    <div class="label">{{ label }}</div>
-  </div>
-  {# angka===None: pakai teks apa adanya. angka=number: dihitung naik oleh JS,
-     dan tanpa JS tetap tampil angka akhirnya (progressive enhancement). #}
-  <div class="nilai"{% if angka is not none %} data-angka="{{ angka }}"{% endif %}>
-    {%- if angka is not none %}{{ angka|rupiah }}{% else %}{{ nilai }}{% endif -%}
-  </div>
-  <div class="bawah">
-    <div>
-      {% if delta is not none %}
-        {% if delta > 0 %}<span class="pil-angka naik">{{ ikon('naik', 11) }} {{ delta }}%</span>
-        {% elif delta < 0 %}<span class="pil-angka turun">{{ ikon('turun', 11) }} {{ delta }}%</span>
-        {% else %}<span class="pil-angka datar">{{ ikon('datar', 11) }} 0%</span>{% endif %}
-      {% else %}
-        <span class="pil-angka datar" title="butuh data periode sebelumnya">tanpa pembanding</span>
-      {% endif %}
-      <span class="huruf" style="display:block;margin-top:4px">{{ hint }}</span>
-    </div>
-    {% if spark_svg %}{{ spark_svg|safe }}{% endif %}
-  </div>
-  {# meter: mengisi ruang kosong di kaki kartu dengan informasi yang berguna,
-     bukan hiasan. Isinya nyata (progres terhadap target / komposisi). #}
-  {% if meter is not none %}
-  <div class="meter" title="{{ meter_label or '' }}">
-    <div class="meter-kepala">
-      <span class="meter-label">{{ meter_label or '' }}</span>
-      <span class="meter-angka">{{ meter }}%</span>
-    </div>
-    <div class="meter-rel"><span style="width:{{ [meter, 100]|min }}%"></span></div>
-  </div>
-  {% elif meter_note %}
-  {# tanpa angka: tampilkan keterangan status, jangan bar kosong palsu.
-     Tinggi kartu tetap sejajar dengan kartu lain. #}
-  <div class="meter meter-kosong">
-    <div class="meter-kepala">
-      <span class="meter-label">{{ meter_note }}</span>
-    </div>
-    <div class="meter-rel"><span style="width:0"></span></div>
-  </div>
-  {% endif %}
-</div>
-{% endmacro %}
 
 {% block gaya %}
 <style>

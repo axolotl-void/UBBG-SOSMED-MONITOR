@@ -308,6 +308,9 @@ a:hover{text-decoration:underline}
 }
 .stat .meter-rel > span{
   display:block;height:100%;border-radius:99px;
+  /* nilai >0 tapi <2% jadi tak terlihat (2/1200 = 0.17%). Tanpa min-width
+     bar terbaca kosong padahal ada datanya. */
+  min-width:3px;
   background:linear-gradient(90deg,
     color-mix(in srgb, var(--k) 55%, #fff) 0%, var(--k) 100%);
   box-shadow:0 0 10px -2px color-mix(in srgb, var(--k) 70%, transparent);

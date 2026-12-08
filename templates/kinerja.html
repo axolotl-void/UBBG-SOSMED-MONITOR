@@ -1,8 +1,110 @@
 {% extends 'base.html' %}
 {% from '_ikon.html' import ikon %}
+{% from '_stat.html' import stat with context %}
 {% block judul %}Kinerja Dosen{% endblock %}
 
+{% block gaya %}
+<style>
+/* ---------------- halaman Kinerja Dosen ---------------- */
+
+/* peringkat: bar tipis di kolom pertama, menunjukkan posisi relatif skor */
+.rank{
+  width:26px;height:26px;border-radius:9px;display:grid;place-content:center;
+  font-size:11.5px;font-weight:750;font-variant-numeric:tabular-nums;
+  background:#f2f1fb;color:#6b6a8a;
+}
+.rank.s1{background:linear-gradient(145deg,#FDE68A,#F59E0B);color:#7c4a03;
+  box-shadow:0 5px 12px -6px #f59e0baa}
+.rank.s2{background:linear-gradient(145deg,#E2E5EF,#B9BECF);color:#3d4056;
+  box-shadow:0 4px 10px -6px #8b90a8aa}
+.rank.s3{background:linear-gradient(145deg,#F7D9C4,#DFA47A);color:#7a4420}
+
+/* sel dosen: avatar + nama + chip, tanpa baris melebar */
+.sel-dosen{display:flex;align-items:center;gap:10px;min-width:0}
+.sel-dosen .av{
+  width:34px;height:34px;border-radius:11px;flex:none;display:grid;
+  place-content:center;font-size:11.5px;font-weight:750;color:#fff;
+  letter-spacing:.02em;box-shadow:inset 0 -2px 6px #00000022;
+}
+.sel-dosen .ket{min-width:0}
+.sel-dosen .nm{font-weight:650;font-size:13px;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sel-dosen .chip{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+
+/* skor: angka besar + bar relatif */
+/* Angka skor diberi lebar tetap: tanpa itu "12.4" dan "0.0" menggeser
+   bar sehingga ujung bar tidak sejajar antar baris. */
+.sel-skor{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.sel-skor .n{font-size:16px;font-weight:750;letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;color:#1c1b45;
+  min-width:38px;text-align:right;flex:none}
+.sel-skor .bar{width:56px;height:5px;border-radius:20px;background:#eef0fa;
+  overflow:hidden;flex:none}
+
+.sel-skor .bar i{display:block;height:100%;border-radius:20px}
+/* skor 0 TIDAK boleh dapat lebar minimum: 3px membuatnya tampil seperti
+   titik merah dan terbaca "ada sedikit data" padahal nol. */
+
+/* kolom angka rata kanan supaya mudah dibandingkan */
+.rapi{text-align:right;font-variant-numeric:tabular-nums}
+th.kiri{text-align:left}
+.kosong-sel{color:#c3c3d6}
+
+/* rincian perhitungan: tetap <details>, tapi dipadatkan jadi satu baris */
+/* Baris rincian dulu jadi BAND tersendiri setinggi 60px, rata kanan, dan
+   mengambang di antara dua baris — terbaca lepas dari barisnya. Sekarang
+   menempel di bawah barisnya, rata kiri, dengan indentasi. */
+tbody tr.baris-rincian td{
+  border-top:0;padding:0 10px 9px 62px;text-align:left;
+}
+tbody tr.baris-rincian + tr[data-cari] td{border-top:1px solid #f2f2fa}
+details.rincian{margin:0}
+/* Chevron dobel: <summary> punya marker bawaan Chrome yang TIDAK hilang
+   dengan ::-webkit-details-marker saja. `display:inline-flex` + list-style
+   none + ::marker{content:""} mematikan ketiganya. */
+details.rincian summary{
+  cursor:pointer;font-size:11px;color:#6C5CE7;font-weight:600;
+  list-style:none;display:inline-flex;align-items:center;gap:4px;
+  padding:2px 0;user-select:none;
+}
+details.rincian summary::-webkit-details-marker{display:none}
+details.rincian summary:hover{text-decoration:underline}
+
+/* tabel dalam tabel: latar beda supaya jelas ini rincian */
+.rincian-isi{
+  margin-top:6px;padding:10px 12px;border-radius:12px;
+  background:#faf9ff;border:1px solid #eeecfb;
+}
+.rincian-isi table{min-width:0;width:100%}
+.rincian-isi th{
+  background:transparent;color:#7d7c9c;font-size:9.5px;
+  padding:4px 8px;border:0;letter-spacing:.05em;
+}
+.rincian-isi td{
+  padding:5px 8px;border-bottom:1px solid #f2f0fc;font-size:11.5px;
+}
+.rincian-isi tr:last-child td{border-bottom:0}
+.rincian-isi tr.jumlah td{
+  border-top:1.5px solid #e3dffa;border-bottom:0;
+  font-weight:700;padding-top:7px;
+}
+
+/* legenda kecil di bawah judul tabel */
+.ket-tabel{font-size:11px;color:#7d7c9c;margin:2px 0 0}
+
+@media (max-width:760px){
+  .sel-skor .bar{display:none}
+  .rank{width:22px;height:22px;font-size:10.5px}
+  .sel-dosen .av{width:30px;height:30px;border-radius:9px;font-size:10.5px}
+}
+</style>
+{% endblock %}
+
 {% block isi %}
+{# Kolom yang seluruh barisnya kosong tidak berguna: makan lebar dan terbaca
+   seperti "gagal memuat". Sembunyikan otomatis sampai datanya ada. #}
+{% set ada_views = d.dosen|selectattr('views')|list|length > 0 %}
+{% set ada_pmb   = d.dosen|selectattr('pmb')|list|length > 0 %}
 <div class="kepala">
   <div>
     <h1>Kinerja <em>dosen</em></h1>
@@ -14,85 +116,134 @@
   </div>
 </div>
 
+{# ---------- kartu ringkasan: pakai macro bersama, bukan .stat polos ---------- #}
+{% set n_dinilai = d.dosen|length %}
+{% set n_dapat = d.dosen|selectattr('post_periode', 'gt', 0)|list|length %}
 <div class="stat-grid">
-  <div class="stat">
-    <div class="atas"><div class="ikon">{{ ikon('dosen') }}</div><div class="label">Dosen dinilai</div></div>
-    <div class="nilai">{{ d.dosen|length }}</div>
-    <div class="bawah"><span class="huruf">periode {{ d.periode }}</span></div>
-  </div>
-  <div class="stat">
-    <div class="atas"><div class="ikon">{{ ikon('post') }}</div><div class="label">Konten relevan</div></div>
-    <div class="nilai">{{ k.konten }}</div>
-    <div class="bawah"><span class="huruf">lolos filter hashtag</span></div>
-  </div>
-  <div class="stat">
-    <div class="atas"><div class="ikon">{{ ikon('hati') }}</div><div class="label">Interaksi</div></div>
-    <div class="nilai">{{ k.interaksi|rupiah }}</div>
-    <div class="bawah"><span class="huruf">like + komentar + share</span></div>
-  </div>
-  <div class="stat">
-    <div class="atas"><div class="ikon">{{ ikon('target') }}</div><div class="label">Ambang Sangat Baik</div></div>
-    <div class="nilai">≥ {{ d.ambang[0].min }}</div>
-    <div class="bawah"><span class="huruf">skor 0–100</span></div>
-  </div>
+  {{ stat('dosen', 'Dosen dinilai', n_dinilai, 'periode ' ~ d.periode,
+          warna='violet', angka=n_dinilai,
+          meter=(n_dapat / n_dinilai * 100)|round|int if n_dinilai else 0,
+          meter_label=n_dapat ~ ' dari ' ~ n_dinilai ~ ' punya post',
+          meter_note='belum ada dosen' if not n_dinilai) }}
+  {# meter harus MEMAKAI angka nyata (k.target.*), bukan catatan kosong.
+     Versi pertama saya pakai meter_note sehingga bar kosong padahal datanya
+     ada (2 konten, 2 interaksi) — terbaca seperti "belum ada apa-apa". #}
+  {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag',
+          warna='hijau', angka=k.konten,
+          meter=k.target.konten,
+          meter_label='target · ' ~ k.konten ~ '/' ~ k.target.konten_target ~ ' post') }}
+  {{ stat('hati', 'Interaksi', k.interaksi, 'like + komentar + share',
+          warna='biru', angka=k.interaksi,
+          meter=k.target.interaksi,
+          meter_label='target · ' ~ (k.interaksi|rupiah) ~ '/' ~ (k.target.interaksi_target|rupiah)) }}
+  {# Kartu 4 dulu berisi "Ambang Sangat Baik ≥85" — itu PENGATURAN, bukan
+     metrik periode, dan barnya kosong sehingga terbaca seperti 0%. Diganti
+     sebaran status: informasi nyata tentang periode ini. #}
+  {# "lolos ambang" = warna hijau ATAU hijau-muda (Baik = 70, Sangat Baik = 85).
+     Kalau hanya 'hijau', dosen "Baik" ikut terhitung gagal. #}
+  {% set n_baik = d.dosen|selectattr('warna', 'in', ['hijau', 'hijau-muda'])|list|length %}
+  {{ stat('target', 'Lolos ambang',
+          n_baik,
+          'dari ' ~ n_dinilai ~ ' dosen · ambang ≥ ' ~ d.ambang[0].min,
+          warna='amber',
+          meter=(n_baik / n_dinilai * 100)|round|int if n_dinilai else 0,
+          meter_label=('semua di bawah ambang' if not n_baik
+                       else n_baik ~ ' dosen lolos ambang'),
+          meter_note='belum ada dosen' if not n_dinilai) }}
 </div>
 
 <div class="kaca">
   <div class="panel-kepala">
-    <h2>Peringkat kinerja</h2>
+    <div>
+      <h2>Peringkat kinerja</h2>
+      <div class="ket-tabel">Skor 0–100 dari capaian terhadap target bulanan,
+        dinormalisasi sesuai komponen yang punya data.</div>
+    </div>
     <div class="tab-mini"><span class="on">{{ d.periode }}</span>
       <span>{{ d.ambang[0].label }} ≥{{ d.ambang[0].min }}</span></div>
   </div>
+
   <div class="tabel-bungkus">
     <table>
+      {# Lebar kolom DIPATOK. Tanpa ini kolom angka melebar tidak beraturan
+         (terukur: 108/71/134/180px) sehingga angka terlihat melayang. #}
+      <colgroup>
+        <col style="width:52px">
+        <col>
+        <col style="width:88px">
+        <col style="width:76px">
+        <col style="width:96px">
+        {% if ada_views %}<col style="width:96px">{% endif %}
+        {% if ada_pmb %}<col style="width:64px">{% endif %}
+        <col style="width:132px">
+        <col style="width:150px">
+      </colgroup>
       <thead><tr>
-        <th style="width:34px">#</th><th>Dosen</th><th>Konten</th><th>Like</th>
-        <th>Komentar</th><th>Tayangan</th><th>PMB</th><th>Skor</th><th>Status</th>
+        <th class="kiri">#</th>
+        <th class="kiri">Dosen</th>
+        <th class="rapi">Konten</th>
+        <th class="rapi">Like</th>
+        <th class="rapi">Komentar</th>
+        {% if ada_views %}<th class="rapi">Tayangan</th>{% endif %}
+        {% if ada_pmb %}<th class="rapi">PMB</th>{% endif %}
+        <th class="rapi">Skor</th>
+        <th>Status</th>
       </tr></thead>
       <tbody>
       {% for x in d.dosen %}
+        {% set rank = loop.index %}
+        {% set skor = x.skor if x.skor is not none else 0 %}
         <tr data-cari="{{ x.nama }}">
-          <td class="num mut">{{ loop.index }}</td>
-          <td class="nama">
-            <span class="inisial" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>{{ x.nama }}
-            <small>
-              <span class="pill">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} post pakai tag</span>
-              {% for p in x.platform %}<span class="pill">{{ p[:3] }}</span>{% endfor %}
-            </small>
+          <td><span class="rank{{ ' s' ~ rank if rank <= 3 else '' }}">{{ rank }}</span></td>
+          <td class="kiri">
+            <div class="sel-dosen">
+              <span class="av" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>
+              <span class="ket">
+                <span class="nm" title="{{ x.nama }}">{{ x.nama }}</span>
+                <span class="chip">
+                  <span class="pill">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} pakai tag</span>
+                  {% for p in x.platform %}<span class="pill">{{ p[:3] }}</span>{% endfor %}
+                </span>
+              </span>
+            </div>
           </td>
-          <td class="num">{{ x.post_periode }}</td>
-          <td class="num">{{ x.likes|rupiah }}</td>
-          <td class="num">{{ x.comments|rupiah }}</td>
-          <td class="num">{{ x.views|rupiah if x.views else '—' }}</td>
-          <td class="num">{{ x.pmb if x.pmb else '—' }}</td>
-          <td class="num" style="font-size:15px;letter-spacing:-.02em">
-            <b>{{ x.skor if x.skor is not none else '—' }}</b>
+          <td class="rapi">{{ x.post_periode }}</td>
+          <td class="rapi">{{ x.likes|rupiah }}</td>
+          <td class="rapi">{{ x.comments|rupiah }}</td>
+          {% if ada_views %}<td class="rapi">{{ x.views|rupiah if x.views else '—' }}</td>{% endif %}
+          {% if ada_pmb %}<td class="rapi">{{ x.pmb if x.pmb else '—' }}</td>{% endif %}
+          <td class="rapi">
+            <div class="sel-skor">
+              <span class="n">{{ x.skor if x.skor is not none else '—' }}</span>
+              <span class="bar" aria-hidden="true">
+                <i style="width:{{ [skor, 100]|min }}%;background:{{ nada[x.warna][1] }}"></i>
+              </span>
+            </div>
           </td>
           <td>
             <span class="badge-pil" style="background:{{ nada[x.warna][0] }};color:{{ nada[x.warna][1] }}">
               {{ x.status }}</span>
           </td>
         </tr>
-        <tr data-cari="{{ x.nama }} rincian">
-          <td></td>
-          <td colspan="8" style="padding-top:0">
+        <tr class="baris-rincian" data-cari="{{ x.nama }} rincian">
+          <td colspan="{{ 7 + (1 if ada_views else 0) + (1 if ada_pmb else 0) }}">
             <details class="rincian">
               <summary>rincian perhitungan</summary>
               <div class="rincian-isi">
                 <table>
-                  <thead><tr><th>Komponen</th><th>Nilai</th><th>Bobot</th>
-                    <th>Kontribusi</th><th>Dasar</th></tr></thead>
+                  <thead><tr><th>Komponen</th><th class="rapi">Nilai</th><th class="rapi">Bobot</th>
+                    <th class="rapi">Kontribusi</th><th>Dasar</th></tr></thead>
                   <tbody>
                   {% for row in rincian[x.nama] %}
                     <tr><td>{{ row.label }}</td>
-                      <td class="num">{{ row.nilai if row.nilai is not none else '—' }}</td>
-                      <td class="num">{{ row.bobot }}%</td>
-                      <td class="num">{{ row.kontribusi if row.kontribusi is not none else '—' }}</td>
+                      <td class="rapi">{{ row.nilai if row.nilai is not none else '—' }}</td>
+                      <td class="rapi">{{ row.bobot }}%</td>
+                      <td class="rapi">{{ row.kontribusi if row.kontribusi is not none else '—' }}</td>
                       <td class="mut kecil">{{ row.dasar }}</td></tr>
                   {% endfor %}
                     <tr class="jumlah"><td>Jumlah</td><td></td>
-                      <td class="num">{{ x.bobot_pakai }}%</td>
-                      <td class="num">{{ x.jumlah_kontribusi }}</td>
+                      <td class="rapi">{{ x.bobot_pakai }}%</td>
+                      <td class="rapi">{{ x.jumlah_kontribusi }}</td>
                       <td class="kecil">{{ x.jumlah_kontribusi }} ÷ {{ x.bobot_pakai }}% =
                         <b>{{ x.skor }}</b></td></tr>
                   </tbody>
@@ -107,7 +258,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="9" class="kosong">belum ada data dosen</td></tr>
+        <tr><td colspan="{{ 7 + (1 if ada_views else 0) + (1 if ada_pmb else 0) }}" class="kosong">belum ada data dosen</td></tr>
       {% endfor %}
       </tbody>
     </table>
