@@ -574,7 +574,12 @@ with appmod.app.test_client() as _k:
     cek("postingan: link pakai rel aman",
         "noopener noreferrer nofollow" in _h)
     cek("postingan: link buka tab baru", 'target="_blank"' in _h)
-    cek("postingan: ada saringan", 'class="saring"' in _h)
+    cek("postingan: saringan berupa tombol, bukan form",
+        'class="tombol-grup"' in _h and 'class="saring"' not in _h)
+    cek("postingan: tidak ada tombol Terapkan/Reset",
+        "Terapkan" not in _h and ">Reset<" not in _h)
+    cek("postingan: tombol platform berwarna brand saat aktif",
+        "pilih-plat" in _h and "plat-instagram" in _h)
     cek("postingan: tandai post tanpa link", "link belum ada" in _h)
     cek("postingan: aria-label pada tombol buka",
         "Buka postingan" in _h)

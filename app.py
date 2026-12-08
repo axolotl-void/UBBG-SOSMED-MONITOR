@@ -6,7 +6,7 @@ Tidak ada angka contoh: semua dari ubbg.db.
 Dev    : python3 app.py            -> http://127.0.0.1:8110
 Produksi: gunicorn -w 4 -b 127.0.0.1:8110 app:app
 """
-import csv, io, json, os, sqlite3, sys
+import csv, io, json, os, sqlite3, sys, urllib.parse
 from markupsafe import escape
 
 from flask import (Flask, Response, flash, make_response, redirect,
@@ -162,6 +162,51 @@ def login():
 def keluar():
     session.clear()
     return redirect(url_for("login"))
+
+
+# ---------------- developer: info pembuat aplikasi ----------------
+@app.route("/developer")
+def developer():
+    """Info pembuat aplikasi. Angka diambil saat runtime supaya tidak basi."""
+    import platform as _platform, subprocess, glob
+    from importlib.metadata import version as _v
+
+    akar = os.path.dirname(os.path.abspath(__file__))
+
+    def _jalankan(*cmd):
+        try:
+            return subprocess.run(cmd, cwd=akar, capture_output=True, text=True,
+                                  timeout=4).stdout.strip()
+        except Exception:
+            return ""
+
+    def _versi(nama):
+        try:
+            return _v(nama)
+        except Exception:
+            return "—"
+
+    baris = 0
+    for pola in ("*.py", "templates/*.html", "static/*.css", "static/*.js", "alat/*.py"):
+        for f in glob.glob(os.path.join(akar, pola)):
+            try:
+                baris += sum(1 for _ in open(f, encoding="utf-8"))
+            except OSError:
+                pass
+
+    return render_template(
+        "developer.html",
+        **konteks("developer", summary()),
+        tumpukan=[
+            {"nama": "Python", "versi": _platform.python_version()},
+            {"nama": "Flask", "versi": _versi("flask")},
+            {"nama": "SQLite", "versi": sqlite3.sqlite_version},
+            {"nama": "Jinja2", "versi": _versi("jinja2")},
+        ],
+        commit=_jalankan("git", "rev-list", "--count", "HEAD") or "—",
+        sha=_jalankan("git", "rev-parse", "--short", "HEAD") or "—",
+        baris=baris,
+    )
 
 
 # ---------------- pengaturan: kelola akun pengguna ----------------
@@ -382,6 +427,17 @@ def laporan():
     return render_template("laporan.html", **konteks("laporan", summary()))
 
 
+def _url_saring(**ubah):
+    """Rakit URL /postingan dengan saringan. Nilai None/kosong = hapus kunci itu.
+
+    Contoh: _url_saring(platform="tiktok", tag=None) -> "/postingan?platform=tiktok"
+    """
+    now = dict(ubah)
+    bagian = [f"{k}={urllib.parse.quote(str(v))}" for k, v in now.items()
+              if v not in (None, "", "None")]
+    return "/postingan" + ("?" + "&".join(bagian) if bagian else "")
+
+
 @app.route("/postingan")
 def postingan():
     """Daftar link postingan, dikelompokkan per hari.
@@ -438,6 +494,10 @@ def postingan():
         jumlah_tampil=len(tersaring),
         daftar_dosen=sorted({p["nama"] for p in semua}),
         daftar_platform=sorted({p["platform"] for p in semua}),
+        # URL saringan dirakit di sini, bukan di template. Menyusun "?" dan "&"
+        # di Jinja rawan jadi "?&dosen=" atau "&&" yang membuat filter diam-diam
+        # tidak berlaku.
+        url_saring=_url_saring,
         f_dosen=f_dosen, f_platform=f_platform, f_tag=f_tag)
 
 

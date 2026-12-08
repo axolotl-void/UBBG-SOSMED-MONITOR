@@ -111,8 +111,21 @@ body{margin:0;background:#e8eaf0}
       {% endfor %}
     </nav>
     <div class="bawah">
-      <a href="/laporan" aria-label="Unduh laporan">
-        {{ ikon('laporan') }}<span class="tip">Unduh laporan</span>
+      {# Kartu developer menggantikan tombol "Unduh laporan" (laporan sudah
+         punya menu sendiri di sidebar). Kartu ini memberi identitas pembuat
+         aplikasi dan jalan ke halaman info. #}
+      <a href="/developer" class="kartu-dev{{ ' aktif' if aktif == 'developer' else '' }}"
+         aria-label="Informasi developer aplikasi"
+         {% if aktif == 'developer' %}aria-current="page"{% endif %}>
+        <span class="dev-av" aria-hidden="true">YP</span>
+        <span class="dev-isi">
+          <span class="dev-nama">Yogi Prasetya</span>
+          <span class="dev-peran">
+            {%- if d and d.bobot %}{{ d.bobot.versi }} · {% endif -%}
+            Developer
+          </span>
+        </span>
+        <span class="dev-panah" aria-hidden="true">›</span>
       </a>
     </div>
   </aside>

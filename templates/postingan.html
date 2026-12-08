@@ -2,6 +2,99 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Link Postingan{% endblock %}
 
+{% block gaya %}
+<style>
+/* ---------- saringan: tombol, bukan form ---------- */
+.saring-kotak{padding:13px 15px}
+.saring-baris{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.saring-baris + .saring-baris{
+  margin-top:11px;padding-top:11px;border-top:1px solid #f1f2f6;
+}
+.saring-label{
+  font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--mut);flex:0 0 auto;min-width:62px;
+}
+.tombol-grup{display:flex;gap:6px;flex-wrap:wrap}
+
+/* tombol pilihan: bentuk sama, warna berubah saat aktif */
+.pilih-plat, .pilih-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 12px;border-radius:10px;cursor:pointer;
+  font-size:12px;font-weight:650;letter-spacing:.005em;
+  border:1.5px solid #e4e5ec;background:#fff;color:#4d4e55;
+  text-decoration:none;
+  transition:background .18s ease, color .18s ease,
+             border-color .18s ease, box-shadow .18s ease;
+}
+.pilih-plat svg, .pilih-tag svg{width:15px;height:15px;flex:none;stroke-width:1.9}
+.pilih-plat:hover, .pilih-tag:hover{
+  border-color:#c9cad4;background:#fafbfd;color:#1c1d21;
+}
+.pilih-plat:focus-visible, .pilih-tag:focus-visible{
+  outline:2px solid var(--aksen);outline-offset:2px;
+}
+
+/* aktif: platform memakai warna brand masing-masing */
+.pilih-plat.on{
+  background:#202126;border-color:transparent;color:#fff;
+  box-shadow:0 8px 18px -11px #202126cc;
+}
+.pilih-plat.plat-instagram.on{
+  background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);
+  box-shadow:0 8px 18px -11px #dd2a7bcc;
+}
+.pilih-plat.plat-tiktok.on{
+  background:linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%);
+  box-shadow:0 8px 18px -11px #0f0f14cc;
+}
+.pilih-plat.plat-facebook.on{
+  background:linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%);
+  box-shadow:0 8px 18px -11px #1877f2cc;
+}
+/* aktif: status tag memakai aksen tema */
+.pilih-tag.on{
+  background:var(--aksen);border-color:transparent;color:#fff;
+  box-shadow:0 8px 18px -11px #3f5d63cc;
+}
+
+/* dosen tetap dropdown, tapi menempel ke kanan dan otomatis menerapkan */
+.saring-dosen{
+  display:flex;align-items:center;gap:7px;margin-left:auto;
+}
+.saring-dosen label{font-size:10px;font-weight:750;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--mut)}
+.saring-dosen select{
+  font:inherit;font-size:12px;padding:6px 9px;border-radius:9px;
+  border:1.5px solid #e4e5ec;background:#fff;color:#3d3e44;cursor:pointer;
+  max-width:190px;
+}
+.saring-dosen select:focus{outline:none;border-color:var(--aksen);
+  box-shadow:0 0 0 3px #3f5d6322}
+
+.saring-hapus{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:650;color:#8a4b4b;text-decoration:none;
+  padding:6px 10px;border-radius:9px;border:1px dashed #e2c9c9;
+  background:#fdf5f5;
+}
+.saring-hapus:hover{background:#fbeaea;border-color:#d9b0b0}
+.saring-hapus svg{width:13px;height:13px}
+
+@media (max-width:760px){
+  .saring-label{min-width:100%}
+  .saring-dosen{margin-left:0;width:100%}
+  .saring-dosen select{max-width:none;width:100%}
+  .tombol-grup{width:100%}
+  .pilih-plat, .pilih-tag{flex:1 1 auto;justify-content:center;font-size:11.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pilih-plat, .pilih-tag{transition:none}
+}
+</style>
+{% endblock %}
+
 {% block isi %}
 <div class="kepala">
   <div>
@@ -15,39 +108,63 @@
 </div>
 
 {# ---------- saringan ---------- #}
-<div class="kaca" style="padding:14px 16px">
-  <form method="get" action="/postingan" class="saring">
-    <div class="saring-item">
+{# Tiap tombol = tautan yang langsung menerapkan saringan. Tidak perlu
+   "Terapkan". Nilai saringan lain dibawa lewat url_saring() supaya tidak
+   hilang saat salah satu tombol diklik. Tetap bekerja tanpa JavaScript. #}
+<div class="kaca saring-kotak">
+  <div class="saring-baris">
+    <span class="saring-label">Platform</span>
+    <div class="tombol-grup" role="group" aria-label="Saring platform">
+      <a href="{{ url_saring(platform=None, tag=f_tag, dosen=f_dosen) }}"
+         class="pilih-plat{{ ' on' if not f_platform else '' }}"
+         {% if not f_platform %}aria-current="true"{% endif %}>
+        {{ ikon('platform', 15) }} <span>Semua</span>
+      </a>
+      {% for p in daftar_platform %}
+      <a href="{{ url_saring(platform=p, tag=f_tag, dosen=f_dosen) }}"
+         class="pilih-plat plat-{{ p|lower }}{{ ' on' if f_platform == p else '' }}"
+         {% if f_platform == p %}aria-current="true"{% endif %}>
+        {{ ikon(p|lower, 15) }} <span>{{ p|capitalize }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="saring-baris">
+    <span class="saring-label">Status tag</span>
+    <div class="tombol-grup" role="group" aria-label="Saring status hashtag">
+      <a href="{{ url_saring(platform=f_platform, tag=None, dosen=f_dosen) }}"
+         class="pilih-tag{{ ' on' if not f_tag else '' }}"
+         {% if not f_tag %}aria-current="true"{% endif %}>Semua</a>
+      <a href="{{ url_saring(platform=f_platform, tag='ya', dosen=f_dosen) }}"
+         class="pilih-tag{{ ' on' if f_tag == 'ya' else '' }}"
+         {% if f_tag == 'ya' %}aria-current="true"{% endif %}>Punya hashtag</a>
+      <a href="{{ url_saring(platform=f_platform, tag='tidak', dosen=f_dosen) }}"
+         class="pilih-tag{{ ' on' if f_tag == 'tidak' else '' }}"
+         {% if f_tag == 'tidak' %}aria-current="true"{% endif %}>Belum ada</a>
+    </div>
+
+    {# Dosen tetap dropdown: jumlahnya puluhan, tombol akan membanjiri layar.
+       onchange submit = satu klik juga. #}
+    <form method="get" action="/postingan" class="saring-dosen">
+      {% if f_platform %}<input type="hidden" name="platform" value="{{ f_platform }}">{% endif %}
+      {% if f_tag %}<input type="hidden" name="tag" value="{{ f_tag }}">{% endif %}
       <label for="f-dosen">Dosen</label>
-      <select id="f-dosen" name="dosen">
+      <select id="f-dosen" name="dosen" onchange="this.form.submit()">
         <option value="">Semua dosen</option>
         {% for n in daftar_dosen %}
         <option value="{{ n }}" {% if n == f_dosen %}selected{% endif %}>{{ n }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="saring-item">
-      <label for="f-plat">Platform</label>
-      <select id="f-plat" name="platform">
-        <option value="">Semua platform</option>
-        {% for p in daftar_platform %}
-        <option value="{{ p }}" {% if p == f_platform %}selected{% endif %}>{{ p|capitalize }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="saring-item">
-      <label for="f-tag">Tag</label>
-      <select id="f-tag" name="tag">
-        <option value="">Semua</option>
-        <option value="ya" {% if f_tag == 'ya' %}selected{% endif %}>Punya hashtag resmi</option>
-        <option value="tidak" {% if f_tag == 'tidak' %}selected{% endif %}>Belum ada hashtag</option>
-      </select>
-    </div>
-    <div class="saring-aksi">
-      <button type="submit" class="tombol">Terapkan</button>
-      <a class="tombol ghost" href="/postingan">Reset</a>
-    </div>
-  </form>
+      <noscript><button type="submit" class="tombol kecil">Pilih</button></noscript>
+    </form>
+
+    {% if f_dosen or f_platform or f_tag %}
+    <a class="saring-hapus" href="/postingan" title="Hapus semua saringan">
+      {{ ikon('tutup', 13) }} Hapus saringan
+    </a>
+    {% endif %}
+  </div>
 </div>
 
 {# ---------- daftar ---------- #}
