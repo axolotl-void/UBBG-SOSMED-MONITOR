@@ -92,7 +92,96 @@
   padding:12px 14px;border-radius:10px;background:#f7f8fa;border:1px solid #eef0f4;
 }
 
+/* ---------- panel token API ---------- */
+.sr{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.tok-kepala{
+  display:flex;align-items:center;gap:9px;cursor:pointer;
+  list-style:none;user-select:none;
+}
+.tok-kepala::-webkit-details-marker{display:none}
+.tok-kepala .gembok{
+  width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-content:center;
+  background:#f0f2f5;color:#5a626b;border:1px solid #e4e7ec;
+}
+.tok-kepala .judul{font-size:13px;font-weight:750;color:var(--tx);flex:1;line-height:1.3}
+.tok-kepala .judul kecil{
+  display:block;font-size:10.5px;font-weight:600;color:var(--mut);margin-top:1px;
+}
+.tok-kepala .panah-tok{
+  flex:none;color:#9aa0a6;font-size:12px;transition:transform .2s ease;
+}
+details[open] > .tok-kepala .panah-tok{transform:rotate(90deg)}
+details[open] > .tok-kepala{border-bottom:1px solid #f1f2f6;padding-bottom:11px}
+.tok-kepala:focus-visible{outline:2px solid var(--aksen);outline-offset:3px;border-radius:8px}
+
+.tok-isi{padding-top:12px}
+.tok-baris{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 11px;border-radius:9px;background:#f7f8fa;border:1px solid #eceef2;
+  margin-bottom:10px;
+}
+.tok-label{
+  font-size:9.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--mut);flex:0 0 auto;
+}
+.tok-nilai{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  color:#2f3338;letter-spacing:.02em;word-break:break-all;flex:1;min-width:0;
+}
+.tok-lencana{
+  font-size:9.5px;font-weight:750;padding:2px 7px;border-radius:999px;
+  letter-spacing:.03em;text-transform:uppercase;flex:none;
+}
+.tok-lencana.aman{background:#e7f0ec;color:#26603f;border:1px solid #cfe4d8}
+.tok-lencana.bahaya{background:#fdeeeE;color:#8a3f3f;border:1px solid #f0d4d4}
+.tok-lencana.netral{background:#eef0f4;color:#5a626b;border:1px solid #e2e5ea}
+
+.tok-form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.tok-form input[type=password]{
+  flex:1;min-width:190px;font:inherit;font-size:12px;padding:8px 11px;
+  border-radius:9px;border:1.5px solid #e4e5ec;background:#fff;color:#1c1d21;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.tok-form input[type=password]:focus{
+  outline:none;border-color:var(--aksen);box-shadow:0 0 0 3px #3f5d6322;
+}
+.tok-form button{flex:none}
+.tok-aksi{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+.tombol-tok{
+  font:inherit;font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:9px;
+  border:1.5px solid #e4e5ec;background:#fff;color:#3d3e44;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;
+  transition:border-color .18s ease, background .18s ease;
+}
+.tombol-tok:hover{border-color:#c9cad4;background:#fafbfd}
+.tombol-tok.bahaya{color:#8a4b4b;border-color:#e8d2d2;background:#fdf7f7}
+.tombol-tok.bahaya:hover{background:#fbeeee;border-color:#dbb6b6}
+.tombol-tok.utama{background:var(--aksen);border-color:transparent;color:#fff}
+.tombol-tok.utama:hover{background:#35505a}
+.tombol-tok:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+.tok-catatan{
+  font-size:10.5px;color:var(--mut);line-height:1.6;margin-top:9px;
+  padding-top:9px;border-top:1px dashed #e8eaee;
+}
+.tok-catatan b{color:#4a4d52;font-weight:700}
+
 @media (max-width:640px){
+  /* Di HP input + tombol sejajar menyisakan input hanya 225px sehingga
+     placeholder terpotong. Tumpuk: input selebar kartu, tombol di bawahnya. */
+  /* hanya ANAK LANGSUNG yang ditumpuk. Tanpa ">" tombol ikut mewarisi
+     flex-direction:column dan ikonnya naik ke atas teks. */
+  .tok-form{flex-direction:column;align-items:stretch}
+  .tok-form > input[type=password]{min-width:0;width:100%}
+  .tok-form > button{width:100%;justify-content:center;flex-direction:row}
+  .tok-aksi{flex-direction:column}
+  .tok-aksi > form, .tok-aksi > .tombol-tok{width:100%}
+  /* tombol Uji/Hapus ada DI DALAM <form>, jadi selector anak langsung
+     .tok-aksi tidak menjangkaunya: form 336px tapi tombolnya 94px. */
+  .tok-aksi > form > button{width:100%}
+  .tok-aksi .tombol-tok{justify-content:center;flex-direction:row}
   .dev-hero{grid-template-columns:1fr;gap:13px;padding:18px;text-align:left}
   .dev-foto{width:64px;height:64px;font-size:21px;border-radius:17px}
   .dev-nama-besar{font-size:19px}
@@ -206,6 +295,95 @@
   </div>
 </div>
 
+<!-- ============ token API (terlipat) ============ -->
+<div class="kaca">
+  <details{% if hasil_uji and not hasil_uji.ok %} open{% endif %}>
+    <summary class="tok-kepala">
+      <span class="gembok" aria-hidden="true">{{ ikon('kunci', 15) }}</span>
+      <span class="judul">Token API Apify
+        <kecil>Kunci pengambilan data. Disimpan di server, tidak pernah dikirim ke browser.</kecil>
+      </span>
+      <span class="panah-tok" aria-hidden="true">›</span>
+    </summary>
+
+    <div class="tok-isi">
+      <div class="tok-baris">
+        <span class="tok-label">Tersimpan</span>
+        <span class="tok-nilai">
+          {%- if token_topeng %}{{ token_topeng }}{% else %}belum ada token{% endif -%}
+        </span>
+        {% if token_topeng %}
+          <span class="tok-lencana {{ 'aman' if token_sumber == 'berkas' and token_izin == '600' else 'netral' }}">
+            {{- 'aman' if token_sumber == 'berkas' and token_izin == '600'
+                else ('dari env' if token_sumber == 'env' else 'izin ' ~ (token_izin or '?')) -}}
+          </span>
+        {% else %}
+          <span class="tok-lencana bahaya">kosong</span>
+        {% endif %}
+      </div>
+
+      {% if hasil_uji %}
+      <div class="tok-baris" style="background:{{ '#f2f8f4' if hasil_uji.ok else '#fdf5f5' }};
+           border-color:{{ '#d8ebdf' if hasil_uji.ok else '#f0d8d8' }}">
+        <span class="tok-label">Hasil uji</span>
+        <span class="tok-nilai" style="font-family:inherit;font-size:12px">
+          {%- if hasil_uji.ok -%}
+            Berlaku — akun <b>{{ hasil_uji.user }}</b>, paket <b>{{ hasil_uji.paket }}</b>
+          {%- else -%}
+            {{ hasil_uji.pesan }}
+          {%- endif -%}
+        </span>
+      </div>
+      {% endif %}
+
+      {% if boleh_kelola %}
+        <form method="post" action="/developer" class="tok-form">
+          <input type="hidden" name="aksi" value="simpan">
+          <label class="sr" for="tok-baru">Token Apify baru</label>
+          <input id="tok-baru" name="token" type="password" required
+                 autocomplete="off" spellcheck="false"
+                 placeholder="Tempel token apify_api_…">
+          <button type="submit" class="tombol-tok utama" aria-label="Simpan token Apify">
+            {{ ikon('cek', 14) }} <span>Simpan token</span>
+          </button>
+        </form>
+
+        <div class="tok-aksi">
+          <form method="post" action="/developer" style="margin:0">
+            <input type="hidden" name="aksi" value="uji">
+            <button type="submit" class="tombol-tok" aria-label="Uji token Apify ke server">
+              {{ ikon('cari', 14) }} <span>Uji token</span>
+            </button>
+          </form>
+          {% if token_topeng %}
+          <form method="post" action="/developer" style="margin:0"
+                onsubmit="return confirm('Hapus token dari server? Pengambilan data otomatis akan berhenti sampai token baru dipasang.')">
+            <input type="hidden" name="aksi" value="hapus">
+            <button type="submit" class="tombol-tok bahaya" aria-label="Hapus token dari server">
+              {{ ikon('tutup', 14) }} <span>Hapus token</span>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+
+        <div class="tok-catatan">
+          Token ditulis ke <b>.env.TOKEN</b> dengan izin <b>600</b> dan sudah ada
+          di <b>.gitignore</b> — tidak ikut terunggah ke GitHub.
+          Perubahan langsung dipakai pada pengambilan data berikutnya;
+          server tidak perlu dijalankan ulang.<br>
+          Halaman ini hanya menampilkan bentuk bertopeng. Token utuh tidak pernah
+          dikirim ke browser, jadi menyalinnya dari sini tidak bisa.
+        </div>
+      {% else %}
+        <div class="tok-catatan">
+          Hanya <b>Ketua Program Studi</b> atau <b>Administrator</b> yang boleh
+          mengganti token. Peran Anda saat ini tidak berwenang.
+        </div>
+      {% endif %}
+    </div>
+  </details>
+</div>
+
 <!-- ============ catatan ============ -->
 <div class="kaca">
   <div class="panel-kepala"><h2>Batasan yang perlu diketahui</h2></div>
@@ -228,10 +406,17 @@
         Angka diambil dari JSON apa adanya, bukan hasil tebakan model.
       </span>
     </div>
+    {# Sel keempat: grid 2 kolom di HP menyisakan sel kosong kalau isinya
+       ganjil. Diisi fakta nyata, bukan ornamen. #}
+    <div>
+      <span class="fk-label">Perbarui bergilir</span>
+      <span class="fk-nilai" style="font-size:12px;font-weight:600;line-height:1.5">
+        Sekali seminggu, ±23 akun per hari. Bukan real-time.
+      </span>
+    </div>
   </div>
   <p class="dev-kaki" style="margin-top:14px">
     Dibangun untuk memantau kinerja media sosial dosen FSTIK UBBG.
-    Data diperbarui bergilir satu kali seminggu, ±23 akun per hari.
     Periode terakhir: {{ d.snapshot or '—' }}.
   </p>
 </div>

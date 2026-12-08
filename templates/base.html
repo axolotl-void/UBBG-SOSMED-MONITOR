@@ -162,12 +162,16 @@ body{margin:0;background:#e8eaf0}
       </div>
     </header>
 
-    {% with pesan = get_flashed_messages() %}
-      {% for p in pesan %}
+    {% with pesan = get_flashed_messages(with_categories=true) %}
+      {% for kat, p in pesan %}
       {# Ikon & warna mengikuti isi pesan. Dulu SEMUA pesan tampil dengan ikon
          centang hijau — pesan penolakan seperti "bobot tidak disimpan" jadi
-         terbaca seperti keberhasilan. #}
-      {% set gagal = 'tidak disimpan' in p or 'gagal' in p|lower or 'harus' in p %}
+         terbaca seperti keberhasilan.
+         Sekarang: kalau pemanggil memberi kategori eksplisit ('gagal'),
+         kategori itu yang dipakai. Kategori 'message' (default Flask) jatuh
+         ke tebakan dari isi pesan, supaya pemanggil lama tetap benar. #}
+      {% set gagal = kat == 'gagal' or (kat == 'message' and
+            ('tidak disimpan' in p or 'gagal' in p|lower or 'harus' in p)) %}
       <div class="flash{{ ' flash-gagal' if gagal else '' }}" role="{{ 'alert' if gagal else 'status' }}">
         {{ ikon('peringatan' if gagal else 'cek', 15) }} {{ p }}</div>
       {% endfor %}

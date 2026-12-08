@@ -87,7 +87,11 @@ async def main():
                       });
                       out.terpotong = potong.slice(0, 4);
                       // tombol tanpa teks dan tanpa aria-label
+                      // Elemen tersembunyi (mis. di dalam <details> tertutup)
+                      // memang tidak perlu aria-label — innerText-nya kosong
+                      // karena tidak dirender, bukan karena tak berteks.
                       out.tombolKosong = [...document.querySelectorAll('button, a.tombol, a.ikon-tombol')]
+                        .filter(e => e.offsetParent !== null && e.getClientRects().length > 0)
                         .filter(e => !e.innerText.trim() && !e.getAttribute('aria-label')
                                      && !e.getAttribute('title') && !e.querySelector('svg title'))
                         .length;

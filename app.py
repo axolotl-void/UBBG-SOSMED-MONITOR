@@ -14,6 +14,7 @@ from flask import (Flask, Response, flash, make_response, redirect,
 
 import auth
 import chart
+import kredensial
 import summary as smod
 from summary import DB, HERE, summary
 
@@ -165,7 +166,7 @@ def keluar():
 
 
 # ---------------- developer: info pembuat aplikasi ----------------
-@app.route("/developer")
+@app.route("/developer", methods=["GET", "POST"])
 def developer():
     """Info pembuat aplikasi. Angka diambil saat runtime supaya tidak basi."""
     import platform as _platform, subprocess, glob
@@ -194,6 +195,39 @@ def developer():
             except OSError:
                 pass
 
+    # ---- token Apify: hanya untuk peran pengelola ----
+    # Token TIDAK PERNAH dirender utuh. Template hanya menerima bentuk
+    # bertopeng; nilai asli tetap di server.
+    boleh_kelola = _perlu_kelola()
+
+    if request.method == "POST":
+        if not boleh_kelola:
+            flash("Hanya Ketua Program Studi atau Administrator yang boleh "
+                  "mengubah token API.")
+            return redirect(url_for("developer"))
+
+        aksi = (request.form.get("aksi") or "").strip()
+        if aksi == "simpan":
+            ok, pesan = kredensial.simpan(request.form.get("token"))
+            flash(pesan, "ok" if ok else "gagal")
+        elif aksi == "hapus":
+            ok, pesan = kredensial.hapus()
+            flash(pesan, "ok" if ok else "gagal")
+        elif aksi == "uji":
+            token, _ = kredensial.baca()
+            h = kredensial.cek_apify(token)
+            flash(("Token berlaku — akun " + h["user"] + ", paket " + str(h["paket"]))
+                  if h["ok"] else ("Token gagal diuji: " + str(h["pesan"])),
+                  "ok" if h["ok"] else "gagal")
+        else:
+            flash("Aksi tidak dikenal.", "gagal")
+        return redirect(url_for("developer"))
+
+    token, sumber = kredensial.baca()
+    # Diuji hanya kalau diminta lewat ?uji=1 — supaya halaman tidak lambat
+    # setiap kali dibuka karena menunggu jaringan.
+    hasil_uji = kredensial.cek_apify(token) if request.args.get("uji") == "1" else None
+
     return render_template(
         "developer.html",
         **konteks("developer", summary()),
@@ -206,6 +240,11 @@ def developer():
         commit=_jalankan("git", "rev-list", "--count", "HEAD") or "—",
         sha=_jalankan("git", "rev-parse", "--short", "HEAD") or "—",
         baris=baris,
+        boleh_kelola=boleh_kelola,
+        token_topeng=kredensial.topeng(token),
+        token_sumber=sumber,
+        token_izin=kredensial.izin_berkas(),
+        hasil_uji=hasil_uji,
     )
 
 
