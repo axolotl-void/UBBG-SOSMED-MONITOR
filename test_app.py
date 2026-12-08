@@ -184,6 +184,12 @@ try:
     appmod.DB = asli
 finally:
     os.remove(db_tmp) if os.path.exists(db_tmp) else None
+    # WAL meninggalkan dua berkas pendamping; kalau tidak dibersihkan,
+    # test berikutnya melihat artefak dari test sebelumnya.
+    for akhiran in ("-wal", "-shm"):
+        f = db_tmp + akhiran
+        if os.path.exists(f):
+            os.remove(f)
 
 # 19. chart HP: teks tidak boleh mengecil jadi tidak terbaca
 hp = chart.tren_svg(d["tren"], lebar=380, tinggi=230, id_="hp")

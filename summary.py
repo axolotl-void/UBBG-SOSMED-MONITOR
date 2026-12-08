@@ -6,6 +6,7 @@ ditandai eksplisit sebagai belum tersedia, bukan diisi 0.
 Jalan: python3 app.py  -> http://127.0.0.1:8099
 """
 import json, os, re, sqlite3
+import db
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -151,7 +152,7 @@ def summary():
     cfg_segar()
     if not os.path.exists(DB):
         return {"kosong": True}
-    c = sqlite3.connect(DB)
+    c = db.buka(DB)
     c.row_factory = sqlite3.Row
     _siapkan_db(c)
 

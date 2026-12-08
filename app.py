@@ -7,6 +7,7 @@ Dev    : python3 app.py            -> http://127.0.0.1:8110
 Produksi: gunicorn -w 4 -b 127.0.0.1:8110 app:app
 """
 import csv, io, json, os, sqlite3, sys, urllib.parse
+import db
 from markupsafe import escape
 
 from flask import (Flask, Response, flash, make_response, redirect,
@@ -430,7 +431,7 @@ def konteks(aktif, d):
 
 
 def data_akun():
-    c = sqlite3.connect(DB)
+    c = db.buka(DB)
     c.row_factory = sqlite3.Row
     return [dict(r) for r in c.execute("""
         select a.nama, a.platform, a.username, a.terverifikasi,
@@ -551,7 +552,7 @@ def data_dosen():
 
 @app.route("/data-dosen", methods=["POST"])
 def data_dosen_post():
-    konek = sqlite3.connect(DB)
+    konek = db.buka(DB)
     if request.form.get("aksi") == "verif":
         konek.execute("update akun set terverifikasi=1 where platform=? and username=?",
                       (request.form["platform"], request.form["username"]))
@@ -571,7 +572,7 @@ def data_dosen_post():
 @app.route("/data-dosen/impor", methods=["POST"])
 def data_dosen_impor():
     teks = request.form.get("csv") or ""
-    konek = sqlite3.connect(DB)
+    konek = db.buka(DB)
     baru = lewat = 0
     for raw in teks.strip().splitlines():
         kol = [k.strip() for k in raw.split(",")]
@@ -641,7 +642,7 @@ def csv_kinerja():
 
 
 def csv_post():
-    c = sqlite3.connect(DB)
+    c = db.buka(DB)
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(["platform", "dosen", "username", "tanggal", "tipe", "relevan", "tag",
@@ -658,7 +659,7 @@ def csv_post():
 
 
 def csv_status():
-    c = sqlite3.connect(DB)
+    c = db.buka(DB)
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(["waktu", "platform", "username", "status", "pesan"])

@@ -10,10 +10,14 @@ Pakai: python3 collect.py
 Env: APIFY_TOKEN (fallback .env.TOKEN)
 """
 import json, os, sqlite3, sys, urllib.request
+import db
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = os.path.join(HERE, "ubbg.db")
+# UBBG_DB WAJIB dibaca di sini juga. Tanpa ini, collector menulis ke folder
+# aplikasi sementara web membaca berkas lain -> dashboard tidak pernah update
+# setelah collect, dan gejalanya membingungkan ("kok angkanya diam?").
+DB = os.environ.get("UBBG_DB") or os.path.join(HERE, "ubbg.db")
 
 
 def load_token():
@@ -95,7 +99,7 @@ def main():
     token = load_token()
     tags = set(t.lower() for t in C["hashtags"])
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    c = sqlite3.connect(DB)
+    c = db.buka(DB)
     schema(c)
 
     ig = [(a["nama"], a["ig"]) for a in C["accounts"] if a.get("ig")]

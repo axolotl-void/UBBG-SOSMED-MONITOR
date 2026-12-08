@@ -13,6 +13,7 @@ import getpass
 import json
 import os
 import sqlite3
+import db
 import sys
 import time
 
@@ -34,7 +35,7 @@ JEDA_KUNCI = 300  # detik
 
 
 def siapkan():
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         konek.execute("""
             CREATE TABLE IF NOT EXISTS pengguna(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,7 +49,7 @@ def siapkan():
 
 def tambah(user, nama, sandi, peran="Ketua Program Studi"):
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         konek.execute(
             "INSERT INTO pengguna(user,nama,peran,sandi_hash,dibuat) VALUES(?,?,?,?,?)",
             (user.strip().lower(), nama.strip(), peran,
@@ -57,7 +58,7 @@ def tambah(user, nama, sandi, peran="Ketua Program Studi"):
 
 def ganti_sandi(user, sandi):
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         konek.execute("UPDATE pengguna SET sandi_hash=? WHERE user=?",
                       (generate_password_hash(sandi), user.strip().lower()))
         return konek.total_changes > 0
@@ -65,7 +66,7 @@ def ganti_sandi(user, sandi):
 
 def daftar():
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         return konek.execute(
             "SELECT user,nama,peran,dibuat FROM pengguna ORDER BY user").fetchall()
 
@@ -73,14 +74,14 @@ def daftar():
 def daftar_lengkap():
     """Untuk halaman Pengaturan: id + jumlah, bukan hanya nama."""
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         return konek.execute(
             "SELECT id,user,nama,peran,dibuat FROM pengguna ORDER BY user").fetchall()
 
 
 def ambil(user):
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         r = konek.execute(
             "SELECT id,user,nama,peran,dibuat FROM pengguna WHERE user=?",
             ((user or "").strip().lower(),)).fetchone()
@@ -95,7 +96,7 @@ def ubah(user, nama=None, peran=None):
         return False
     nama = (nama or kini[2]).strip() or kini[2]
     peran = (peran or kini[3]).strip() or kini[3]
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         konek.execute("UPDATE pengguna SET nama=?, peran=? WHERE user=?",
                       (nama, peran, user.strip().lower()))
         return konek.total_changes > 0
@@ -103,7 +104,7 @@ def ubah(user, nama=None, peran=None):
 
 def jumlah():
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         return konek.execute("SELECT COUNT(*) FROM pengguna").fetchone()[0]
 
 
@@ -124,7 +125,7 @@ def valid_sandi(sandi):
 
 def hapus(user):
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         konek.execute("DELETE FROM pengguna WHERE user=?", (user.strip().lower(),))
         return konek.total_changes > 0
 
@@ -141,7 +142,7 @@ def cek(user, sandi):
         _GAGAL.pop(user, None)
 
     siapkan()
-    with sqlite3.connect(DB) as konek:
+    with db.buka(DB) as konek:
         baris = konek.execute(
             "SELECT nama, peran, sandi_hash FROM pengguna WHERE user=?",
             (user,)).fetchone()
