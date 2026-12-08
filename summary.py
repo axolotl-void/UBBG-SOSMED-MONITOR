@@ -13,7 +13,40 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "ubbg.db")
-CFG = json.load(open(os.path.join(HERE, "config.json")))
+CFG_PATH = os.path.join(HERE, "config.json")
+
+
+def _muat_cfg():
+    """Baca config.json dan kembalikan isinya."""
+    with open(CFG_PATH) as f:
+        return json.load(f)
+
+
+# CFG dimuat ulang otomatis kalau file berubah.
+#
+# BUG yang diperbaiki: dulu CFG = json.load(...) dieksekusi SEKALI saat import.
+# Akibatnya menyimpan bobot baru di /target hanya mengubah file, sedangkan skor
+# tetap dihitung dengan bobot lama sampai proses server di-restart. Terbukti:
+# file jadi v999/40-20-20-10-10 tapi aplikasi masih pakai v5/25-22-23-15-15.
+#
+# Solusi: simpan mtime file, dan baca ulang hanya kalau mtime berbeda. Murah
+# (satu stat() per permintaan) dan tetap memakai satu objek CFG supaya 12 tempat
+# pemakaian di summary.py/app.py tidak perlu diubah.
+CFG = _muat_cfg()
+_CFG_MTIME = os.path.getmtime(CFG_PATH)
+
+
+def cfg_segar():
+    """Pastikan CFG mencerminkan isi config.json terbaru."""
+    global CFG, _CFG_MTIME
+    try:
+        m = os.path.getmtime(CFG_PATH)
+    except OSError:
+        return CFG
+    if m != _CFG_MTIME:
+        CFG = _muat_cfg()
+        _CFG_MTIME = m
+    return CFG
 
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
          "Agustus", "September", "Oktober", "November", "Desember"]
@@ -27,6 +60,7 @@ def x100(v, maks):
 
 
 def label_skor(s):
+    cfg_segar()
     for a in CFG["ambang"]:
         if s >= a["min"]:
             return a["label"], a["warna"]
@@ -74,6 +108,10 @@ def iso(dt):
 
 
 def summary():
+    # Baca ulang config kalau file berubah. Tanpa ini, menyimpan bobot baru
+    # hanya mengubah config.json sementara skor tetap dihitung dengan bobot
+    # lama sampai server di-restart.
+    cfg_segar()
     if not os.path.exists(DB):
         return {"kosong": True}
     c = sqlite3.connect(DB)
@@ -321,19 +359,26 @@ def summary():
     gagal = [l for l in log if l["status"] != "ok"]
     if gagal:
         perhatian.append({"jenis": "kolektor", "teks": f"{len(gagal)} akun gagal diambil",
-                          "detail": ", ".join(f"{l['platform']}/{l['username']}" for l in gagal[:4])})
+                          "detail": ", ".join(f"{l['platform']}/{l['username']}" for l in gagal[:4]),
+                          "tautan": "/status", "aksi": "Lihat log"})
     tanpa_tag = sum(1 for p in posts if not p["relevan"] and p["relevan_manual"] is None)
     if tanpa_tag:
+        # tiap butir "perlu ditindak" harus PUNYA TUJUAN. Tanpa tautan, angka
+        # ini buntu: pengguna tahu ada 51 post bermasalah tapi tidak bisa
+        # berbuat apa-apa. /postingan?tag=tidak menyaring persis post itu.
         perhatian.append({"jenis": "tag", "teks": f"{tanpa_tag} post tanpa hashtag resmi",
-                          "detail": "belum masuk hitungan skor"})
+                          "detail": "belum masuk hitungan skor",
+                          "tautan": "/postingan?tag=tidak", "aksi": "Lihat post"})
     nol = [b["nama"] for b in baris if b["post_periode"] == 0]
     if nol:
         perhatian.append({"jenis": "kosong", "teks": f"{len(nol)} dosen tanpa post relevan bulan ini",
-                          "detail": ", ".join(nol[:4])})
+                          "detail": ", ".join(nol[:4]),
+                          "tautan": "/postingan?tag=tidak", "aksi": "Cek postingan"})
     belum_verif = len([a for a in akun if not a["terverifikasi"]])
     if belum_verif:
         perhatian.append({"jenis": "verifikasi", "teks": f"{belum_verif} akun belum diverifikasi",
-                          "detail": "risiko salah orang"})
+                          "detail": "risiko salah orang",
+                          "tautan": "/data-dosen", "aksi": "Verifikasi"})
 
     return {
         "periode": label_periode,

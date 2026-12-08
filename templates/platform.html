@@ -2,6 +2,201 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Analisis Platform{% endblock %}
 
+{% block gaya %}
+<style>
+/* ===========================================================================
+   Halaman Analisis Platform — kartu per media sosial.
+
+   Tiap kartu memakai identitas brand platformnya sendiri:
+     Instagram : gradien magenta→oranye (warna logo asli)
+     TikTok    : hitam + aksen cyan/merah (warna logo asli)
+     Facebook  : biru #1877F2
+   Warna diambil dari chart.WARNA_PLATFORM supaya kartu, donut, dan legenda
+   di halaman lain memakai warna yang sama untuk platform yang sama.
+   =========================================================================== */
+
+.plat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+
+.plat{
+  position:relative;overflow:hidden;
+  background:#fff;border-radius:20px;
+  border:1px solid color-mix(in srgb, var(--pc) 18%, #eaeaf4);
+  padding:18px 18px 16px;
+  display:flex;flex-direction:column;gap:0;
+  box-shadow:0 14px 34px -24px color-mix(in srgb, var(--pc) 55%, transparent);
+  transition:transform .35s var(--ease-lembut), box-shadow .35s ease, border-color .3s ease;
+}
+.plat:hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb, var(--pc) 38%, #eaeaf4);
+  box-shadow:0 22px 44px -26px color-mix(in srgb, var(--pc) 65%, transparent);
+}
+
+/* pita warna brand di tepi atas kartu */
+.plat::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;
+  background:var(--pg);
+}
+
+/* cahaya brand di pojok: mengisi bidang putih, bukan hiasan kosong */
+.plat::after{
+  content:"";position:absolute;right:-58px;top:-58px;
+  width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle,
+    color-mix(in srgb, var(--pc) 26%, transparent) 0%, transparent 68%);
+  pointer-events:none;
+}
+
+/* ---------- kepala kartu: logo + nama + status ---------- */
+.plat-kepala{
+  display:flex;align-items:center;gap:11px;
+  margin-bottom:16px;position:relative;z-index:2;
+}
+/* logo platform: kotak bergradien warna brand asli */
+.plat-logo{
+  width:42px;height:42px;border-radius:13px;flex:none;
+  display:grid;place-content:center;color:#fff;
+  background:var(--pg);
+  box-shadow:0 9px 20px -10px color-mix(in srgb, var(--pc) 90%, transparent);
+  position:relative;overflow:hidden;
+}
+.plat-logo svg{width:21px;height:21px;stroke-width:1.9;position:relative;z-index:2}
+/* kilau menyapu di logo (looping) */
+.plat-logo::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 30%,#ffffff66 50%,transparent 70%);
+  transform:translateX(-100%);
+  animation:platKilau 4.2s ease-in-out infinite;
+}
+@keyframes platKilau{
+  0%{transform:translateX(-100%)}
+  55%,100%{transform:translateX(100%)}
+}
+
+.plat-nama{min-width:0;flex:1}
+.plat-nama b{
+  display:block;font-size:14.5px;font-weight:750;letter-spacing:-.015em;
+  color:#15142e;line-height:1.2;
+}
+.plat-nama span{
+  display:block;font-size:10.5px;color:var(--mut);margin-top:2px;
+  letter-spacing:.02em;
+}
+/* status: titik hidup berdenyut untuk yang tersedia */
+.plat-status{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-size:10px;font-weight:700;letter-spacing:.03em;
+  padding:4px 9px;border-radius:20px;text-transform:lowercase;
+}
+/* Status pakai sistem warna SENDIRI (hijau/abu), bukan warna brand.
+   Versi pertama memakai warna brand: badge "tersedia" TikTok jadi abu gelap
+   karena brand TikTok memang hitam -> terbaca sama seperti "tidak tersedia". */
+.plat-status.on{background:#dcfce7;color:#15803d}
+.plat-status.off{background:#f1f5f9;color:#64748b}
+.plat-status .dot{
+  width:6px;height:6px;border-radius:50%;background:currentColor;
+  animation:platDenyut 2.4s ease-in-out infinite;
+}
+@keyframes platDenyut{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.4;transform:scale(.78)}
+}
+
+/* ---------- angka utama: besar, satu baris ---------- */
+.plat-utama{
+  display:flex;align-items:baseline;gap:8px;margin-bottom:14px;
+  position:relative;z-index:2;
+}
+.plat-utama .angka{
+  font-size:34px;font-weight:780;letter-spacing:-.045em;line-height:1;
+  font-variant-numeric:tabular-nums;
+  color:color-mix(in srgb, var(--pc) 82%, #101828);
+}
+.plat-utama .satuan{font-size:11.5px;color:var(--mut);font-weight:500}
+
+/* ---------- baris metrik kecil ---------- */
+.plat-metrik{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  padding-top:13px;border-top:1px solid #f1f1f9;
+  position:relative;z-index:2;
+}
+.plat-metrik > div{min-width:0}
+.plat-metrik .k{
+  font-size:9px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--mut);font-weight:650;
+}
+.plat-metrik .v{
+  font-size:15px;font-weight:720;letter-spacing:-.02em;color:#1c1b45;
+  font-variant-numeric:tabular-nums;margin-top:2px;
+}
+.plat-metrik .v.kosong{color:#c3c3d6;font-weight:600}
+
+/* ---------- kaki: rata-rata + catatan ---------- */
+.plat-kaki{
+  margin-top:13px;padding-top:11px;border-top:1px solid #f1f1f9;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:11.5px;position:relative;z-index:2;
+}
+.plat-kaki .label{color:var(--mut)}
+.plat-kaki b{
+  font-variant-numeric:tabular-nums;
+  color:color-mix(in srgb, var(--pc) 78%, #101828);
+}
+.plat-catatan{
+  margin-top:10px;font-size:11px;line-height:1.5;
+  color:#8a4b4b;background:#fdf2f2;border-radius:9px;padding:8px 10px;
+  border-left:3px solid #e0a3a3;
+  position:relative;z-index:2;
+}
+
+/* ---------- meter mini: porsi konten platform ini ---------- */
+.plat-porsi{margin-top:12px;position:relative;z-index:2}
+.plat-porsi .baris{
+  display:flex;align-items:baseline;justify-content:space-between;
+  font-size:10.5px;color:var(--mut);margin-bottom:5px;
+}
+.plat-porsi .baris b{color:#1c1b45;font-variant-numeric:tabular-nums}
+.plat-porsi .rel{
+  height:6px;border-radius:99px;overflow:hidden;
+  background:color-mix(in srgb, var(--pc) 10%, #eef0f6);
+}
+.plat-porsi .rel i{
+  display:block;height:100%;border-radius:99px;
+  background:var(--pg);
+  min-width:3px;
+}
+
+/* ---------- animasi masuk: kartu naik berurutan ---------- */
+.plat{animation:platMasuk .75s cubic-bezier(.16,1,.3,1) both}
+.plat:nth-child(1){animation-delay:.05s}
+.plat:nth-child(2){animation-delay:.13s}
+.plat:nth-child(3){animation-delay:.21s}
+.plat:nth-child(4){animation-delay:.29s}
+@keyframes platMasuk{
+  from{opacity:0;translate:0 16px;scale:.975}
+  to{opacity:1;translate:0 0;scale:1}
+}
+
+/* ---------- looping: angka utama bernafas halus ---------- */
+.plat-utama .angka{animation:platNafas 5.5s ease-in-out infinite}
+@keyframes platNafas{
+  0%,100%{opacity:1}
+  50%{opacity:.82}
+}
+
+@media (max-width:760px){
+  .plat-grid{grid-template-columns:1fr}
+  .plat-utama .angka{font-size:29px}
+  .plat-metrik{grid-template-columns:repeat(2,1fr);gap:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .plat,.plat-logo::after,.plat-status .dot,.plat-utama .angka{
+    animation:none !important;
+  }
+}
+</style>
+{% endblock %}
+
 {% block isi %}
 <div class="kepala">
   <div>
@@ -13,53 +208,94 @@
   </div>
 </div>
 
-<div class="grid sama">
+{# total konten semua platform: untuk menghitung porsi tiap platform #}
+{% set total_post = d.platform|sum(attribute='post') or 0 %}
+
+<div class="plat-grid">
   {% for p in d.platform %}
-  <div class="kaca">
-    <div class="panel-kepala">
-      <h2 style="text-transform:capitalize">{{ p.nama }}</h2>
+  {% set kunci = p.nama|lower %}
+  {% set warna = chart_warna.get(kunci, '#6C5CE7') %}
+  {# gradien brand asli tiap platform #}
+  {% if kunci == 'instagram' %}
+    {% set gradien = 'linear-gradient(135deg,#F58529 0%,#DD2A7B 48%,#8134AF 100%)' %}
+    {% set ket = 'Foto, carousel, reels' %}
+  {% elif kunci == 'tiktok' %}
+    {% set gradien = 'linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%)' %}
+    {% set ket = 'Video pendek' %}
+  {% elif kunci == 'facebook' %}
+    {% set gradien = 'linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%)' %}
+    {% set ket = 'Page resmi' %}
+  {% elif kunci == 'youtube' %}
+    {% set gradien = 'linear-gradient(135deg,#FF4E45 0%,#C4302B 100%)' %}
+    {% set ket = 'Video panjang' %}
+  {% else %}
+    {% set gradien = 'linear-gradient(135deg,#8B8FF5 0%,#6C5CE7 100%)' %}
+    {% set ket = '' %}
+  {% endif %}
+
+  <div class="plat" style="--pc:{{ warna }};--pg:{{ gradien }}">
+
+    <div class="plat-kepala">
+      <div class="plat-logo">{{ ikon(kunci if kunci in ['instagram','tiktok','facebook','youtube'] else 'platform') }}</div>
+      <div class="plat-nama">
+        <b>{{ p.nama }}</b>
+        <span>{{ ket }}</span>
+      </div>
       {% if p.tersedia %}
-        <span class="badge-pil" style="background:#dcfce7;color:#15803d">
-          <span class="titik-hidup"></span>tersedia</span>
+        <span class="plat-status on"><span class="dot"></span>tersedia</span>
       {% else %}
-        <span class="badge-pil" style="background:#f1f5f9;color:#64748b">tidak tersedia</span>
+        <span class="plat-status off">tidak tersedia</span>
       {% endif %}
     </div>
-    <div style="display:flex;gap:22px;flex-wrap:wrap">
+
+    <div class="plat-utama">
+      <span class="angka">{{ p.post }}</span>
+      <span class="satuan">konten relevan</span>
+    </div>
+
+    <div class="plat-metrik">
       <div>
-        <div class="huruf">Konten relevan</div>
-        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.post }}</div>
+        <div class="k">Like</div>
+        <div class="v{% if not p.likes %} kosong{% endif %}">{{ p.likes|rupiah if p.likes else '—' }}</div>
       </div>
       <div>
-        <div class="huruf">Like</div>
-        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.likes|rupiah if p.likes else '—' }}</div>
+        <div class="k">Komentar</div>
+        <div class="v{% if not p.comments %} kosong{% endif %}">{{ p.comments|rupiah if p.comments else '—' }}</div>
       </div>
       <div>
-        <div class="huruf">Komentar</div>
-        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.comments|rupiah if p.comments else '—' }}</div>
+        <div class="k">Tayangan</div>
+        <div class="v{% if not p.views %} kosong{% endif %}">{{ p.views|rupiah if p.views else '—' }}</div>
       </div>
       <div>
-        <div class="huruf">Tayangan</div>
-        <div style="font-size:26px;font-weight:750;letter-spacing:-.03em">{{ p.views|rupiah if p.views else '—' }}</div>
+        <div class="k">Rata-rata</div>
+        <div class="v{{ ' kosong' if not p.post else '' }}">
+          {{ ((p.likes + p.comments) / p.post)|round(1) if p.post else '—' }}</div>
       </div>
     </div>
-    {% if p.post %}
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #eeeef8;display:flex;
-      justify-content:space-between;font-size:12px">
-      <span class="mut">Rata-rata per konten</span>
-      <b>{{ ((p.likes + p.comments) / p.post)|round(1) }} interaksi</b>
+
+    {% if total_post %}
+    <div class="plat-porsi">
+      <div class="baris">
+        <span>Porsi konten</span>
+        <b>{{ ((p.post / total_post) * 100)|round|int }}%</b>
+      </div>
+      <div class="rel"><i style="width:{{ [((p.post / total_post) * 100)|round|int, 100]|min }}%"></i></div>
     </div>
     {% endif %}
+
     {% if not p.tersedia %}
-    <div class="huruf" style="margin-top:14px;color:#b91c1c">
+    <div class="plat-catatan">
       Profil pribadi tidak terbaca API, bahkan berbayar. Perlu Page resmi.
     </div>
     {% endif %}
+
   </div>
+  {% else %}
+  <div class="kaca"><div class="kosong">belum ada data platform</div></div>
   {% endfor %}
 </div>
 
-<div class="grid sama">
+<div class="grid sama" style="margin-top:18px">
   <div class="kaca">
     <div class="panel-kepala"><h2>Hashtag terdeteksi</h2>
       <span class="kecil mut">{{ d.tags|sum(attribute='n') }} kemunculan</span></div>

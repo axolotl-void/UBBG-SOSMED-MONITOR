@@ -14,7 +14,8 @@ from flask import (Flask, Response, flash, make_response, redirect,
 
 import auth
 import chart
-from summary import CFG, DB, HERE, summary
+import summary as smod
+from summary import DB, HERE, summary
 
 app = Flask(__name__)
 # kunci sesi: dipakai untuk login & flash. WAJIB diganti di produksi via env.
@@ -128,8 +129,8 @@ def login():
     try:
         d = summary()
         ringkas = {
-            "jumlah_dosen": len([a for a in CFG["accounts"] if not a.get("pembanding")]),
-            "jumlah_akun": d.get("jumlah_akun") or len(CFG["accounts"]),
+            "jumlah_dosen": len([a for a in smod.CFG["accounts"] if not a.get("pembanding")]),
+            "jumlah_akun": d.get("jumlah_akun") or len(smod.CFG["accounts"]),
             "jumlah_konten": d["kpi"]["konten"],
             "periode": d.get("periode") or "-",
             "snapshot": d.get("snapshot"),
@@ -214,7 +215,7 @@ def konteks(aktif, d):
         "warna_log": chart.WARNA_LOG,
         "nada": chart.NADA,
         "inisial_warna": {x["nama"]: _warna_inisial(x["nama"]) for x in d["dosen"]},
-        "hashtags": CFG["hashtags"],
+        "hashtags": smod.CFG["hashtags"],
         "k": d["kpi"],
         "spark": d["spark"],
         "ok": sum(1 for x in d["log"] if x["status"] == "ok"),
@@ -391,11 +392,20 @@ def data_dosen_impor():
 def target():
     if request.method == "POST":
         path = os.path.join(HERE, "config.json")
+        kunci = ("konten", "jangkauan", "engagement", "kualitas", "pmb")
+        baru = {k: max(0, min(100, int(request.form.get(k) or 0))) for k in kunci}
+
+        # Total bobot HARUS 100. Tanpa ini, total 250 diterima dan skor jadi
+        # tidak berarti: semua komponen bisa menyumbang jauh melebihi 100.
+        total = sum(baru.values())
+        if total != 100:
+            flash(f"Bobot tidak disimpan: total {total}%, harus tepat 100%. "
+                  f"Selisih {abs(100 - total)}%.")
+            return redirect(url_for("target"))
+
         cfg = json.load(open(path))
         lama = cfg["bobot"]
-        baru = {k: max(0, min(100, int(request.form.get(k) or 0)))
-                for k in ("konten", "jangkauan", "engagement", "kualitas", "pmb")}
-        num = int(lama.get("versi", "v1").lstrip("v") or 1)
+        num = int(str(lama.get("versi", "v1")).lstrip("v") or 1)
         cfg["bobot"] = {"versi": f"v{num+1}", **baru}
         cfg["bobot_lama"] = cfg.get("bobot_lama", []) + [lama]
         json.dump(cfg, open(path, "w"), indent=2, ensure_ascii=False)

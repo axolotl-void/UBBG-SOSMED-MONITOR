@@ -2,11 +2,72 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Status Pengumpulan{% endblock %}
 
+{% block gaya %}
+<style>
+/* ---------- daftar "perlu ditindak": tiap butir harus bisa diklik ---------- */
+/* Dulu butirnya cuma teks mati. Pengguna tahu ada 51 post bermasalah tapi
+   tidak bisa berbuat apa-apa -> angka buntu. Sekarang tiap butir menuju
+   halaman yang menyaring persis masalahnya. */
+.tindak{display:flex;flex-direction:column;gap:8px}
+.tindak a{
+  display:flex;align-items:flex-start;gap:11px;
+  padding:11px 12px;border-radius:12px;
+  background:#fbfbfe;border:1px solid #eeedf8;
+  text-decoration:none;color:inherit;
+  transition:background .2s ease, border-color .2s ease, transform .2s var(--ease-lembut);
+}
+.tindak a:hover{
+  background:#fff;border-color:#dcd8f5;transform:translateX(2px);
+  box-shadow:0 8px 20px -14px rgba(28,27,69,.5);
+}
+.tindak a:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.tindak .ikon{
+  width:28px;height:28px;border-radius:9px;flex:none;
+  display:grid;place-content:center;
+  background:#fef3c7;color:#a16207;
+}
+.tindak .bahaya .ikon{background:#fee2e2;color:#b91c1c}
+.tindak .info .ikon{background:#e0e7ff;color:#3730a3}
+.tindak .isi{min-width:0;flex:1}
+.tindak .isi b{
+  display:block;font-size:12.5px;font-weight:700;color:#15142e;line-height:1.3;
+}
+.tindak .isi span{
+  display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.35;
+}
+/* panah di kanan: penanda bahwa butir ini bisa dibuka */
+.tindak .panah{
+  flex:none;align-self:center;color:#b9b8d0;font-size:15px;line-height:1;
+  transition:transform .2s ease, color .2s ease;
+}
+.tindak a:hover .panah{transform:translateX(3px);color:var(--violet)}
+/* label aksi kecil di bawah detail */
+.tindak .aksi-teks{
+  font-size:10px;font-weight:750;letter-spacing:.04em;color:var(--violet-d);
+  margin-top:4px;display:inline-block;text-transform:uppercase;
+}
+
+/* ---------- legenda arti status ---------- */
+.artu{
+  display:grid;grid-template-columns:auto 1fr;gap:9px 12px;
+  font-size:12px;align-items:start;
+}
+.artu .badge-pil{justify-self:start;white-space:nowrap}
+.artu > span:nth-child(even){padding-top:2px;line-height:1.45}
+
+/* ---------- kartu statistik status: ikon berwarna sesuai arti ---------- */
+.stat.s-ok .ikon{background:#dcfce7;color:#15803d}
+.stat.s-ok .nilai{color:#15803d}
+.stat.s-gagal .ikon{background:#fee2e2;color:#b91c1c}
+.stat.s-gagal .nilai{color:#b91c1c}
+</style>
+{% endblock %}
+
 {% block isi %}
 <div class="kepala">
   <div>
     <h1>Status <em>pengumpulan</em></h1>
-    <div class="sub">Hijau/merah per akun — halaman yang menjawab “kok kosong?”</div>
+    <div class="sub">{{ d.snapshot or 'belum ada snapshot' }} · {{ d.log|length }} akun diproses</div>
   </div>
   <div class="aksi">
     <a class="tombol ghost" href="/export/status.csv" download>{{ ikon('laporan', 15) }} Ekspor log</a>
@@ -20,16 +81,16 @@
     <div class="nilai">{{ d.log|length }}</div>
     <div class="bawah"><span class="huruf">snapshot terakhir</span></div>
   </div>
-  <div class="stat">
-    <div class="atas"><div class="ikon" style="background:#dcfce7;color:#15803d">{{ ikon('cek') }}</div>
+  <div class="stat s-ok">
+    <div class="atas"><div class="ikon">{{ ikon('cek') }}</div>
       <div class="label">Berhasil</div></div>
-    <div class="nilai" style="color:#15803d">{{ ok }}</div>
+    <div class="nilai">{{ ok }}</div>
     <div class="bawah"><span class="huruf">data masuk database</span></div>
   </div>
-  <div class="stat">
-    <div class="atas"><div class="ikon" style="background:#fee2e2;color:#b91c1c">{{ ikon('peringatan') }}</div>
+  <div class="stat s-gagal">
+    <div class="atas"><div class="ikon">{{ ikon('peringatan') }}</div>
       <div class="label">Gagal</div></div>
-    <div class="nilai" style="color:#b91c1c">{{ d.log|length - ok }}</div>
+    <div class="nilai">{{ d.log|length - ok }}</div>
     <div class="bawah"><span class="huruf">perlu dicek manual</span></div>
   </div>
   <div class="stat">
@@ -42,27 +103,38 @@
 {% if d.perhatian %}
 <div class="grid sama">
   <div class="kaca">
-    <div class="panel-kepala"><h2>Perlu ditindak</h2></div>
-    <div class="ingat">
+    <div class="panel-kepala"><h2>Perlu ditindak</h2>
+      <span class="kecil mut">klik untuk membuka</span></div>
+    <div class="tindak">
       {% for p in d.perhatian %}
-      <div class="item {{ 'bahaya' if p.jenis in ('kolektor','kosong') else ('info' if p.jenis == 'verifikasi' else '') }}">
+      {% set tujuan = p.tautan if p.tautan else '/data-dosen' %}
+      <a href="{{ tujuan }}"
+         class="{{ 'bahaya' if p.jenis in ('kolektor','kosong') else ('info' if p.jenis == 'verifikasi' else '') }}"
+         title="{{ p.teks }} — {{ p.aksi or 'buka' }}">
         <span class="ikon">{{ ikon('peringatan', 15) }}</span>
-        <div class="isi"><b>{{ p.teks }}</b><span>{{ p.detail }}</span></div>
-      </div>
+        <span class="isi">
+          <b>{{ p.teks }}</b>
+          <span>{{ p.detail }}</span>
+          {% if p.aksi %}<span class="aksi-teks">{{ p.aksi }}</span>{% endif %}
+        </span>
+        <span class="panah" aria-hidden="true">›</span>
+      </a>
       {% endfor %}
     </div>
   </div>
   <div class="kaca">
     <div class="panel-kepala"><h2>Arti status</h2></div>
-    <div style="display:flex;flex-direction:column;gap:9px;font-size:12px">
-      <div><span class="badge-pil" style="background:#dcfce7;color:#15803d">OK</span>
-        &nbsp;data berhasil diambil — <span class="mut">bukan berarti akun sudah diverifikasi</span></div>
-      <div><span class="badge-pil" style="background:#fef3c7;color:#a16207">PRIVATE</span>
-        &nbsp;akun dikunci, tidak bisa dibaca</div>
-      <div><span class="badge-pil" style="background:#fee2e2;color:#b91c1c">GAGAL</span>
-        &nbsp;provider menolak atau error</div>
-      <div><span class="badge-pil" style="background:#fef3c7;color:#a16207">KOSONG</span>
-        &nbsp;akun terbaca tapi tidak ada post dikembalikan</div>
+    {# Grid, bukan flex: lebar pill beda (OK sempit, PRIVATE lebar) membuat
+       teks penjelas mulai di x berbeda -> kolom terlihat ragged. #}
+    <div class="artu">
+      <span class="badge-pil" style="background:#dcfce7;color:#15803d">OK</span>
+      <span>data berhasil diambil — <span class="mut">bukan berarti akun sudah diverifikasi</span></span>
+      <span class="badge-pil" style="background:#fef3c7;color:#a16207">PRIVATE</span>
+      <span>akun dikunci, tidak bisa dibaca</span>
+      <span class="badge-pil" style="background:#fee2e2;color:#b91c1c">GAGAL</span>
+      <span>provider menolak atau error</span>
+      <span class="badge-pil" style="background:#e0e7ff;color:#3730a3">KOSONG</span>
+      <span>akun terbaca tapi tidak ada post dikembalikan</span>
     </div>
     <div class="huruf" style="margin-top:12px">Verifikasi identitas dilakukan di
       <a href="/data-dosen">Data Dosen</a>.</div>

@@ -150,7 +150,12 @@ body{margin:0;background:#E9EAF6}
 
     {% with pesan = get_flashed_messages() %}
       {% for p in pesan %}
-      <div class="flash">{{ ikon('cek', 15) }} {{ p }}</div>
+      {# Ikon & warna mengikuti isi pesan. Dulu SEMUA pesan tampil dengan ikon
+         centang hijau — pesan penolakan seperti "bobot tidak disimpan" jadi
+         terbaca seperti keberhasilan. #}
+      {% set gagal = 'tidak disimpan' in p or 'gagal' in p|lower or 'harus' in p %}
+      <div class="flash{{ ' flash-gagal' if gagal else '' }}" role="{{ 'alert' if gagal else 'status' }}">
+        {{ ikon('peringatan' if gagal else 'cek', 15) }} {{ p }}</div>
       {% endfor %}
     {% endwith %}
 

@@ -2,6 +2,78 @@
 {% from '_ikon.html' import ikon %}
 {% block judul %}Data Dosen{% endblock %}
 
+{% block gaya %}
+<style>
+/* ---------- pemilih platform: 3 tombol berwarna brand ---------- */
+.pilih-plat{border:0;padding:0;margin:0 0 12px}
+.pilih-plat legend{padding:0;margin-bottom:6px}
+
+.plat-tombol{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+
+/* radio asli disembunyikan tapi TETAP ada: keyboard (Tab + panah) tetap jalan.
+   pointer-events:none supaya klik jatuh ke label, bukan ke input. */
+.plat-tombol input{
+  position:absolute;opacity:0;width:1px;height:1px;
+  pointer-events:none;
+}
+
+.pt{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 8px;border-radius:11px;cursor:pointer;
+  font-size:12px;font-weight:650;letter-spacing:.01em;
+  border:1.5px solid #e4e3f2;background:#fbfbfe;color:#5b5b78;
+  transition:background .22s ease, color .22s ease,
+             border-color .22s ease, box-shadow .22s ease, transform .12s ease;
+  user-select:none;
+}
+.pt svg{width:17px;height:17px;flex:none;stroke-width:1.9}
+.pt:hover{border-color:#cfcde8;background:#fff}
+
+/* keyboard: radio yang difokus harus kelihatan fokusnya di label */
+.plat-tombol input:focus-visible + .pt{
+  outline:2px solid var(--violet);outline-offset:2px;
+}
+
+/* ---------- saat dipilih: warna brand penuh ---------- */
+/* Instagram: gradien magenta-oranye khas IG */
+.plat-tombol input#p-ig:checked + .pt{
+  background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);
+  border-color:transparent;color:#fff;
+  box-shadow:0 10px 22px -12px #dd2a7bcc;
+}
+/* TikTok: hitam + aksen cyan/merah */
+.plat-tombol input#p-tt:checked + .pt{
+  background:linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%);
+  border-color:transparent;color:#fff;
+  box-shadow:0 10px 22px -12px #0f0f14cc;
+}
+/* Facebook: biru brand */
+.plat-tombol input#p-fb:checked + .pt{
+  background:linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%);
+  border-color:transparent;color:#fff;
+  box-shadow:0 10px 22px -12px #1877f2cc;
+}
+.pt:active{transform:scale(.98)}
+
+/* di layar sempit 3 tombol berdampingan terlalu sesak -> teks disembunyikan,
+   ikon tetap, dan tiap tombol dapat aria-label lewat <span> yang tetap ada
+   untuk pembaca layar */
+@media (max-width:420px){
+  .plat-tombol{gap:5px}
+  .pt{padding:10px 6px;font-size:0;gap:0}
+  .pt svg{width:19px;height:19px}
+  .pt span{
+    position:absolute;width:1px;height:1px;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap;
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .pt{transition:none}
+}
+</style>
+{% endblock %}
+
 {% block isi %}
 <div class="kepala">
   <div>
@@ -22,19 +94,32 @@
         <label class="f" for="nama">Nama dosen</label>
         <input id="nama" name="nama" required placeholder="mis. Ully Muzakir">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-        <div>
-          <label class="f" for="platform">Platform</label>
-          <select id="platform" name="platform">
-            <option value="instagram">Instagram</option>
-            <option value="tiktok">TikTok</option>
-          </select>
-        </div>
-        <div>
-          <label class="f" for="username">Username</label>
-          <input id="username" name="username" required placeholder="tanpa @">
-        </div>
+      <div style="margin-bottom:10px">
+        <label class="f" for="username">Username</label>
+        <input id="username" name="username" required placeholder="tanpa @">
       </div>
+      {# Platform: 3 tombol, bukan dropdown. Dropdown butuh 2 klik (buka lalu
+         pilih) dan menyembunyikan pilihan. Radio + label = satu klik, dan
+         warna tombol yang aktif mengikuti warna brand platform itu. #}
+      <fieldset class="pilih-plat">
+        <legend class="f">Platform</legend>
+        <div class="plat-tombol">
+          <input type="radio" name="platform" id="p-ig" value="instagram" checked>
+          <label for="p-ig" class="pt pt-ig">
+            {{ ikon('instagram', 17) }}<span>Instagram</span>
+          </label>
+
+          <input type="radio" name="platform" id="p-tt" value="tiktok">
+          <label for="p-tt" class="pt pt-tt">
+            {{ ikon('tiktok', 17) }}<span>TikTok</span>
+          </label>
+
+          <input type="radio" name="platform" id="p-fb" value="facebook">
+          <label for="p-fb" class="pt pt-fb">
+            {{ ikon('facebook', 17) }}<span>Facebook</span>
+          </label>
+        </div>
+      </fieldset>
       <button type="submit">{{ ikon('cek', 15) }} Tambah akun</button>
       <div class="huruf" style="margin-top:10px">Tidak perlu password atau OAuth.
         Cukup username publik. Akun private tidak terbaca.</div>

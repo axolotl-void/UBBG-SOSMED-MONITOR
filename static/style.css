@@ -585,6 +585,8 @@ details.rincian[open] summary::after{transform:rotate(90deg)}
   display:flex;align-items:center;gap:9px;background:#dcfce7;border:1px solid #a7f3c6;
   color:#14532d;border-radius:14px;padding:11px 15px;font-size:12.5px;font-weight:550;
 }
+/* pesan penolakan: warna merah + ikon peringatan, bukan centang hijau */
+.flash-gagal{background:#fef2f2;border-color:#fecaca;color:#991b1b}
 .flash svg{width:15px;height:15px;flex:none}
 
 /* ---------- kaki ---------- */

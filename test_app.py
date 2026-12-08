@@ -426,6 +426,76 @@ cek("inisial buang gelar bertitik", _in("Dr. H. Ahmad Fauzi, M.Kom") == "AF")
 cek("inisial nama satu kata", _in("Budi") == "BU")
 cek("inisial kosong jadi ?", _in("") == "?")
 
+# ---------- halaman Status: butir "perlu ditindak" harus punya tujuan ----------
+_h = None
+with appmod.app.test_client() as _k:
+    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    _h = _k.get("/status").get_data(as_text=True)
+
+cek("status: subjudul 'Hijau/merah' sudah dihapus",
+    "Hijau/merah" not in _h and "kok kosong" not in _h)
+cek("status: butir perlu ditindak berupa tautan (tag a)", 'class="tindak"' in _h)
+cek("status: tautan post tanpa hashtag menyaring tepat",
+    "/postingan?tag=tidak" in _h)
+cek("status: tautan verifikasi akun ke data dosen", 'href="/data-dosen"' in _h)
+cek("status: hanya satu gaya panah (tanpa '→' di label aksi)",
+    "{{ p.aksi }} →" not in _h)
+cek("status: legenda pakai grid supaya sejajar", 'class="artu"' in _h)
+cek("status: PRIVATE dan KOSONG beda warna",
+    'color:#a16207">PRIVATE' in _h and 'color:#3730a3">KOSONG' in _h)
+
+# ---------- summary: tiap butir perhatian wajib punya tautan ----------
+import summary as _sm
+_sd = _sm.summary()
+for _p in _sd["perhatian"]:
+    cek(f"perhatian '{_p['teks'][:24]}' punya tautan", bool(_p.get("tautan")))
+
+# ---------- bobot: simpan harus benar-benar mengubah perhitungan ----------
+import tempfile as _tf, shutil as _sh, json as _json
+_cfg_asli = open(os.path.join(os.path.dirname(DB), "config.json")).read()
+try:
+    import summary as _sm
+    _awal = _sm.summary()["bobot"]["konten"]
+    _p = os.path.join(os.path.dirname(DB), "config.json")
+    _c = _json.load(open(_p))
+    _c["bobot"] = {"versi": "v99", "konten": 40, "jangkauan": 20,
+                   "engagement": 20, "kualitas": 10, "pmb": 10}
+    _json.dump(_c, open(_p, "w"), indent=2, ensure_ascii=False)
+    _baru = _sm.summary()
+    cek("bobot baru terbaca tanpa restart (regresi)", _baru["bobot"]["konten"] == 40,
+        _baru["bobot"]["konten"])
+    cek("versi ikut terbaca", _baru["bobot"]["versi"] == "v99", _baru["bobot"]["versi"])
+finally:
+    open(_p, "w").write(_cfg_asli)
+
+# validasi total bobot != 100 harus ditolak
+with appmod.app.test_client() as _k:
+    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    _awal_versi = _json.load(open(_p))["bobot"]["versi"]
+    _k.post("/target", data={"konten": "50", "jangkauan": "50", "engagement": "50",
+                             "kualitas": "50", "pmb": "50"},
+            headers={"Origin": "http://127.0.0.1:8110"})
+    _sesudah = _json.load(open(_p))["bobot"]
+    cek("total != 100 ditolak (tidak tersimpan)",
+        sum(_sesudah[k] for k in ("konten","jangkauan","engagement","kualitas","pmb")) == 100,
+        _sesudah)
+    cek("versi tidak naik saat ditolak", _sesudah["versi"] == _awal_versi, _sesudah["versi"])
+
+_h2 = appmod.app.test_client()
+with _h2 as _k:
+    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    _tg = _k.get("/target").get_data(as_text=True)
+cek("target: 3 kartu (bobot, ambang, target)", _tg.count('class="kaca"') >= 3)
+cek("target: ambang tampil sebagai rentang", "85–100" in _tg and "70–84" in _tg)
+cek("target: tombol nonaktif punya aturan opacity",
+    ".simpan-baris button[disabled]" in _tg)
+cek("target: ada penanda belum disimpan", 'id="belum-simpan"' in _tg)
+cek("target: tidak ada flash duplikat", "kotak-flash" not in _tg)
+
+# flash gagal harus beda warna dari flash sukses
+_home = open(os.path.join(os.path.dirname(DB), "templates/base.html")).read()
+cek("base: flash gagal dibedakan", "flash-gagal" in _home)
+
 # rute terkunci tanpa sesi
 with appmod.app.test_client() as _k:
     for _r in ("/dashboard", "/kinerja", "/laporan", "/data-dosen", "/export/kinerja.csv"):
