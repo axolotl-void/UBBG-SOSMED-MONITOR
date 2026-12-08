@@ -128,6 +128,26 @@ def summary():
         tot(rel_periode, "likes") + tot(rel_periode, "comments") + tot(rel_periode, "shares")
         - kpi["interaksi"])
 
+    # ---------- progres terhadap target bulanan (dipakai meter di kartu KPI) ----------
+    # Semua angka nyata dari CFG + DB. Tujuannya mengisi ruang kosong di kaki
+    # kartu dengan informasi yang bisa ditindak, bukan hiasan.
+    def _pct(nilai, target_v):
+        if not target_v:
+            return None
+        return min(round(nilai / target_v * 100), 100)
+
+    jumlah_dosen = len([a for a in CFG["accounts"] if not a.get("pembanding")])
+    kpi["target"] = {
+        "dosen_cakupan": _pct(len({p["nama"] for p in rel_dosen}), jumlah_dosen),
+        "dosen_terdaftar": jumlah_dosen,
+        "konten": _pct(len(rel_dosen), target["post"] * max(jumlah_dosen, 1)),
+        "konten_target": target["post"] * max(jumlah_dosen, 1),
+        "interaksi": _pct(kpi["interaksi"], target["engagement"] * max(jumlah_dosen, 1)),
+        "interaksi_target": target["engagement"] * max(jumlah_dosen, 1),
+        "tayangan": _pct(kpi["tayangan_tiktok"], target["views"] * max(jumlah_dosen, 1)),
+        "tayangan_target": target["views"] * max(jumlah_dosen, 1),
+    }
+
     # ---------- platform ----------
     per_plat = defaultdict(lambda: {"post": 0, "likes": 0, "comments": 0, "views": 0, "shares": 0})
     for p in rel_dosen:
