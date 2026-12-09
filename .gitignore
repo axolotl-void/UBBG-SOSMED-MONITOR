@@ -1,4 +1,8 @@
 .env.TOKEN
+# Sandi akun developer tersembunyi. WAJIB tidak masuk git.
+.env
+.env.*
+!.env.example
 *.db
 __pycache__/
 venv/

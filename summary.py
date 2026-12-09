@@ -246,9 +246,22 @@ def summary():
                      if p["_dt"] and (p["_dt"].year, p["_dt"].month) == (th, mo)
                      and bukan_pembanding(p)]
 
+    # semua post periode ini dari SELURUH akun, termasuk pembanding.
+    # Dipakai kartu "Total konten": pertanyaannya "berapa yang diunggah
+    # bulan ini", bukan "berapa yang dinilai".
+    per_semua_akun = [p for p in posts
+                      if p["_dt"] and (p["_dt"].year, p["_dt"].month) == (th, mo)]
+
     kpi = {
         "dosen_terpantau": len({p["nama"] for p in rel_dosen}),
         "konten": len(rel_dosen),
+        # TOTAL KONTEN periode ini dari SELURUH akun yang dipantau —
+        # termasuk akun pembanding (UBBG Official) dan post tanpa hashtag.
+        # Ini beda dari "konten" (yang hanya post berhashtag resmi): satu
+        # mengukur volume publikasi, satu mengukur kepatuhan hashtag.
+        # Dipakai di kartu pertama dashboard.
+        "konten_semua_akun": len(per_semua_akun),
+        "konten_semua_dosen": len(semua_periode),
         # Jumlah AKUN yang dipantau (IG dan TikTok dihitung terpisah).
         # Dulu kunci ini tidak ada, sehingga halaman login memakai
         # len(CFG["accounts"]) sebagai cadangan dan menampilkan angka config
@@ -335,20 +348,30 @@ def summary():
         # Pembanding dibuang berdasarkan USERNAME, karena penandanya ada di
         # sana (nama bisa dieja berbeda antara config dan tabel).
         _nama = {}
-        for _n, _u in _c.execute("select nama, username from akun"):
+        _akun_unik = set()
+        for _n, _u, _p in _c.execute("select nama, username, platform from akun"):
+            _akun_unik.add((_p, _u))
             if str(_u or "").lower() in _user_banding:
                 continue
             _nama[_n] = True
         _c.close()
         jumlah_dosen = len(_nama) or len({p["nama"] for p in rel_dosen}) or 1
+        jumlah_akun = len(_akun_unik) or 1
     except Exception:
         jumlah_dosen = len({p["nama"] for p in rel_dosen}) or 1
+        jumlah_akun = len({(a["platform"], a["username"]) for a in akun}) or 1
 
     kpi["target"] = {
         "dosen_cakupan": _pct(len({p["nama"] for p in rel_dosen}), jumlah_dosen),
         "dosen_terdaftar": jumlah_dosen,
         "konten": _pct(len(rel_dosen), target["post"] * max(jumlah_dosen, 1)),
         "konten_target": target["post"] * max(jumlah_dosen, 1),
+        # target volume untuk SELURUH akun: 8 post x jumlah akun.
+        # Dasar per-akun (bukan per-dosen) karena kartunya menghitung akun,
+        # termasuk UBBG Official.
+        "konten_semua_target": target["post"] * max(jumlah_akun, 1),
+        "konten_semua": _pct(kpi["konten_semua_akun"],
+                             target["post"] * max(jumlah_akun, 1)),
         "interaksi": _pct(kpi["interaksi"], target["engagement"] * max(jumlah_dosen, 1)),
         "interaksi_target": target["engagement"] * max(jumlah_dosen, 1),
         # Target tayangan memakai jumlah DOSEN YANG DIUKUR, bukan semua dosen:
@@ -507,8 +530,21 @@ def summary():
     for p in rel:
         if p["_dt"] and bukan_pembanding(p):
             _dosen_minggu[p["_dt"].strftime("%G-W%V")].add(p["nama"])
+    # semua post per minggu (termasuk pembanding & tanpa hashtag), untuk
+    # sparkline kartu "Total konten". `rel` hanya post berhashtag, jadi
+    # tidak bisa dipakai di sini.
+    #
+    # Daftar minggu diambil dari `tren` (8 minggu terakhir) dan diisi 0 untuk
+    # minggu tanpa post. Tanpa ini sparkline hanya punya 2 titik sementara
+    # kartu lain 8 — garisnya jadi lurus dan tidak terbaca sebagai tren.
+    _konten_semua = defaultdict(int)
+    for p in posts:
+        if p["_dt"]:
+            _konten_semua[p["_dt"].strftime("%G-W%V")] += 1
+    _minggu_tren = [t["minggu"] for t in tren]
     spark = {
         "konten": [t["post"] for t in tren],
+        "konten_semua": [_konten_semua.get(w, 0) for w in _minggu_tren],
         "dosen": [len(_dosen_minggu[w]) for w in sorted(_dosen_minggu)][-8:],
         "interaksi": [t["nilai"] for t in seri("interaksi", ("likes", "comments", "shares"))],
         "tayangan": [t["nilai"] for t in seri("tayangan", ("views",))],

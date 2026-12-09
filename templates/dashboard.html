@@ -36,11 +36,17 @@
 </div>
 
 <div class="stat-grid">
-  {{ stat('dosen', 'Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini',
-          spark_svg=spark.dosen|sparkline(warna='#3f5d63'), warna='netral', angka=k.dosen_terpantau,
-          meter=k.target.dosen_cakupan,
-          meter_label='cakupan · ' ~ k.dosen_terpantau ~ '/' ~ k.target.dosen_terdaftar ~ ' dosen') }}
-  {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten,
+  {# Kartu 1: VOLUME publikasi seluruh akun (dulu "Dosen terpantau").
+     Bedanya penting: kartu ini menghitung semua post periode ini — termasuk
+     post tanpa hashtag DAN akun pembanding (UBBG Official). Kartu 2 tetap
+     menghitung post berhashtag saja, jadi jangan disatukan. #}
+  {{ stat('post', 'Total konten bulan ini', k.konten_semua_akun,
+          'seluruh akun dipantau · ' ~ k.konten_semua_dosen ~ ' dari dosen',
+          warna='netral', angka=k.konten_semua_akun,
+          spark_svg=spark.konten_semua|sparkline(warna='#3f5d63'),
+          meter=k.target.konten_semua,
+          meter_label='target · ' ~ k.konten_semua_akun ~ '/' ~ k.target.konten_semua_target ~ ' post') }}
+  {{ stat('dosen', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten,
           spark.konten|sparkline(warna='#12B981'), warna='hijau', angka=k.konten,
           meter=k.target.konten,
           meter_label='target · ' ~ k.konten ~ '/' ~ k.target.konten_target ~ ' post') }}

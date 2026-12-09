@@ -33,6 +33,69 @@ _GAGAL = {}
 BATAS_GAGAL = 5
 JEDA_KUNCI = 300  # detik
 
+# ---------------- akun developer tertanam ----------------
+# Akun ini ada di KODE, dibuat ulang setiap start, dan TIDAK bisa dihapus atau
+# diubah perannya lewat jalur mana pun (UI, CLI, maupun POST langsung).
+#
+# Kenapa tertanam: kalau semua akun pengelola bisa dihapus, satu kesalahan
+# (atau satu orang yang sengaja) bisa mengunci seluruh aplikasi — tidak ada
+# yang bisa masuk lagi. Akun ini jaring pengaman terakhir.
+#
+# SANDI TIDAK DITULIS DI SINI. Nilainya dari env DEVELOPER_SANDI supaya berkas
+# ini tetap aman masuk git. Kalau env tidak diset, akun TIDAK dibuat sama
+# sekali — lebih baik tidak ada pintu darurat daripada pintu dengan sandi
+# yang tertulis di repo publik.
+DEV_USER = "developer"
+DEV_NAMA = "Developer Aplikasi"
+DEV_PERAN = "Developer"
+DEV_ENV_SANDI = "DEVELOPER_SANDI"
+
+
+def developer_sandi():
+    """Sandi akun developer dari environment, atau None kalau tidak diset."""
+    return (os.environ.get(DEV_ENV_SANDI) or "").strip() or None
+
+
+def tertanam(user):
+    """True kalau akun ini tertanam di kode dan tidak boleh diubah/dihapus."""
+    return (user or "").strip().lower() == DEV_USER
+
+
+def pastikan_developer():
+    """Buat/perbarui akun developer dari env. Aman dipanggil berkali-kali.
+
+    Dipanggil saat aplikasi start dan setiap `siapkan()`. Sandi selalu
+    diselaraskan dengan env: kalau env berubah lalu server di-restart, sandi
+    ikut berubah — tanpa perlu menyentuh DB secara manual.
+
+    Return True kalau akun ada setelah pemanggilan.
+    """
+    sandi = developer_sandi()
+    if not sandi:
+        return False
+    if len(sandi) < 12:
+        # Akun ini tidak muncul di UI dan tidak bisa dihapus, jadi sandinya
+        # satu-satunya cara masuk. Sandi pendek di akun tak terlihat = risiko
+        # yang tidak perlu.
+        print("PERINGATAN: DEVELOPER_SANDI kurang dari 12 karakter; "
+              "akun developer tidak dibuat.", file=sys.stderr)
+        return False
+    siapkan()
+    with db.buka(DB) as konek:
+        ada = konek.execute("SELECT 1 FROM pengguna WHERE user=?",
+                            (DEV_USER,)).fetchone()
+        if ada:
+            konek.execute(
+                "UPDATE pengguna SET nama=?, peran=?, sandi_hash=? WHERE user=?",
+                (DEV_NAMA, DEV_PERAN, generate_password_hash(sandi), DEV_USER))
+        else:
+            konek.execute(
+                "INSERT INTO pengguna(user,nama,peran,sandi_hash,dibuat) "
+                "VALUES(?,?,?,?,?)",
+                (DEV_USER, DEV_NAMA, DEV_PERAN,
+                 generate_password_hash(sandi), time.time()))
+    return True
+
 
 def siapkan():
     with db.buka(DB) as konek:
@@ -45,6 +108,20 @@ def siapkan():
                 sandi_hash TEXT NOT NULL,
                 dibuat REAL NOT NULL
             )""")
+    # Selaraskan akun tertanam setiap kali skema dipastikan. Ini yang membuat
+    # akun developer tetap ada walau DB dipulihkan/dipindah, tanpa perlu
+    # langkah manual: cukup set env DEVELOPER_SANDI lalu start aplikasi.
+    # Dijaga dari rekursi lewat _SEDANG_SIAP.
+    global _SEDANG_SIAP
+    if not _SEDANG_SIAP and developer_sandi():
+        _SEDANG_SIAP = True
+        try:
+            pastikan_developer()
+        finally:
+            _SEDANG_SIAP = False
+
+
+_SEDANG_SIAP = False
 
 
 def tambah(user, nama, sandi, peran="Ketua Program Studi"):
@@ -65,6 +142,22 @@ def ganti_sandi(user, sandi):
 
 
 def daftar():
+    """Daftar akun UNTUK UI — akun tertanam (developer) tidak disertakan.
+
+    Kenapa disembunyikan: akun ini tidak bisa diubah atau dihapus, jadi
+    menampilkannya di halaman Pengaturan hanya menimbulkan pertanyaan
+    "kenapa tombolnya tidak bekerja". Pemakaian internal (cek login, CLI)
+    memakai daftar_semua().
+    """
+    siapkan()
+    with db.buka(DB) as konek:
+        return konek.execute(
+            "SELECT user,nama,peran,dibuat FROM pengguna WHERE user<>? "
+            "ORDER BY user", (DEV_USER,)).fetchall()
+
+
+def daftar_semua():
+    """Semua akun termasuk yang tertanam. Untuk uji & diagnostik."""
     siapkan()
     with db.buka(DB) as konek:
         return konek.execute(
@@ -72,11 +165,15 @@ def daftar():
 
 
 def daftar_lengkap():
-    """Untuk halaman Pengaturan: id + jumlah, bukan hanya nama."""
+    """Untuk halaman Pengaturan: id + jumlah, bukan hanya nama.
+
+    Akun tertanam tidak ikut — lihat alasan di daftar().
+    """
     siapkan()
     with db.buka(DB) as konek:
         return konek.execute(
-            "SELECT id,user,nama,peran,dibuat FROM pengguna ORDER BY user").fetchall()
+            "SELECT id,user,nama,peran,dibuat FROM pengguna WHERE user<>? "
+            "ORDER BY user", (DEV_USER,)).fetchall()
 
 
 def ambil(user):
@@ -89,8 +186,15 @@ def ambil(user):
 
 
 def ubah(user, nama=None, peran=None):
-    """Ubah nama/peran. Sandi tidak disentuh di sini."""
+    """Ubah nama/peran. Sandi tidak disentuh di sini.
+
+    Akun tertanam (developer) DITOLAK di sini, bukan hanya disembunyikan di
+    UI: tanpa ini, POST langsung ke /pengaturan bisa menurunkan peran
+    developer atau mengganti namanya, dan pintu daruratnya hilang.
+    """
     siapkan()
+    if tertanam(user):
+        return False
     kini = ambil(user)
     if not kini:
         return False
@@ -103,9 +207,17 @@ def ubah(user, nama=None, peran=None):
 
 
 def jumlah():
+    """Jumlah akun yang terlihat di UI (akun tertanam tidak dihitung).
+
+    Penting untuk aturan "tidak bisa menghapus akun terakhir": kalau akun
+    tertanam ikut dihitung, pengelola terakhir bisa dihapus karena sistem
+    mengira masih ada akun lain — dan yang tersisa hanya akun tersembunyi.
+    """
     siapkan()
     with db.buka(DB) as konek:
-        return konek.execute("SELECT COUNT(*) FROM pengguna").fetchone()[0]
+        return konek.execute(
+            "SELECT COUNT(*) FROM pengguna WHERE user<>?",
+            (DEV_USER,)).fetchone()[0]
 
 
 USER_POLA = r"^[a-z0-9._-]{3,32}$"
@@ -124,7 +236,15 @@ def valid_sandi(sandi):
 
 
 def hapus(user):
+    """Hapus akun. Akun tertanam TIDAK bisa dihapus — jaring pengaman terakhir.
+
+    Ditolak di sini (bukan hanya di UI) karena hapus lewat POST langsung tidak
+    melewati tombol mana pun: kalau semua pengelola terhapus, tidak ada yang
+    bisa masuk lagi ke aplikasi.
+    """
     siapkan()
+    if tertanam(user):
+        return False
     with db.buka(DB) as konek:
         konek.execute("DELETE FROM pengguna WHERE user=?", (user.strip().lower(),))
         return konek.total_changes > 0

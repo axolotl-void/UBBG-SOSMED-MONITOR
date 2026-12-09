@@ -37,6 +37,14 @@ app.config.update(
 
 # Kalau SECRET_KEY masih nilai dev, sesi bisa dipalsukan siapa pun yang tahu
 # string-nya. Jangan diamkan: beri peringatan jelas saat aplikasi dipakai.
+# Akun developer tertanam dibuat/diselaraskan saat start. Kalau env
+# DEVELOPER_SANDI tidak diset, tidak ada yang dibuat (dan tidak ada
+# peringatan keras: itu pilihan yang sah untuk instalasi tanpa pintu darurat).
+try:
+    auth.pastikan_developer()
+except Exception as _e:
+    print(f"PERINGATAN: akun developer gagal disiapkan: {_e}", file=sys.stderr)
+
 if app.secret_key == "dev-jangan-dipakai-di-produksi":
     print("PERINGATAN: SECRET_KEY masih default. Set env SECRET_KEY sebelum "
           "dipakai di server.", file=sys.stderr)
@@ -261,7 +269,12 @@ def developer():
 
 
 # ---------------- pengaturan: kelola akun pengguna ----------------
+# Peran yang bisa DIBERIKAN lewat UI. "Developer" sengaja tidak ada di sini:
+# peran itu hanya milik akun tertanam, dan menawarkannya di dropdown berarti
+# pengelola bisa membuat akun "developer" lain — menghilangkan gunanya akun
+# yang tidak bisa dihapus.
 PERAN = ("Ketua Program Studi", "Administrator", "Operator BTIK", "Pimpinan")
+PERAN_TERLARANG = {"Developer"}
 
 
 def _perlu_kelola():
@@ -271,7 +284,8 @@ def _perlu_kelola():
     (termasuk memberi dirinya peran lebih tinggi) lalu memakai aplikasi
     melebihi kewenangannya.
     """
-    return session.get("peran") in ("Ketua Program Studi", "Administrator")
+    return session.get("peran") in ("Ketua Program Studi", "Administrator",
+                                    "Developer")
 
 
 def _tolak_kelola(aksi):
@@ -287,7 +301,8 @@ def _tolak_kelola(aksi):
     """
     if _perlu_kelola():
         return None
-    flash(f"Hanya Ketua Program Studi atau Administrator yang boleh {aksi}.", "gagal")
+    flash(f"Hanya Ketua Program Studi, Administrator, atau Developer "
+          f"yang boleh {aksi}.", "gagal")
     return redirect(url_for("dashboard"))
 
 

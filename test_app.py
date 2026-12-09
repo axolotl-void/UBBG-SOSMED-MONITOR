@@ -1120,6 +1120,109 @@ _ku.execute("delete from akun where id in (?,?)", (_uid, _uid2))
 _ku.commit()
 _ku.close()
 
+# ---------- kartu 1: total konten SELURUH akun ----------
+# Kartu ini dulu "Dosen terpantau" (4/5 dosen). Diganti karena yang ditanya
+# user adalah volume unggahan, bukan jumlah orang. Bedanya nyata:
+#   total semua akun = termasuk UBBG Official + post tanpa hashtag
+#   konten relevan   = hanya post berhashtag resmi
+_ktot = appmod.summary()
+_kk = _ktot["kpi"]
+cek("kartu 1: total konten seluruh akun ada",
+    isinstance(_kk.get("konten_semua_akun"), int), str(_kk.get("konten_semua_akun")))
+cek("kartu 1: total >= konten relevan (pembanding & non-hashtag ikut)",
+    _kk["konten_semua_akun"] >= _kk["konten"],
+    f"{_kk['konten_semua_akun']} vs {_kk['konten']}")
+cek("kartu 1: total dosen saja <= total semua akun",
+    _kk["konten_semua_dosen"] <= _kk["konten_semua_akun"],
+    f"{_kk['konten_semua_dosen']} vs {_kk['konten_semua_akun']}")
+cek("kartu 1: target dihitung per akun",
+    _kk["target"]["konten_semua_target"] >= _kk["target"]["konten_target"],
+    f"{_kk['target']['konten_semua_target']} vs {_kk['target']['konten_target']}")
+# sparkline harus punya panjang sama dengan tren (8 minggu), bukan hanya
+# minggu yang ada postnya — kalau tidak, garisnya jadi satu segmen lurus.
+cek("kartu 1: sparkline sepanjang tren, bukan hanya minggu berisi",
+    len(_ktot["spark"]["konten_semua"]) == len(_ktot["tren"]),
+    f"{len(_ktot['spark']['konten_semua'])} vs {len(_ktot['tren'])}")
+
+_hd = appmod.app.test_client()
+_hd.post("/login", data={"user": "penguji", "sandi": "SandiUji12345"},
+         headers={"Origin": "http://localhost"})
+_dash = _hd.get("/dashboard").get_data(as_text=True)
+cek("kartu 1: berlabel 'Total konten bulan ini'",
+    "Total konten bulan ini" in _dash)
+cek("kartu 1: label lama 'Dosen terpantau' sudah tidak ada",
+    "Dosen terpantau" not in _dash)
+
+# ---------- akun developer tertanam: tersembunyi & tidak bisa dihapus ----------
+# Akun ini jaring pengaman: kalau semua pengelola bisa dihapus, satu kesalahan
+# mengunci seluruh aplikasi. Sandinya dari env, bukan dari kode, supaya repo
+# publik tidak memuat kredensial.
+_old_dev = os.environ.get("DEVELOPER_SANDI")
+os.environ["DEVELOPER_SANDI"] = "SandiDeveloperUji2026!"
+import importlib as _il
+import auth as _authmod
+_il.reload(_authmod)
+
+cek("dev: akun dibuat dari env", _authmod.pastikan_developer() is True)
+_dev_semua = {u: p for u, _n, p, *_ in _authmod.daftar_semua()}
+cek("dev: ada di daftar_semua", _dev_semua.get("developer") == "Developer",
+    str(_dev_semua))
+
+cek("dev: TIDAK muncul di daftar() UI",
+    "developer" not in {u for u, *_ in _authmod.daftar()})
+cek("dev: TIDAK muncul di daftar_lengkap()",
+    "developer" not in {r[1] for r in _authmod.daftar_lengkap()})
+
+cek("dev: tidak bisa dihapus (auth)",
+    _authmod.hapus("developer") is False)
+cek("dev: tidak bisa diubah perannya (auth)",
+    _authmod.ubah("developer", peran="Pimpinan") is False)
+cek("dev: peran tetap Developer",
+    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("developer")
+    == "Developer")
+
+# lewat HTTP langsung, bukan hanya lewat fungsi
+_kdev = appmod.app.test_client()
+masuk_kelola(_kdev)
+_kdev.post("/pengaturan", data={"aksi": "hapus", "user": "developer"},
+           follow_redirects=True)
+cek("dev: POST hapus lewat HTTP ditolak",
+    "developer" in {u for u, *_ in _authmod.daftar_semua()})
+_kdev.post("/pengaturan", data={"aksi": "ubah", "user": "developer",
+                                "nama": "Diubah", "peran": "Pimpinan"},
+           follow_redirects=True)
+cek("dev: POST ubah lewat HTTP ditolak",
+    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("developer")
+    == "Developer")
+
+# peran Developer tidak bisa diberikan ke akun lain lewat UI
+_hdev = _kdev.get("/pengaturan").get_data(as_text=True)
+cek("dev: peran Developer tidak ditawarkan di dropdown",
+    'value="Developer"' not in _hdev)
+_kdev.post("/pengaturan", data={"aksi": "tambah", "user": "devpalsu",
+                                "nama": "Palsu", "peran": "Developer",
+                                "sandi": "SandiPalsu123",
+                                "sandi2": "SandiPalsu123"},
+           follow_redirects=True)
+cek("dev: tidak bisa membuat akun berperan Developer",
+    _authmod.ambil("devpalsu") is None)
+
+# sandi tidak boleh tertulis di kode
+cek("dev: sandi tidak tertulis di auth.py",
+    "SandiDeveloperUji2026" not in open(
+        os.path.join(appmod.HERE, "auth.py")).read())
+
+# bersihkan
+_cd = _dbmod.buka_siap(appmod.DB)
+_cd.execute("delete from pengguna where user='developer'")
+_cd.commit()
+_cd.close()
+if _old_dev is None:
+    os.environ.pop("DEVELOPER_SANDI", None)
+else:
+    os.environ["DEVELOPER_SANDI"] = _old_dev
+_il.reload(_authmod)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
