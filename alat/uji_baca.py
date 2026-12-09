@@ -4,6 +4,16 @@ import sys
 import requests
 
 B = "http://127.0.0.1:8110"
+
+# uji ini mengubah status "dibaca", jadi harus mulai dari keadaan bersih
+# supaya bisa dijalankan berkali-kali (dulu gagal pada run kedua).
+sys.path.insert(0, "/Users/yogiprasetyasadewa/03_Proyek/UBBG-SOSMED-MONITOR")
+import db as _db
+_c = _db.buka()
+_c.execute("delete from notif_dibaca")
+_c.commit()
+_c.close()
+
 s = requests.Session()
 s.post(B + "/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"},
        allow_redirects=True)
