@@ -263,6 +263,59 @@ def _perlu_kelola():
     return session.get("peran") in ("Ketua Program Studi", "Administrator")
 
 
+@app.route("/tarik-data", methods=["POST"])
+def tarik_data():
+    """Tarik data sekarang untuk akun yang belum punya post.
+
+    Kenapa ini ada: setelah menambah akun lewat UI, data baru masuk pada
+    jadwal cron berikutnya (07:00/14:00/19:00). Untuk 20-30 akun baru,
+    menunggu 3 jam itu melelahkan dan bikin orang mengira sistemnya gagal.
+    Tombol ini hanya menarik akun yang BELUM punya post, supaya tidak
+    membakar kredit untuk akun yang datanya sudah ada.
+    """
+    if not _perlu_kelola():
+        flash("Hanya Ketua Program Studi atau Administrator yang boleh "
+              "menarik data.", "gagal")
+        return redirect(url_for("data_dosen"))
+
+    konek = db.buka(DB)
+    # db.buka() tidak memasang row_factory; tanpa ini dict(r) gagal karena
+    # sqlite3.Row default berupa tuple.
+    konek.row_factory = sqlite3.Row
+    belum = [dict(r) for r in konek.execute("""
+        select a.id, a.nama, a.platform, a.username from akun a
+        where not exists (select 1 from post p where p.akun_id = a.id)
+          and coalesce(a.username, '') <> ''
+        order by a.nama""")]
+    konek.close()
+
+    if not belum:
+        flash("Semua akun sudah punya data. Tarikan berikutnya sesuai jadwal.")
+        return redirect(url_for("data_dosen"))
+
+    import subprocess
+    platform = sorted({x["platform"] for x in belum})
+    hasil = []
+    for plat in platform:
+        try:
+            r = subprocess.run(
+                [sys.executable, "collect.py", "--platform", plat],
+                cwd=HERE, capture_output=True, text=True, timeout=240,
+                env=dict(os.environ, UBBG_DB=DB))
+            baris = [x for x in (r.stdout or "").splitlines() if x.strip()]
+            hasil.append(f"{plat}: {baris[0] if baris else 'selesai'}")
+            if r.returncode != 0:
+                hasil[-1] += " (gagal)"
+        except subprocess.TimeoutExpired:
+            hasil.append(f"{plat}: melebihi 4 menit")
+        except Exception as e:
+            hasil.append(f"{plat}: {type(e).__name__}")
+
+    flash(f"Tarik data untuk {len(belum)} akun — " + "; ".join(hasil)
+          + ". Buka halaman ini lagi untuk melihat hasilnya.", "ok")
+    return redirect(url_for("data_dosen"))
+
+
 @app.route("/pengaturan", methods=["GET", "POST"])
 def pengaturan():
     if not _perlu_kelola():

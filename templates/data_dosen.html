@@ -82,6 +82,15 @@
       {{ akun|selectattr('terverifikasi')|list|length }} terverifikasi</div>
   </div>
   <div class="aksi">
+    {% if akun|selectattr('jumlah_post', 'equalto', 0)|list|length %}
+    <form method="post" action="/tarik-data" style="margin:0"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').innerText='Menarik data…'">
+      <button class="tombol" title="Ambil data untuk akun yang belum punya post">
+        {{ ikon('status', 15) }} Tarik data sekarang
+        ({{ akun|selectattr('jumlah_post', 'equalto', 0)|list|length }})
+      </button>
+    </form>
+    {% endif %}
     <a class="tombol aksen" href="/status">{{ ikon('status', 15) }} Cek pengumpulan</a>
   </div>
 </div>
