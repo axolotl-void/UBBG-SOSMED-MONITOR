@@ -222,35 +222,48 @@ def summary():
     rel_dosen = [p for p in rel_periode if bukan_pembanding(p)]
     rel_prev_dosen = [p for p in rel_prev if bukan_pembanding(p)]
     tot = lambda lst, k: sum((p.get(k) or 0) for p in lst)
+
+    # semua post DOSEN di periode ini (relevan maupun tidak) — dipakai untuk
+    # kartu Interaksi & Tayangan supaya angkanya total sebenarnya.
+    semua_periode = [p for p in posts
+                     if p["_dt"] and (p["_dt"].year, p["_dt"].month) == (th, mo)
+                     and bukan_pembanding(p)]
+
     kpi = {
         "dosen_terpantau": len({p["nama"] for p in rel_dosen}),
         "konten": len(rel_dosen),
-        "interaksi": (tot(rel_dosen, "likes") + tot(rel_dosen, "comments")
-                      + tot(rel_dosen, "shares")),
+        # TOTAL semua post dosen (bukan hanya berhashtag): ini ukuran
+        # jangkauan, bukan ukuran kepatuhan hashtag.
+        "interaksi": (tot(semua_periode, "likes") + tot(semua_periode, "comments")
+                      + tot(semua_periode, "shares")),
         # rincian agar angka bisa dipertanggungjawabkan: "260" itu dari mana
-        "interaksi_like": tot(rel_dosen, "likes"),
-        "interaksi_komentar": tot(rel_dosen, "comments"),
-        "interaksi_share": tot(rel_dosen, "shares"),
-        "interaksi_post": len(rel_dosen),
-        "interaksi_dosen": len({p["nama"] for p in rel_dosen}),
+        "interaksi_like": tot(semua_periode, "likes"),
+        "interaksi_komentar": tot(semua_periode, "comments"),
+        "interaksi_share": tot(semua_periode, "shares"),
+        "interaksi_post": len(semua_periode),
+        "interaksi_dosen": len({p["nama"] for p in semua_periode}),
+        # berapa di antaranya yang masuk hitungan skor (berhashtag resmi)
+        "interaksi_post_relevan": len(rel_dosen),
         # Tayangan HANYA dihitung dari post yang benar-benar punya angka views.
         # Instagram tidak mempublikasikan views untuk foto, jadi post IG tidak
         # boleh masuk penyebut maupun pembilang — kalau ikut, angkanya tampak
         # "kecil" padahal sebenarnya memang tidak diukur.
-        "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_dosen
+        "tayangan_tiktok": sum((p.get("views") or 0) for p in semua_periode
                                if p.get("views") is not None),
         # views 100% NULL di snapshot ini -> tampilkan "—", bukan "0".
         # "0 tayangan" menyiratkan sudah diukur dan hasilnya nol; itu berbeda.
-        "ada_views": any(p.get("views") is not None for p in rel_dosen),
+        "ada_views": any(p.get("views") is not None for p in semua_periode),
         # rincian sumber: berapa post yang diukur dan total tayangannya.
         # Tanpa ini, "9" tidak bisa dipertanggungjawabkan — 9 apa?
-        "tayangan_post": sum(1 for p in rel_dosen if p.get("views") is not None),
-        "tayangan_total_post": len(rel_dosen),
+        "tayangan_post": sum(1 for p in semua_periode if p.get("views") is not None),
+        "tayangan_total_post": len(semua_periode),
         "tayangan_platform": sorted({
-            p["platform"] for p in rel_dosen if p.get("views") is not None}),
-        # post relevan yang views-nya belum terisi (IG foto / belum dipindai)
-        "tayangan_tanpa_data": sum(1 for p in rel_dosen if p.get("views") is None),
-        "tayangan_dosen_ukur": len({p["nama"] for p in rel_dosen
+            p["platform"] for p in semua_periode if p.get("views") is not None}),
+        # post yang views-nya kosong (IG: aktor tidak mengirim field views)
+        "tayangan_tanpa_data": sum(1 for p in semua_periode if p.get("views") is None),
+        "tayangan_ig": sum(1 for p in semua_periode
+                           if p["platform"] == "instagram"),
+        "tayangan_dosen_ukur": len({p["nama"] for p in semua_periode
                                     if p.get("views") is not None}),
         "delta_konten": delta(len(rel_dosen), len(rel_prev_dosen)),
         "delta_interaksi": delta(
