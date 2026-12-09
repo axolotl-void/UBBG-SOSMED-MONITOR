@@ -325,14 +325,27 @@ def summary():
         platform.append({"nama": k, "tersedia": k != "facebook", **d})
 
     # ---------- per dosen + skor ----------
-    dosen = defaultdict(lambda: {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
-                                 "comments": 0, "shares": 0, "views": 0, "pmb": 0,
-                                 "platform": set()})
+    def _kosong():
+        return {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
+                "comments": 0, "shares": 0, "views": 0, "pmb": 0, "platform": set(),
+                # TOTAL semua post periode ini (relevan maupun tidak) — dipakai
+                # kartu peringkat di dashboard supaya angkanya bukan hanya
+                # post berhashtag.
+                "total_post": 0, "total_likes": 0, "total_comments": 0,
+                "total_views": 0, "total_shares": 0}
+    dosen = defaultdict(_kosong)
     # pembanding & bukan_pembanding sudah didefinisikan di atas (dipakai KPI)
     for p in posts:
         d = dosen[p["nama"]]
         d["post"] += 1
         d["platform"].add(p["platform"])
+        # akumulasi total periode (semua post, tanpa syarat hashtag)
+        if p["_dt"] and (p["_dt"].year, p["_dt"].month) == (th, mo):
+            d["total_post"] += 1
+            d["total_likes"] += p["likes"] or 0
+            d["total_comments"] += p["comments"] or 0
+            d["total_views"] += p["views"] or 0
+            d["total_shares"] += p["shares"] or 0
         if not p["relevan"]:
             continue
         d["relevan"] += 1
@@ -347,8 +360,7 @@ def summary():
 
     # buang akun pembanding dari daftar skor dosen (pencocokan case-insensitive)
     for nama in [a["nama"] for a in akun if a["nama"].strip().lower() not in pembanding]:
-        dosen.setdefault(nama, {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
-                                "comments": 0, "shares": 0, "views": 0, "pmb": 0, "platform": set()})
+        dosen.setdefault(nama, _kosong())
     for nama in list(dosen):
         if nama.strip().lower() in pembanding:
             dosen.pop(nama)
@@ -383,6 +395,9 @@ def summary():
         baris.append({
             "nama": nama, "post": d["post"], "relevan": d["relevan"],
             "post_periode": d["post_periode"], "likes": d["likes"],
+            "total_post": d["total_post"], "total_likes": d["total_likes"],
+            "total_comments": d["total_comments"], "total_views": d["total_views"],
+            "total_shares": d["total_shares"],
             "comments": d["comments"], "views": d["views"], "pmb": d["pmb"],
             "kelengkapan": [d["relevan"], d["post"]],
             "skor": skor, "status": lbl, "warna": warna,
@@ -396,6 +411,12 @@ def summary():
             "platform": sorted(d["platform"]),
         })
     baris.sort(key=lambda x: (x["skor"] is None, -(x["skor"] or 0)))
+    skor_maks = max([b["skor"] or 0 for b in baris] + [0])
+    for b in baris:
+        # denom skala bar: pakai skor tertinggi kalau belum ada yang mendekati
+        # 100, supaya perbedaan antar dosen tetap terlihat. Begitu ada skor
+        # tinggi nyata (>=40), skala 100 dipakai lagi agar tidak menyesatkan.
+        b["skala_bar"] = 100 if skor_maks >= 40 else max(round(skor_maks, 1), 1)
 
     # ---------- tren per minggu ----------
     minggu = defaultdict(int)

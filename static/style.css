@@ -570,6 +570,16 @@ td.nama small{display:block;font-weight:500;color:var(--mut);font-size:10.5px;
 .baris-rings .siapa .nm{font-weight:600;font-size:12.5px;letter-spacing:-.01em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .baris-rings .siapa .ket{font-size:10.5px;color:var(--mut)}
+/* angka total per dosen: 4 nilai kecil di bawah nama, pakai tabular supaya
+   kolomnya sejajar meski angka beda panjang */
+.baris-rings .siapa .angka{
+  display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;
+  font-size:10px;color:var(--mut-2);font-variant-numeric:tabular-nums;
+}
+.baris-rings .siapa .angka span{
+  background:#f2f4f8;border:1px solid #e7eaf0;border-radius:6px;
+  padding:1px 6px;white-space:nowrap;
+}
 .baris-rings .skor{
   font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;
   letter-spacing:-.02em;min-width:44px;text-align:right;

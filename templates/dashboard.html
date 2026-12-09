@@ -226,14 +226,27 @@
         <span class="inisial" style="background:{{ inisial_warna[x.nama] }}">{{ x.nama|inisial }}</span>
         <div>
           <div class="nm">{{ x.nama }}</div>
-          <div class="ket">{{ x.post_periode }} konten · {{ (x.likes + x.comments)|rupiah }} interaksi
-            · {{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} pakai tag</div>
+          <div class="ket">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} post pakai tag resmi</div>
+          {# angka TOTAL per dosen (semua post periode ini, bukan hanya
+             berhashtag) — yang diminta: total konten, like, view, komentar. #}
+          {# Badge bernilai nol disembunyikan: "0 komentar" di semua baris hanya
+             noise. View hanya muncul kalau ada angkanya (IG tidak kirim views). #}
+          <div class="angka">
+            {% if x.total_post %}<span title="total semua post bulan ini">{{ x.total_post }} post</span>{% endif %}
+            {% if x.total_likes %}<span title="total like">{{ x.total_likes|rupiah }} like</span>{% endif %}
+            {% if x.total_comments %}<span title="total komentar">{{ x.total_comments|rupiah }} komentar</span>{% endif %}
+            {% if x.total_views %}<span title="total tayangan (hanya TikTok)">{{ x.total_views|rupiah }} view</span>{% endif %}
+            {% if not x.total_post %}<span class="mut">belum ada aktivitas</span>{% endif %}
+          </div>
         </div>
       </div>
       <div class="skor">{{ x.skor if x.skor is not none else '—' }}</div>
       <div class="persen">
         <div class="bar-track" style="height:6px;background:#eceef5;border-radius:4px;overflow:hidden">
-          <div style="height:100%;width:{{ [x.skor or 0, 100]|min }}%;
+          {# lebar bar relatif terhadap skala_bar (skor tertinggi saat semua
+             masih kecil), bukan 0-100: dengan 0-100 semua bar tampak identik. #}
+          <div title="skor {{ x.skor }} dari 100"
+               style="display:block;height:6px;width:{{ [ (x.skor or 0) / x.skala_bar * 100, 100]|min }}%;
             background:{{ warna_status[x.warna] }};border-radius:4px"></div>
         </div>
       </div>

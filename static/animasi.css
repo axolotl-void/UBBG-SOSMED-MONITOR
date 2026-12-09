@@ -196,9 +196,19 @@ html.js .reveal.tampil{opacity:1;transform:none}
 .peringkat .baris-rings:nth-child(n+5){animation-delay:calc(.69s * var(--lambat))}
 
 /* ---------- bar progres skor: tumbuh dari nol ---------- */
-.baris-rings .persen > div > div{
+/* .persen langsung berisi .bar-track, dan isinya satu div.
+   Dulu selektornya `.persen > div > div` yang tidak cocok -> isi bar tetap
+   scaleX(0) sehingga tidak pernah terlihat (terukur 0px dari 64px track). */
+/* PENTING: fill-mode sengaja TIDAK `both`.
+   Dengan `both`, elemen memakai nilai awal animasi (scaleX(0)) selama masa
+   delay 0,7s. Di tab background Chrome menghentikan animasi, jadi bar
+   tertahan di scaleX(0) SELAMANYA -> skor tampak tanpa bar (terukur 0px dari
+   track 64px). Tanpa fill-mode, elemen memakai nilai normalnya (terlihat
+   penuh sesuai width%) selama delay dan sesudah animasi; animasi hanya
+   menambah efek masuk. Nilai data tidak boleh bergantung pada animasi. */
+.baris-rings .persen .bar-track > div{
   transform-origin:left center;
-  animation:tumbuh calc(1.3s * var(--lambat)) var(--ease-lembut) both;
+  animation:tumbuh calc(1.3s * var(--lambat)) var(--ease-lembut);
   animation-delay:calc(.70s * var(--lambat));
 }
 
