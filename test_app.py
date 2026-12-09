@@ -327,9 +327,13 @@ if os.path.exists(js_hitung):
     isi_js = open(js_hitung).read()
     cek("hitung.js hormati reduced-motion", "prefers-reduced-motion" in isi_js)
     cek("hitung.js pakai requestAnimationFrame", "requestAnimationFrame" in isi_js)
-# tanpa JS, angka akhir harus tetap ada di HTML
-cek("angka KPI ada di HTML (tanpa JS)", 'data-angka="2"' in html_dash,
-    html_dash.count('data-angka'))
+# tanpa JS, angka akhir harus tetap ada di HTML.
+# Dulu dipatok data-angka="2" — ikut berubah setiap data uji berubah.
+# Yang diuji: atributnya ada dan berisi angka, bukan nilai tertentu.
+_da = re.findall(r'data-angka="([^"]*)"', html_dash)
+cek("angka KPI ada di HTML (tanpa JS)",
+    len(_da) >= 3 and all(re.fullmatch(r"-?\d+", x or "0") for x in _da),
+    _da[:5])
 # chart punya pathLength supaya animasi garis bekerja
 svg_chart = chart.tren_svg(d["tren"])["svg"]
 cek("garis chart punya pathLength", 'pathLength="1"' in svg_chart, svg_chart[:80])

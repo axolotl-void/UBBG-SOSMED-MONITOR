@@ -632,9 +632,12 @@ def data_dosen_post():
             pesan = (f"Akun @{baris[2]} ({baris[1]}) dihapus"
                      + (f" beserta {n_post} post." if n_post else "."))
     elif request.form.get("nama"):
+        # Username selalu disimpan huruf kecil. Apify mengembalikan username
+        # huruf kecil, jadi menyimpan "MUKHROEJI" membuat pencocokan gagal dan
+        # akun tampak "tidak ada" padahal valid.
         konek.execute("insert or ignore into akun(nama,platform,username) values(?,?,?)",
                       (request.form["nama"], request.form["platform"],
-                       request.form["username"].lstrip("@")))
+                       request.form["username"].lstrip("@").strip().lower()))
         pesan = "Akun ditambahkan."
     else:
         pesan = "Tidak ada yang diubah."
@@ -655,8 +658,9 @@ def data_dosen_impor():
         nama = kol[0]
         if nama.lower() in ("nama", "name"):  # header
             continue
-        ig = kol[1].lstrip("@") if len(kol) > 1 else ""
-        tt = kol[2].lstrip("@") if len(kol) > 2 else ""
+        # huruf kecil: Apify mencocokkan berdasarkan username persis
+        ig = (kol[1].lstrip("@").strip().lower()) if len(kol) > 1 else ""
+        tt = (kol[2].lstrip("@").strip().lower()) if len(kol) > 2 else ""
         for plat, user in (("instagram", ig), ("tiktok", tt)):
             if not user:
                 continue

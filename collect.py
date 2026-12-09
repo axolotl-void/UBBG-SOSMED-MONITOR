@@ -171,9 +171,13 @@ def main():
         try:
             data = run("apify~instagram-profile-scraper",
                        {"usernames": [u for _, u in ig], "resultsLimit": limit_post}, token)
-            dapat = {p.get("username"): p for p in data}
+            # Cocokkan tanpa peduli huruf besar/kecil. Apify mengembalikan
+            # username apa adanya (biasanya huruf kecil), sementara user bisa
+            # mengetik "MUKHROEJI". Tanpa normalisasi, akun yang benar-benar
+            # ada dianggap "tidak ada di respons" dan gagal diam-diam.
+            dapat = {(p.get("username") or "").lower(): p for p in data}
             for nama, u in ig:
-                p = dapat.get(u)
+                p = dapat.get((u or "").lower())
                 if not p:
                     catat(c, "instagram", u, "gagal", "tidak ada di respons", now)
                     continue
