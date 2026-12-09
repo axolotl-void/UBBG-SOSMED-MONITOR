@@ -9,3 +9,6 @@ passenger_wsgi.py
 
 # log collector
 log/
+
+# DB uji sementara yang dibuat test_app.py
+ujitest.db*

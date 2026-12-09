@@ -136,11 +136,35 @@ def main():
     ambil_tt = args.platform in ("tiktok", "semua")
     limit_post = args.post or C.get("post_per_akun") or 12
 
-    ig = [(a["nama"], a["ig"]) for a in C["accounts"] if a.get("ig")] if ambil_ig else []
-    tt = [(a["nama"], a["tiktok"]) for a in C["accounts"] if a.get("tiktok")] if ambil_tt else []
+    # SUMBER KEBENARAN = tabel `akun` di DB, BUKAN config.json.
+    # Dulu collector membaca config.json["accounts"] yang hardcoded 5 akun,
+    # sementara halaman Data Dosen menulis ke tabel `akun`. Akibatnya akun yang
+    # ditambahkan lewat UI tidak pernah dipindai — dan itu tidak kelihatan,
+    # karena collector tetap jalan tanpa error.
+    ig, tt = [], []
+    for r in c.execute("select nama, platform, username from akun "
+                       "order by nama, platform"):
+        nama, platform, username = r
+        if not username:
+            continue
+        if platform == "instagram" and ambil_ig:
+            ig.append((nama, username))
+        elif platform == "tiktok" and ambil_tt:
+            tt.append((nama, username))
+
+    # Kalau tabel akun kosong, baru pakai config.json sebagai benih awal.
+    # Ini menjaga instalasi baru tetap bisa jalan sebelum ada akun di UI.
+    benih = not ig and not tt
+    if benih:
+        if ambil_ig:
+            ig = [(a["nama"], a["ig"]) for a in C.get("accounts", []) if a.get("ig")]
+        if ambil_tt:
+            tt = [(a["nama"], a["tiktok"]) for a in C.get("accounts", []) if a.get("tiktok")]
+
     nimda = {}
     print(f"platform={args.platform} post/akun={limit_post} "
-          f"akun_ig={len(ig)} akun_tt={len(tt)}")
+          f"akun_ig={len(ig)} akun_tt={len(tt)}"
+          f"{' (benih dari config.json)' if benih else ' (dari DB)'}")
 
     # ---------- Instagram: satu run untuk semua profil ----------
     if ig:
