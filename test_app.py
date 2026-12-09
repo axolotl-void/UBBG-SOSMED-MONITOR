@@ -830,6 +830,31 @@ with appmod.app.test_client() as _k:
     cek("postingan: sidebar menandai aktif",
         _h.count('aria-current="page"') == 1)
 
+# ---------- cakupan dosen: konsisten dengan daftar peringkat ----------
+# BUG yang dikunci: kartu KPI memakai jumlah dosen dari config.json (4),
+# sedangkan daftar peringkat memakai tabel akun (5). Hasilnya "4/4 = 100%"
+# padahal jelas ada dosen tanpa konten. Test ini memastikan angka cakupan
+# berasal dari sumber yang sama dengan daftar peringkat.
+_sum = appmod.summary()
+_tgt = _sum["kpi"]["target"]
+_n_dosen = len(_sum["dosen"])
+cek("cakupan: penyebut = jumlah dosen di peringkat",
+    _tgt["dosen_terdaftar"] == _n_dosen,
+    f"cakupan pakai {_tgt['dosen_terdaftar']}, peringkat {_n_dosen}")
+_terpantau = _sum["kpi"].get("dosen_terpantau", 0)
+cek("cakupan: persen cocok dengan terpantau/terdaftar",
+    _tgt["dosen_cakupan"] == round(_terpantau / _n_dosen * 100, 1)
+    if _n_dosen else True,
+    f"{_terpantau}/{_n_dosen} -> {_tgt['dosen_cakupan']}%")
+cek("cakupan: bukan 100% kalau ada dosen tanpa konten",
+    _n_dosen == 0 or _terpantau == _n_dosen or _tgt["dosen_cakupan"] < 100,
+    f"{_tgt['dosen_cakupan']}%")
+# akun pembanding (UBBG Official) tidak boleh muncul di daftar skor
+_nama_skor = {d["nama"] for d in _sum["dosen"]}
+cek("pembanding tidak masuk peringkat",
+    not any("ub" in n.lower() and "official" in n.lower() for n in _nama_skor),
+    str(_nama_skor)[:90])
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

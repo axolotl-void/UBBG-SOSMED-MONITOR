@@ -348,7 +348,35 @@ def summary():
             return None
         return min(round(nilai / target_v * 100, 1), 100)
 
-    jumlah_dosen = len([a for a in CFG["accounts"] if not a.get("pembanding")])
+    # Jumlah dosen diambil dari TABEL `akun` (sumber kebenaran), bukan
+    # config.json["accounts"]. Dulu config dipakai, dan karena config hanya
+    # berisi 4 dosen sementara tabel berisi 5, kartu menampilkan "4/4 = 100%"
+    # padahal daftar peringkat di halaman yang sama berisi 5 dosen. Akibat
+    # lanjutan: target konten/interaksi membagi dengan angka yang salah.
+    #
+    # Akun pembanding (UBBG Official) tetap dikecualikan: dia bukan dosen yang
+    # dinilai. Nama variabel sengaja `_user_banding` — memakai `pembanding`
+    # akan menimpa set nama di atas dan membuat UBBG Official masuk peringkat.
+    _user_banding = {str(a.get("ig") or "").lower()
+                     for a in CFG.get("accounts", []) if a.get("pembanding")}
+    _user_banding |= {str(a.get("tiktok") or "").lower()
+                      for a in CFG.get("accounts", []) if a.get("pembanding")}
+    _user_banding.discard("")
+    try:
+        _c = db.buka_siap(DB)
+        # satu nama = satu dosen, walau dia punya IG dan TikTok sekaligus.
+        # Pembanding dibuang berdasarkan USERNAME, karena penandanya ada di
+        # sana (nama bisa dieja berbeda antara config dan tabel).
+        _nama = {}
+        for _n, _u in _c.execute("select nama, username from akun"):
+            if str(_u or "").lower() in _user_banding:
+                continue
+            _nama[_n] = True
+        _c.close()
+        jumlah_dosen = len(_nama) or len({p["nama"] for p in rel_dosen}) or 1
+    except Exception:
+        jumlah_dosen = len({p["nama"] for p in rel_dosen}) or 1
+
     kpi["target"] = {
         "dosen_cakupan": _pct(len({p["nama"] for p in rel_dosen}), jumlah_dosen),
         "dosen_terdaftar": jumlah_dosen,

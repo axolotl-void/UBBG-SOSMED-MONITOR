@@ -80,11 +80,11 @@ a:hover{text-decoration:underline}
 }
 .rail .logo .lambang{
   width:38px;height:38px;border-radius:12px;display:grid;place-content:center;
-  flex:none;
-  background:linear-gradient(140deg,var(--aksen),#8b8c90);color:#fff;
-  font-weight:800;font-size:14px;letter-spacing:.02em;
-  box-shadow:0 8px 18px -8px rgba(108,92,231,.9);
+  flex:none;padding:5px;box-sizing:border-box;
+  background:#ffffff14;
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.55);
 }
+.rail .logo .lambang img{width:100%;height:100%;display:block}
 .rail .logo .merek-rail{
   color:#fff;font-weight:700;font-size:13.5px;line-height:1.2;
   letter-spacing:.01em;white-space:nowrap;
