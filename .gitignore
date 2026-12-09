@@ -6,3 +6,6 @@ log/
 
 # cPanel membuat berkas ini sendiri; isinya beda per hostingan.
 passenger_wsgi.py
+
+# log collector
+log/

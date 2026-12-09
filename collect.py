@@ -42,6 +42,24 @@ def run(actor, payload, token):
         return json.loads(r.read())
 
 
+def waktu_iso(dt):
+    """Epoch/ISO -> string ISO UTC untuk kolom `posted_at`.
+
+    Berbeda dari `summary.iso()` yang mengembalikan datetime: di sini hasilnya
+    harus string, karena masuk langsung ke kolom TEXT SQLite. TikTok memberi
+    `createTime` sebagai epoch detik; Instagram sudah ISO.
+    """
+    if dt is None:
+        return None
+    if isinstance(dt, (int, float)):
+        return datetime.fromtimestamp(dt, timezone.utc).isoformat(timespec="seconds")
+    s = str(dt).strip()
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).isoformat(timespec="seconds")
+    except ValueError:
+        return None
+
+
 def norm_tags(text, tagset):
     """Hashtag utuh, case-insensitive. Parser manual, bukan regex: build python 3.10
     di mesin ini punya bug re.IGNORECASE (gagal match ASCII)."""
@@ -95,6 +113,18 @@ def catat(c, platform, username, status, pesan, now):
 
 
 def main():
+    # Argumen platform: cron menjadwalkan IG 3x/hari, TikTok 2x/minggu.
+    # Tanpa pemisahan ini, tiap jadwal menarik keduanya dan TikTok
+    # menghabiskan kredit 17x lebih cepat daripada IG.
+    import argparse
+    p = argparse.ArgumentParser(description="Ambil data sosmed dosen via Apify.")
+    p.add_argument("--platform", choices=["instagram", "tiktok", "semua"],
+                   default="semua",
+                   help="batasi ke satu platform (default: semua)")
+    p.add_argument("--post", type=int, default=None,
+                   help="jumlah post/video per akun (default: dari config)")
+    args = p.parse_args()
+
     C = cfg()
     token = load_token()
     tags = set(t.lower() for t in C["hashtags"])
@@ -102,15 +132,21 @@ def main():
     c = db.buka(DB)
     schema(c)
 
-    ig = [(a["nama"], a["ig"]) for a in C["accounts"] if a.get("ig")]
-    tt = [(a["nama"], a["tiktok"]) for a in C["accounts"] if a.get("tiktok")]
+    ambil_ig = args.platform in ("instagram", "semua")
+    ambil_tt = args.platform in ("tiktok", "semua")
+    limit_post = args.post or C.get("post_per_akun") or 12
+
+    ig = [(a["nama"], a["ig"]) for a in C["accounts"] if a.get("ig")] if ambil_ig else []
+    tt = [(a["nama"], a["tiktok"]) for a in C["accounts"] if a.get("tiktok")] if ambil_tt else []
     nimda = {}
+    print(f"platform={args.platform} post/akun={limit_post} "
+          f"akun_ig={len(ig)} akun_tt={len(tt)}")
 
     # ---------- Instagram: satu run untuk semua profil ----------
     if ig:
         try:
             data = run("apify~instagram-profile-scraper",
-                       {"usernames": [u for _, u in ig], "resultsLimit": 12}, token)
+                       {"usernames": [u for _, u in ig], "resultsLimit": limit_post}, token)
             dapat = {p.get("username"): p for p in data}
             for nama, u in ig:
                 p = dapat.get(u)
@@ -149,27 +185,39 @@ def main():
     # ---------- TikTok: 1 run per akun (keterbatasan apidojo) ----------
     for nama, u in tt:
         try:
-            data = run("apidojo~tiktok-scraper", {"profiles": [u], "resultsPerPage": 12}, token)
+            # clockworks: satu run bisa banyak profil, dan mengembalikan
+            # `id` + `webVideoUrl` + `playCount` (tayangan!). Aktor apidojo
+            # mengembalikan {"noResults": true} untuk semua akun ini, jadi
+            # 30 post TikTok tersimpan tanpa post_id dan link-nya mati.
+            data = run("clockworks~tiktok-scraper",
+                       {"profiles": [u], "resultsPerPage": limit_post,
+                        "shouldDownloadVideos": False},
+                       token)
             aid = upsert_akun(c, nama, "tiktok", u)
             nimda[("tiktok", u)] = aid
             n = 0
             for it in data:
-                if it.get("error"):
-                    catat(c, "tiktok", u, "gagal", str(it.get("message"))[:120], now)
+                if it.get("error") or it.get("noResults"):
                     continue
-                hit = norm_tags(it.get("title"), tags)
+                pid = it.get("id")
+                if not pid:
+                    # tanpa id, link tidak bisa dibentuk -> jangan simpan
+                    # baris yang pasti mati
+                    continue
+                hit = norm_tags(it.get("text"), tags)
                 c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags)
                              values(?,?,?,?,?,?,?,?)
                              on conflict(platform,post_id) do update set
                                caption=excluded.caption, tags=excluded.tags,
                                relevan=max(post.relevan, excluded.relevan)""",
-                          ("tiktok", it.get("id"), aid, it.get("uploadedAt"),
-                           it.get("title") or "", "Video", 1 if hit else 0, ",".join(hit)))
+                          ("tiktok", pid, aid, waktu_iso(it.get("createTime")),
+                           it.get("text") or "", "Video", 1 if hit else 0, ",".join(hit)))
                 c.execute("""insert or replace into metrik
                              (platform,post_id,captured_at,likes,comments,views,shares,like_disembunyikan)
                              values(?,?,?,?,?,?,?,0)""",
-                          ("tiktok", it.get("id"), now, it.get("likes"),
-                           it.get("comments"), it.get("views"), it.get("shares")))
+                          ("tiktok", pid, now, it.get("diggCount"),
+                           it.get("commentCount"), it.get("playCount"),
+                           it.get("shareCount")))
                 n += 1
             if n:
                 catat(c, "tiktok", u, "ok", f"{n} video", now)

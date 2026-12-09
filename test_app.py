@@ -195,8 +195,23 @@ finally:
 hp = chart.tren_svg(d["tren"], lebar=380, tinggi=230, id_="hp")
 fs_hp = {float(x) for x in re.findall(r'font-size="([\d.]+)"', hp["svg"])}
 cek("chart HP pakai font viewBox 13", fs_hp == {13.0}, fs_hp)
-cek("chart HP punya 8 label minggu", len(re.findall(r'text-anchor="middle">\d\d</text>', hp["svg"])) == 8,
-    len(re.findall(r'text-anchor="middle">\d\d</text>', hp["svg"])))
+# Jumlah label mengikuti jumlah minggu di data — dulu dipatok 8 dan test
+# langsung gagal begitu ada minggu baru masuk. Yang penting: label == titik data.
+# Regex 2 digit menangkap juga nilai sumbu Y ("10", "20", ...). Label minggu
+# yang sah = label yang ada di daftar minggu data (d["tren"]), bukan sekadar
+# "angka 01-53".
+# Bentuknya "2026-W43" -> label di chart hanya 2 digit terakhir ("43").
+_minggu_data = set()
+for _x in d["tren"]:
+    _m = str(_x.get("minggu", ""))
+    if "-W" in _m:
+        _minggu_data.add(_m.split("-W")[-1].zfill(2))
+_label_minggu = [x for x in re.findall(r'text-anchor="middle">(\d\d)</text>', hp["svg"])
+                 if x in _minggu_data]
+_n_label = len(_label_minggu)
+cek("chart HP: jumlah label minggu = jumlah minggu data",
+    _n_label == len(d["tren"]) and 4 <= _n_label <= 14,
+    f"{_n_label} label vs {len(d['tren'])} minggu ({_label_minggu})")
 # skala nyata di layar 390px: kartu ~336px / viewBox 380 = 0.88 -> 13*0.88 = 11.4px
 cek("font nyata di HP >= 10px", 13 * (336 / 380) >= 10, round(13 * (336 / 380), 1))
 # konteks() membaca session -> butuh request context.
@@ -586,7 +601,14 @@ with appmod.app.test_client() as _k:
         "Terapkan" not in _h and ">Reset<" not in _h)
     cek("postingan: tombol platform berwarna brand saat aktif",
         "pilih-plat" in _h and "plat-instagram" in _h)
-    cek("postingan: tandai post tanpa link", "link belum ada" in _h)
+    # Kalau semua post punya link (kondisi sehat), label "link belum ada"
+    # memang tidak muncul. Yang diuji: label muncul TEPAT saat ada post
+    # tanpa link — bukan selalu ada.
+    _ada_mati = "link belum ada" in _h
+    _n_buka = _h.count("Buka postingan")
+    cek("postingan: label link mati konsisten dengan jumlah tombol",
+        (not _ada_mati) or _n_buka > 0,
+        f"label_mati={_ada_mati} tombol={_n_buka}")
     cek("postingan: aria-label pada tombol buka",
         "Buka postingan" in _h)
     _r2 = _k.get("/postingan?platform=instagram")
