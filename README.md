@@ -24,6 +24,7 @@ lalu mengubahnya jadi skor yang bisa dipertanggungjawabkan di rapat prodi.
 <a href="docs/screenshots/dashboard.png"><img src="docs/screenshots/hero-kecil.png" alt="Dashboard UBBG Monitoring" width="100%"></a>
 
 <sub>Klik gambar untuk ukuran penuh · data nyata dari akun dosen, bukan mockup</sub>
+<sub>Nama &amp; username dosen **diblur** — data orang, repo ini publik</sub>
 
 </div>
 
@@ -268,6 +269,7 @@ Ini bagian yang biasanya disembunyikan. Di sini ditulis.
 | **Data mulai 1 Des 2026** | Post lebih tua sengaja tidak diambil: web mulai dipakai Desember, dan tanpa batas ini skor bisa dihitung dari post bertahun lalu |
 | **Satu post = satu pemilik** | Post kolaborasi Instagram tampil di dua profil; DB menyimpan satu baris, jadi hanya terhitung untuk satu dosen |
 | **Skor dosen tanpa data = 0** | Ditandai "Perlu Perhatian", bukan disembunyikan |
+| **Screenshot diblur** | Nama & username dosen disamarkan di dokumentasi. Angka, skor, dan struktur data tetap asli |
 
 ---
 
