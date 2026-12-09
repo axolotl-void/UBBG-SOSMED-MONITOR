@@ -23,7 +23,11 @@
 <div class="kepala">
   <div>
     <h1>Selamat datang, <em>Ketua Prodi</em></h1>
-    <div class="sub">Ringkasan kinerja media sosial dosen · {{ d.periode }}{% if d.berjalan %}, periode masih berjalan{% endif %}</div>
+    <div class="sub">Ringkasan kinerja media sosial dosen · {{ d.periode }}{% if d.berjalan %}, periode masih berjalan{% endif %}
+      {# waktu data diambil: jawaban jujur untuk "apakah ini realtime?".
+         Angkanya dari snapshot terakhir, bukan live dari Instagram/TikTok. #}
+      {% if d.snapshot %}<span class="sub-snap">· data per {{ d.snapshot }}</span>{% endif %}
+    </div>
   </div>
   <div class="aksi">
     <a class="tombol ghost" href="/export/kinerja.csv" download>{{ ikon('laporan', 15) }} Unduh laporan</a>
@@ -33,30 +37,41 @@
 
 <div class="stat-grid">
   {{ stat('dosen', 'Dosen terpantau', k.dosen_terpantau, 'punya post relevan bulan ini',
-          warna='netral', angka=k.dosen_terpantau,
+          spark_svg=spark.dosen|sparkline(warna='#3f5d63'), warna='netral', angka=k.dosen_terpantau,
           meter=k.target.dosen_cakupan,
           meter_label='cakupan · ' ~ k.dosen_terpantau ~ '/' ~ k.target.dosen_terdaftar ~ ' dosen') }}
   {{ stat('post', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten,
           spark.konten|sparkline(warna='#12B981'), warna='hijau', angka=k.konten,
           meter=k.target.konten,
           meter_label='target · ' ~ k.konten ~ '/' ~ k.target.konten_target ~ ' post') }}
-  {{ stat('hati', 'Interaksi', k.interaksi|rupiah, 'like + komentar + share', k.delta_interaksi,
+  {# Sumber angka ditulis eksplisit. Sebelumnya "260" tanpa keterangan apa pun
+     sehingga tidak bisa dipertanggungjawabkan: 260 dari siapa, berapa post? #}
+  {{ stat('hati', 'Interaksi', k.interaksi|rupiah,
+          k.interaksi_like|rupiah ~ ' like · ' ~ k.interaksi_komentar|rupiah ~ ' komentar · '
+            ~ k.interaksi_share|rupiah ~ ' share',
+          k.delta_interaksi,
           spark.interaksi|sparkline(warna='#3B82F6'), warna='biru', angka=k.interaksi,
           meter=k.target.interaksi,
-          meter_label='target · ' ~ (k.interaksi|rupiah) ~ '/' ~ (k.target.interaksi_target|rupiah)) }}
+          meter_label='target · ' ~ (k.interaksi|rupiah) ~ '/' ~ (k.target.interaksi_target|rupiah),
+          meter_note=k.interaksi_post ~ ' post relevan dari ' ~ k.interaksi_dosen ~ ' dosen') }}
   {# sparkline hanya kalau ada datanya. Deret 8 nol (views NULL) akan
      tergambar sebagai garis tipis abu dan terbaca seperti "chart rusak",
      padahal artinya belum diukur. #}
+  {# Tayangan = TOTAL VIEW, bukan jumlah penonton unik. Instagram tidak
+     mempublikasikan views untuk foto, jadi angka ini hanya dari TikTok.
+     Keterangan menyebut berapa post yang diukur supaya "9" tidak ambigu. #}
   {{ stat('mata', 'Tayangan',
           (k.tayangan_tiktok|rupiah) if k.ada_views else '—',
-          'TikTok saja — IG tidak publikasikan views' if k.ada_views
+          'total view TikTok, bukan penonton unik' if k.ada_views
           else 'view TikTok belum tersedia di snapshot ini', k.delta_tayangan,
           (spark.tayangan|sparkline(warna='#F59E0B')) if k.ada_views else None,
           warna='amber', angka=k.tayangan_tiktok if k.ada_views else None,
           meter=(k.target.tayangan if k.ada_views else None),
           meter_label=('target · ' ~ (k.tayangan_tiktok|rupiah) ~ '/' ~ (k.target.tayangan_target|rupiah))
                       if k.ada_views else None,
-          meter_note=None if k.ada_views else 'belum bisa dihitung — data view kosong') }}
+          meter_note=((k.tayangan_post|string) ~ '/' ~ (k.tayangan_total_post|string)
+                      ~ ' post diukur · IG tanpa views')
+                     if k.ada_views else 'belum bisa dihitung — data view kosong') }}
 </div>
 
 <div class="grid">

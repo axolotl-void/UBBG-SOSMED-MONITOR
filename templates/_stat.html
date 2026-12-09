@@ -48,6 +48,9 @@
       <span class="meter-angka">{{ ('%g'|format(meter))|replace('.', ',') }}%</span>
     </div>
     <div class="meter-rel"><span style="width:{{ [meter, 100]|min }}%"></span></div>
+    {# catatan sumber boleh tampil BARENG meter: dulu hanya muncul kalau meter
+       kosong, sehingga rincian "dari berapa post" tidak pernah terlihat. #}
+    {% if meter_note %}<div class="meter-catatan">{{ meter_note }}</div>{% endif %}
   </div>
   {% elif meter_note %}
   {# tanpa angka: tampilkan keterangan status, jangan bar kosong palsu.

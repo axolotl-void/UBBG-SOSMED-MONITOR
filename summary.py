@@ -207,21 +207,51 @@ def summary():
             return None
         return round((now_v - prev_v) / prev_v * 100)
 
-    pembanding = {a["nama"] for a in CFG["accounts"] if a.get("pembanding")}
+    # Perbandingan HARUS case-insensitive: config menulis "UBBG Official"
+    # sedangkan DB menyimpan "Ubbg Official". Dengan pencocokan persis, akun
+    # pembanding lolos filter dan ikut dihitung sebagai dosen — terbukti
+    # menyumbang 250 dari 260 interaksi di kartu KPI.
+    pembanding = {a["nama"].strip().lower()
+                  for a in CFG["accounts"] if a.get("pembanding")}
+
+    def bukan_pembanding(p):
+        return (p["nama"] or "").strip().lower() not in pembanding
 
     # KPI hanya menghitung dosen, bukan akun pembanding — kalau tidak, angka kartu
     # tidak akan sama dengan jumlah kolom tabel (temuan saat review UI).
-    rel_dosen = [p for p in rel_periode if p["nama"] not in pembanding]
-    rel_prev_dosen = [p for p in rel_prev if p["nama"] not in pembanding]
+    rel_dosen = [p for p in rel_periode if bukan_pembanding(p)]
+    rel_prev_dosen = [p for p in rel_prev if bukan_pembanding(p)]
     tot = lambda lst, k: sum((p.get(k) or 0) for p in lst)
     kpi = {
         "dosen_terpantau": len({p["nama"] for p in rel_dosen}),
         "konten": len(rel_dosen),
-        "interaksi": tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),
-        "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_dosen),
+        "interaksi": (tot(rel_dosen, "likes") + tot(rel_dosen, "comments")
+                      + tot(rel_dosen, "shares")),
+        # rincian agar angka bisa dipertanggungjawabkan: "260" itu dari mana
+        "interaksi_like": tot(rel_dosen, "likes"),
+        "interaksi_komentar": tot(rel_dosen, "comments"),
+        "interaksi_share": tot(rel_dosen, "shares"),
+        "interaksi_post": len(rel_dosen),
+        "interaksi_dosen": len({p["nama"] for p in rel_dosen}),
+        # Tayangan HANYA dihitung dari post yang benar-benar punya angka views.
+        # Instagram tidak mempublikasikan views untuk foto, jadi post IG tidak
+        # boleh masuk penyebut maupun pembilang — kalau ikut, angkanya tampak
+        # "kecil" padahal sebenarnya memang tidak diukur.
+        "tayangan_tiktok": sum((p.get("views") or 0) for p in rel_dosen
+                               if p.get("views") is not None),
         # views 100% NULL di snapshot ini -> tampilkan "—", bukan "0".
         # "0 tayangan" menyiratkan sudah diukur dan hasilnya nol; itu berbeda.
         "ada_views": any(p.get("views") is not None for p in rel_dosen),
+        # rincian sumber: berapa post yang diukur dan total tayangannya.
+        # Tanpa ini, "9" tidak bisa dipertanggungjawabkan — 9 apa?
+        "tayangan_post": sum(1 for p in rel_dosen if p.get("views") is not None),
+        "tayangan_total_post": len(rel_dosen),
+        "tayangan_platform": sorted({
+            p["platform"] for p in rel_dosen if p.get("views") is not None}),
+        # post relevan yang views-nya belum terisi (IG foto / belum dipindai)
+        "tayangan_tanpa_data": sum(1 for p in rel_dosen if p.get("views") is None),
+        "tayangan_dosen_ukur": len({p["nama"] for p in rel_dosen
+                                    if p.get("views") is not None}),
         "delta_konten": delta(len(rel_dosen), len(rel_prev_dosen)),
         "delta_interaksi": delta(
             tot(rel_dosen, "likes") + tot(rel_dosen, "comments") + tot(rel_dosen, "shares"),
@@ -258,8 +288,13 @@ def summary():
         "konten_target": target["post"] * max(jumlah_dosen, 1),
         "interaksi": _pct(kpi["interaksi"], target["engagement"] * max(jumlah_dosen, 1)),
         "interaksi_target": target["engagement"] * max(jumlah_dosen, 1),
-        "tayangan": _pct(kpi["tayangan_tiktok"], target["views"] * max(jumlah_dosen, 1)),
-        "tayangan_target": target["views"] * max(jumlah_dosen, 1),
+        # Target tayangan memakai jumlah DOSEN YANG DIUKUR, bukan semua dosen:
+        # dosen yang tidak punya post berview tidak mungkin mencapai target,
+        # sehingga persentasenya selalu tampak gagal padahal bukan salahnya.
+        "tayangan": _pct(kpi["tayangan_tiktok"],
+                         target["views"] * max(kpi["tayangan_dosen_ukur"], 1)),
+        "tayangan_target": target["views"] * max(kpi["tayangan_dosen_ukur"], 1),
+        "tayangan_dosen_ukur": kpi["tayangan_dosen_ukur"],
     }
 
     # ---------- platform ----------
@@ -280,6 +315,7 @@ def summary():
     dosen = defaultdict(lambda: {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
                                  "comments": 0, "shares": 0, "views": 0, "pmb": 0,
                                  "platform": set()})
+    # pembanding & bukan_pembanding sudah didefinisikan di atas (dipakai KPI)
     for p in posts:
         d = dosen[p["nama"]]
         d["post"] += 1
@@ -296,12 +332,13 @@ def summary():
             if pmb_tags & set((p["tags"] or "").split(",")):
                 d["pmb"] += 1
 
-    pembanding = {a["nama"] for a in CFG["accounts"] if a.get("pembanding")}
-    for nama in [a["nama"] for a in akun if a["nama"] not in pembanding]:
+    # buang akun pembanding dari daftar skor dosen (pencocokan case-insensitive)
+    for nama in [a["nama"] for a in akun if a["nama"].strip().lower() not in pembanding]:
         dosen.setdefault(nama, {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0,
                                 "comments": 0, "shares": 0, "views": 0, "pmb": 0, "platform": set()})
-    for nama in pembanding:
-        dosen.pop(nama, None)
+    for nama in list(dosen):
+        if nama.strip().lower() in pembanding:
+            dosen.pop(nama)
 
     maks = {
         "konten": max([d["post_periode"] for d in dosen.values()] + [1]),
@@ -379,8 +416,16 @@ def summary():
             acc[k] += sum((p.get(x) or 0) for x in bobot_list)
         return [{"minggu": w, "nilai": acc.get(w, 0)} for w in sorted(acc)][-8:]
 
+    # dosen aktif per minggu: kartu "Dosen terpantau" dulu satu-satunya kartu
+    # tanpa sparkline sehingga kaki kartunya kosong ~49px. Ini DATA NYATA
+    # (jumlah dosen berbeda yang posting di minggu itu), bukan hiasan.
+    _dosen_minggu = defaultdict(set)
+    for p in rel:
+        if p["_dt"] and bukan_pembanding(p):
+            _dosen_minggu[p["_dt"].strftime("%G-W%V")].add(p["nama"])
     spark = {
         "konten": [t["post"] for t in tren],
+        "dosen": [len(_dosen_minggu[w]) for w in sorted(_dosen_minggu)][-8:],
         "interaksi": [t["nilai"] for t in seri("interaksi", ("likes", "comments", "shares"))],
         "tayangan": [t["nilai"] for t in seri("tayangan", ("views",))],
         "pmb": [t["nilai"] for t in seri("pmb", ("pmb",))],

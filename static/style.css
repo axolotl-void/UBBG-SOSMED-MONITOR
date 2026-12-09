@@ -274,7 +274,8 @@ a:hover{text-decoration:underline}
 .kaca.gelap .nilai{color:#fff}
 
 /* ---------- kartu statistik ---------- */
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;
+  grid-auto-rows:1fr}  /* semua kartu satu tinggi, bukan per-baris */
 .stat{
   --k:#3f5d63;
   position:relative;overflow:hidden;
@@ -352,6 +353,15 @@ a:hover{text-decoration:underline}
   display:flex;align-items:baseline;justify-content:space-between;gap:8px;
   margin-bottom:5px;
 }
+/* catatan sumber di bawah meter: menjelaskan ANGKA DATANG DARI MANA
+   (dulu kartu menampilkan "260" tanpa keterangan apa pun) */
+.sub-snap{color:#94a3b8;white-space:nowrap}
+.meter-catatan{
+  margin-top:4px;font-size:10px;line-height:1.35;color:var(--mut);
+  letter-spacing:.01em;overflow-wrap:anywhere;
+}
+.stat .meter-label{overflow-wrap:anywhere;min-width:0}
+
 .stat .meter-label{
   /* 3.67:1 di kaca kartu (gagal AA). Digelapkan ke arah teks utama supaya
      >=4.5:1 untuk SEMUA warna aksen kartu, bukan cuma yang gelap. */
@@ -404,7 +414,12 @@ a:hover{text-decoration:underline}
 .pil-angka{
   display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:700;
   padding:2px 8px;border-radius:var(--r-pil);line-height:1.6;
+  /* pill harus boleh menyusut & membungkus: hint panjang seperti
+     "total view TikTok, bukan penonton unik" dulu meluber 43px di 390px
+     karena inline-flex tidak memecah teks. */
+  max-width:100%;min-width:0;
 }
+.stat .bawah > div > .pil-angka{white-space:normal;overflow-wrap:anywhere}
 .pil-angka.naik{background:#dcfce7;color:#15803d}
 .pil-angka.turun{background:#fee2e2;color:#b91c1c}
 /* #64748b = 4.34:1 (gagal AA). #4a5a6b = 6.46:1 */
