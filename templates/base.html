@@ -138,16 +138,45 @@ body{margin:0;background:#e8eaf0}
       <div class="crumb">FSTIK <span class="mut">›</span> Ilmu Komputer</div>
       <div class="cari">
         {{ ikon('cari', 15) }}
-        <input type="text" placeholder="Cari dosen atau akun…" id="cari-global"
-               aria-label="Cari" autocomplete="off">
+        <input type="text" placeholder="Cari dosen, #hashtag, atau halaman…" id="cari-global"
+               aria-label="Cari dosen, hashtag, atau halaman" autocomplete="off"
+               role="combobox" aria-expanded="false" aria-controls="hasil-cari">
         <kbd>⌘K</kbd>
+        <div class="hasil-cari" id="hasil-cari" role="listbox" hidden></div>
       </div>
       <div class="kanan">
         <span class="pill" title="Periode aktif">{{ d.periode }}{% if d.berjalan %} · berjalan{% endif %}</span>
-        <span class="ikon-tombol" title="Status pengumpulan: {{ jumlah_perhatian }} perlu ditindak">
-          {{ ikon('lonceng') }}
-          {% if jumlah_perhatian %}<span class="titik"></span>{% endif %}
-        </span>
+        {# Lonceng: dulu <span> mati yang hanya punya tooltip. Sekarang
+           <details> supaya isinya bisa dibuka, dan tiap butir menautkan ke
+           halaman yang tepat — jumlah di badge bukan hiasan. #}
+        <details class="notif">
+          <summary class="ikon-tombol" title="Perlu ditindak: {{ jumlah_perhatian }}"
+                   aria-label="Notifikasi: {{ jumlah_perhatian }} perlu ditindak">
+            {{ ikon('lonceng') }}
+            {% if jumlah_perhatian %}<span class="titik">{{ jumlah_perhatian }}</span>{% endif %}
+          </summary>
+          <div class="notif-panel">
+            <div class="notif-kepala">
+              <b>Perlu ditindak</b>
+              <span class="mut">{{ jumlah_perhatian }} hal</span>
+            </div>
+            <div class="notif-daftar">
+            {% for x in d.perhatian %}
+            <a class="notif-butir" href="{{ x.tautan }}">
+              <span class="notif-ikon nk-{{ x.jenis }}"></span>
+              <span class="notif-isi">
+                <span class="notif-teks">{{ x.teks }}</span>
+                <span class="notif-detail">{{ x.detail }}</span>
+              </span>
+              <span class="notif-panah" aria-hidden="true">›</span>
+            </a>
+            {% else %}
+            <div class="notif-kosong">Tidak ada yang perlu ditindak.</div>
+            {% endfor %}
+            </div>
+            <a class="notif-kaki" href="/status">Buka halaman status →</a>
+          </div>
+        </details>
         <div class="avatar">
           <div class="bulat">{{ (pengguna.nama or 'Pengguna')|inisial }}</div>
           <div>
@@ -188,24 +217,108 @@ body{margin:0;background:#e8eaf0}
   </main>
 </div>
 <script>
-// ⌘K / Ctrl+K fokus ke kotak cari
-document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    const c = document.getElementById('cari-global');
-    if (c) c.focus();
+/* Pencarian global + panel notifikasi.
+   Dulu: cari hanya menyaring elemen [data-cari] di halaman itu, jadi di
+   halaman tanpa tabel (Pengaturan, Target, Laporan) mengetik tidak melakukan
+   apa pun — terlihat rusak. Sekarang bertanya ke /cari sehingga hasilnya
+   nyata di semua halaman. */
+(function () {
+  const cari = document.getElementById('cari-global');
+  const panel = document.getElementById('hasil-cari');
+  let timer = null, aktif = -1, butir = [];
+
+  function tutup() {
+    if (!panel) return;
+    panel.hidden = true;
+    cari.setAttribute('aria-expanded', 'false');
+    aktif = -1;
   }
-});
-// pencarian sederhana: saring baris tabel & kartu berdasarkan teks
-const cari = document.getElementById('cari-global');
-if (cari) {
-  cari.addEventListener('input', () => {
-    const q = cari.value.trim().toLowerCase();
-    document.querySelectorAll('[data-cari]').forEach(el => {
-      el.style.display = !q || el.dataset.cari.toLowerCase().includes(q) ? '' : 'none';
+
+  function gambar(hasil, pesan) {
+    butir = hasil || [];
+    if (!butir.length) {
+      panel.replaceChildren(Object.assign(document.createElement('div'),
+        {className: 'hasil-kosong', textContent: pesan || 'Tidak ada yang cocok.'}));
+      panel.hidden = false;
+      cari.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    panel.innerHTML = butir.map((x, i) =>
+      '<a class="hasil-butir" role="option" href="' + x.tautan + '" data-i="' + i + '">'
+      + '<span class="hasil-jenis ' + x.jenis + '"></span>'
+      + '<span class="hasil-teks"><span class="hasil-judul"></span>'
+      + '<span class="hasil-ket"></span></span>'
+      + '<span class="hasil-panah" aria-hidden="true">\u203a</span></a>').join('');
+    // isi teks lewat textContent: nama dosen tidak boleh jadi HTML
+    panel.querySelectorAll('.hasil-butir').forEach((el, i) => {
+      el.querySelector('.hasil-jenis').textContent = butir[i].jenis;
+      el.querySelector('.hasil-judul').textContent = butir[i].judul;
+      el.querySelector('.hasil-ket').textContent = butir[i].ket;
     });
+    const kaki = document.createElement('div');
+    kaki.className = 'hasil-kaki';
+    kaki.textContent = butir.length + ' hasil';
+    panel.appendChild(kaki);
+    panel.hidden = false;
+    cari.setAttribute('aria-expanded', 'true');
+  }
+
+  function sorot(i) {
+    const semua = panel.querySelectorAll('.hasil-butir');
+    semua.forEach(el => el.classList.remove('aktif'));
+    if (i < 0 || i >= semua.length) { aktif = -1; return; }
+    aktif = i;
+    semua[i].classList.add('aktif');
+    semua[i].scrollIntoView({block: 'nearest'});
+  }
+
+  if (cari) {
+    cari.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = cari.value.trim();
+      // saring baris tabel di halaman ini juga, kalau ada
+      const lq = q.toLowerCase();
+      document.querySelectorAll('[data-cari]').forEach(el => {
+        el.style.display = !lq || el.dataset.cari.toLowerCase().includes(lq) ? '' : 'none';
+      });
+      if (q.length < 2) { tutup(); return; }
+      timer = setTimeout(() => {
+        fetch('/cari?q=' + encodeURIComponent(q))
+          .then(r => r.json())
+          .then(d => gambar(d.hasil, d.pesan))
+          .catch(tutup);
+      }, 180);
+    });
+
+    cari.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault(); sorot(Math.min(aktif + 1, butir.length - 1));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault(); sorot(Math.max(aktif - 1, 0));
+      } else if (e.key === 'Enter') {
+        const pilih = aktif >= 0 ? panel.querySelectorAll('.hasil-butir')[aktif] : null;
+        if (pilih) { e.preventDefault(); window.location.href = pilih.getAttribute('href'); }
+      } else if (e.key === 'Escape') {
+        tutup(); cari.blur();
+      }
+    });
+  }
+
+  // klik di luar menutup panel cari & notifikasi
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.cari')) tutup();
+    if (!e.target.closest('.notif')) {
+      document.querySelectorAll('.notif[open]').forEach(d => d.removeAttribute('open'));
+    }
   });
-}
+
+  // ⌘K / Ctrl+K memfokuskan kotak cari
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && cari) {
+      e.preventDefault(); cari.focus(); cari.select();
+    }
+  });
+})();
 </script>
 <script src="{{ url_for('static', filename='transisi.js') }}" defer></script>
 <script src="{{ url_for('static', filename='ke_dashboard.js') }}" defer></script>

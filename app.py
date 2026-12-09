@@ -317,6 +317,81 @@ def tarik_data():
     return redirect(url_for("data_dosen"))
 
 
+@app.route("/cari")
+def cari():
+    """Pencarian global: dosen, akun, dan post.
+
+    Kenapa endpoint, bukan hanya menyaring baris tabel: pencarian lama hanya
+    menyembunyikan baris yang sudah ada di halaman (atribut data-cari). Di
+    halaman tanpa tabel (Pengaturan, Target, Laporan) mengetik tidak
+    melakukan apa pun — terlihat rusak.
+
+    Hasil dikembalikan sebagai JSON kecil; UI menampilkan daftar di bawah
+    kotak cari.
+    """
+    q = (request.args.get("q") or "").strip().lower()
+    if len(q) < 2:
+        return {"hasil": [], "pesan": "ketik minimal 2 huruf"}
+
+    hasil = []
+    konek = db.buka(DB)
+    konek.row_factory = sqlite3.Row
+
+    # 1. dosen / akun — satu baris per DOSEN, bukan per akun.
+    #    Tanpa group by, dosen dengan IG+TikTok muncul dua kali di daftar.
+    for r in konek.execute("""
+            select a.nama,
+                   group_concat(distinct a.platform) as plat,
+                   sum((select count(*) from post p where p.akun_id=a.id)) as n
+            from akun a
+            where lower(a.nama) like ? or lower(a.username) like ?
+            group by a.nama
+            order by a.nama limit 6""", (f"%{q}%", f"%{q}%")):
+        # group_concat tidak menjamin urutan, dan pemisahnya koma rapat
+        # ("tiktok,instagram") => rapikan: label platform + pemisah ', '
+        nama_plat = {"instagram": "Instagram", "tiktok": "TikTok",
+                     "facebook": "Facebook"}
+        plat = sorted({nama_plat.get(x, x.title())
+                       for x in (r["plat"] or "").split(",") if x})
+        hasil.append({
+            "jenis": "dosen",
+            "judul": r["nama"],
+            "ket": f"{' + '.join(plat) or '-'} · {r['n'] or 0} post",
+            "tautan": "/data-dosen",
+        })
+
+    # 2. hashtag yang dikenal
+    for tag in smod.CFG["hashtags"]:
+        if q.lstrip("#") in tag.lower():
+            n = konek.execute("select count(*) from post where lower(tags) like ?",
+                              (f"%{tag.lower()}%",)).fetchone()[0]
+            hasil.append({
+                "jenis": "tag",
+                "judul": f"#{tag}",
+                "ket": f"{n} post memakai tag ini",
+                "tautan": f"/postingan?tag=ya",
+            })
+
+    # 3. halaman menu
+    for kunci, tautan, _ikon, label in (
+            ("dashboard", "/dashboard", "", "Dashboard"),
+            ("kinerja", "/kinerja", "", "Kinerja Dosen"),
+            ("platform", "/platform", "", "Analisis Platform"),
+            ("target", "/target", "", "Target & Penilaian"),
+            ("dosen", "/data-dosen", "", "Data Dosen"),
+            ("status", "/status", "", "Status Pengumpulan"),
+            ("laporan", "/laporan", "", "Laporan"),
+            ("postingan", "/postingan", "", "Link Postingan"),
+            ("pengaturan", "/pengaturan", "", "Pengaturan"),
+            ("developer", "/developer", "", "Developer")):
+        if q in label.lower():
+            hasil.append({"jenis": "halaman", "judul": label,
+                          "ket": "buka halaman", "tautan": tautan})
+
+    konek.close()
+    return {"hasil": hasil[:10], "jumlah": len(hasil)}
+
+
 @app.route("/pengaturan", methods=["GET", "POST"])
 def pengaturan():
     if not _perlu_kelola():

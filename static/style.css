@@ -203,6 +203,10 @@ a:hover{text-decoration:underline}
 
 /* ---------- topbar ---------- */
 .topbar{
+  position:relative;z-index:120;   /* panel lonceng/cari harus di atas kartu
+                                      konten: .utama > .kaca ber-animasi
+                                      transform (fill-mode:both) sehingga
+                                      membentuk stacking context sendiri */
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   background:var(--kaca);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   border:1px solid var(--garis);border-radius:var(--r-pil);
@@ -891,4 +895,131 @@ footer a{color:var(--mut)}
   .aksi-post .tombol{width:100%;text-align:center;justify-content:center}
   .saring-item{min-width:0;flex:1 1 46%}
   .saring-aksi{flex:1 1 100%}
+}
+
+
+/* ===========================================================================
+   Topbar: panel notifikasi + hasil pencarian
+   Dua-duanya memakai <details>/div kecil supaya bekerja tanpa JS, dan posisinya
+   absolut terhadap pemicunya — bukan fixed, supaya tidak melayang jauh saat
+   halaman di-scroll.
+   =========================================================================== */
+
+/* ---------- lonceng ---------- */
+.notif{position:relative}
+.notif > summary{
+  list-style:none;cursor:pointer;
+}
+.notif > summary::-webkit-details-marker{display:none}
+.notif > summary::marker{content:""}
+/* badge angka: sebelumnya titik kosong tanpa makna */
+.notif .titik{
+  position:absolute;top:6px;right:6px;
+  min-width:15px;height:15px;padding:0 4px;
+  display:grid;place-content:center;
+  font-size:9px;font-weight:800;line-height:1;
+  color:#fff;background:#dc2626;border-radius:999px;
+  border:1.5px solid #fff;
+  font-variant-numeric:tabular-nums;
+}
+.notif[open] > summary{background:#eef1f5}
+
+.notif-panel{
+  position:absolute;right:0;top:calc(100% + 8px);
+  width:326px;max-width:calc(100vw - 24px);
+  background:#fff;border:1px solid #e6e8ee;border-radius:14px;
+  box-shadow:0 18px 40px -18px rgba(20,22,30,.28), 0 2px 6px rgba(20,22,30,.06);
+  z-index:80;
+  display:flex;flex-direction:column;
+  border-radius:14px;overflow:hidden;
+  max-height:min(70vh, 460px);
+}
+.notif-kepala{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 13px;border-bottom:1px solid #f0f2f6;
+  font-size:11.5px;letter-spacing:.01em;flex:none;
+}
+.notif-kepala b{font-size:12px}
+/* daftar butir bisa di-scroll kalau perhatian menumpuk;
+   tanpa ini butir ke-4 dst terpotong tanpa tanda */
+.notif-daftar{
+  overflow-y:auto;max-height:min(58vh, 380px);
+}
+.notif-butir{
+  display:flex;align-items:flex-start;gap:9px;
+  padding:10px 13px;text-decoration:none;color:inherit;
+  border-bottom:1px solid #f6f7f9;
+  transition:background .15s ease;
+}
+.notif-butir:hover{background:#f8fafb;text-decoration:none}
+.notif-butir:focus-visible{outline:2px solid var(--aksen);outline-offset:-2px}
+/* Ukuran ikon dikunci: aturan global .tag{padding:3px 10px} dan
+   .kosong{padding:26px} dulu membuat ikon melebar 22x8 dan 52x52 saat nama
+   class-nya bertabrakan. Sekarang class berawalan nk- dan ukurannya dipatok. */
+.notif-ikon{
+  width:7px;height:7px;min-width:7px;min-height:7px;
+  padding:0;border:0;box-sizing:border-box;
+  border-radius:50%;flex:none;margin-top:6px;
+  background:#94a3b8;
+}
+.notif-ikon.nk-kolektor{background:#dc2626}
+.notif-ikon.nk-tag{background:#d97706}
+.notif-ikon.nk-kosong{background:#2563eb}
+.notif-isi{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.notif-teks{font-size:12px;font-weight:650;color:var(--tx);line-height:1.35}
+.notif-detail{font-size:10.5px;color:var(--mut);line-height:1.4;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notif-panah{color:#c4c9d2;font-size:14px;flex:none;margin-top:1px}
+.notif-kosong{padding:18px 13px;font-size:11.5px;color:var(--mut);text-align:center}
+.notif-kaki{
+  display:block;padding:9px 13px;text-align:center;flex:none;
+  border-top:1px solid #f0f2f6;
+  font-size:11px;font-weight:700;color:var(--aksen);text-decoration:none;
+  background:#fafbfc;
+}
+.notif-kaki:hover{background:#f3f6f7;text-decoration:none}
+
+/* ---------- pencarian ---------- */
+.cari{position:relative}
+.hasil-cari{
+  position:absolute;left:0;right:0;top:calc(100% + 6px);
+  background:#fff;border:1px solid #e6e8ee;border-radius:12px;
+  box-shadow:0 16px 34px -16px rgba(20,22,30,.26);
+  z-index:80;overflow:hidden;max-height:340px;overflow-y:auto;
+}
+.hasil-butir{
+  display:flex;align-items:center;gap:9px;
+  padding:8px 11px;text-decoration:none;color:inherit;
+  border-bottom:1px solid #f6f7f9;
+}
+.hasil-butir:last-child{border-bottom:0}
+.hasil-butir:hover,.hasil-butir.aktif{background:#f5f9fa;text-decoration:none}
+.hasil-butir:focus-visible{outline:2px solid var(--aksen);outline-offset:-2px}
+.hasil-jenis{
+  font-size:8.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  padding:2px 6px;border-radius:5px;flex:none;
+  background:#eef1f5;color:#5b6470;
+}
+.hasil-jenis.dosen{background:#e7f0ec;color:#26603f}
+.hasil-jenis.tag{background:#fdf2e3;color:#8a5a12}
+.hasil-jenis.halaman{background:#e9edf7;color:#3c4a72}
+.hasil-teks{min-width:0;flex:1;display:flex;flex-direction:column}
+.hasil-judul{font-size:12px;font-weight:650;color:var(--tx);line-height:1.3;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hasil-ket{font-size:10.5px;color:var(--mut);line-height:1.35;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hasil-kosong{padding:14px 11px;font-size:11.5px;color:var(--mut);text-align:center}
+/* panah kanan: tanpa ini baris terlihat menggantung di panel lebar */
+.hasil-panah{color:#c4c9d2;font-size:14px;flex:none;margin-left:auto}
+/* kaki hasil: jumlah temuan, supaya user tahu ada berapa */
+.hasil-kaki{
+  padding:6px 11px;font-size:10px;font-weight:600;color:var(--mut);
+  background:#fafbfc;border-top:1px solid #f0f2f6;text-align:center;
+  letter-spacing:.02em;
+}
+
+@media (max-width:760px){
+  .notif-panel{position:fixed;left:10px;right:10px;width:auto;top:auto;
+    margin-top:6px}
+  .hasil-cari{position:fixed;left:10px;right:10px;top:auto;margin-top:6px}
 }
