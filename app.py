@@ -6,7 +6,7 @@ Tidak ada angka contoh: semua dari ubbg.db.
 Dev    : python3 app.py            -> http://127.0.0.1:8110
 Produksi: gunicorn -w 4 -b 127.0.0.1:8110 app:app
 """
-import csv, io, json, os, sqlite3, sys, urllib.parse
+import csv, datetime, io, json, os, sqlite3, sys, urllib.parse
 import db
 from markupsafe import escape
 
@@ -17,6 +17,7 @@ import akun_input
 import auth
 import chart
 import kredensial
+import notif
 import summary as smod
 from summary import DB, HERE, summary
 
@@ -392,6 +393,27 @@ def cari():
     return {"hasil": hasil[:10], "jumlah": len(hasil)}
 
 
+@app.route("/notif/baca", methods=["POST"])
+def notif_baca():
+    """Tandai butir notifikasi sudah dilihat, lalu arahkan ke tujuannya.
+
+    Kenapa bukan DELETE permanen: butir "perhatian" diturunkan dari data
+    (mis. "11 post tanpa hashtag"). Kalau dihapus, masalahnya tetap ada tapi
+    tidak pernah muncul lagi — alat audit jadi buta. Dengan sidik, butir
+    kembali sebagai "baru" begitu angkanya berubah (11 -> 12), dan hilang
+    sendiri kalau masalahnya benar-benar selesai.
+    """
+    tujuan = request.form.get("lanjut") or "/dashboard"
+    # cegah open redirect: hanya path internal
+    if not tujuan.startswith("/") or tujuan.startswith("//"):
+        tujuan = "/dashboard"
+    sidik = (request.form.get("sidik") or "").strip()
+    if sidik:
+        notif.tandai(DB, session.get("user", ""), [sidik],
+                     datetime.datetime.now().isoformat(timespec="seconds"))
+    return redirect(tujuan)
+
+
 @app.route("/pengaturan", methods=["GET", "POST"])
 def pengaturan():
     if not _perlu_kelola():
@@ -486,6 +508,21 @@ def pengaturan():
                            aku=(session.get("user") or "").lower())
 
 
+def _perhatian_bertanda(daftar):
+    """Lengkapi tiap butir perhatian dengan sidik + status sudah dibaca."""
+    try:
+        dibaca = notif.dibaca(DB, session.get("user", ""))
+    except Exception:
+        dibaca = set()          # notifikasi tidak boleh mematikan halaman
+    hasil = []
+    for x in daftar:
+        y = dict(x)
+        y["sidik"] = notif.sidik(x)
+        y["dibaca"] = y["sidik"] in dibaca
+        hasil.append(y)
+    return hasil
+
+
 def konteks(aktif, d):
     parts = [(p["nama"], p["post"],
               chart.WARNA_PLATFORM.get(p["nama"].lower(),
@@ -527,12 +564,17 @@ def konteks(aktif, d):
                             if kom["pmb"] is not None else None),
              "dasar": f"{nm['pmb']} post bertag PMB"},
         ]
+    kartu_perhatian = _perhatian_bertanda(d["perhatian"])
     return {
         "d": d, "aktif": aktif,
         "pengguna": {"user": session.get("user", ""),
                      "nama": session.get("nama", ""),
                      "peran": session.get("peran", "")},
-        "jumlah_perhatian": len(d["perhatian"]),
+        # Notifikasi: tiap butir diberi sidik + status dibaca. Badge hanya
+        # menampilkan yang BELUM dibaca, seperti notifikasi pada umumnya.
+        "perhatian_kartu": kartu_perhatian,
+        "jumlah_perhatian": len(d["perhatian"]),   # total (dipakai halaman status)
+        "jumlah_baru": sum(1 for x in kartu_perhatian if not x["dibaca"]),
         "warna_status": chart.WARNA_STATUS,
         "warna_log": chart.WARNA_LOG,
         "nada": chart.NADA,

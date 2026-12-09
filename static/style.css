@@ -960,11 +960,25 @@ footer a{color:var(--mut)}
 .notif-daftar{
   overflow-y:auto;max-height:min(58vh, 380px);
 }
+.notif-form{margin:0}
 .notif-butir{
-  display:flex;align-items:flex-start;gap:9px;
+  display:flex;align-items:flex-start;gap:9px;width:100%;
   padding:10px 13px;text-decoration:none;color:inherit;
-  border-bottom:1px solid #f6f7f9;
-  transition:background .15s ease;
+  border:0;border-bottom:1px solid #f6f7f9;background:none;
+  font:inherit;text-align:left;cursor:pointer;
+  transition:background .15s ease, opacity .2s ease;
+}
+/* sudah dilihat: tetap ada (masalahnya mungkin belum beres) tapi meredup,
+   supaya mata langsung tertuju ke yang BARU */
+.notif-butir.sudah{opacity:.62;background:#fbfcfd}
+.notif-butir.sudah .notif-teks{font-weight:600;color:#5b6470}
+/* "dilihat" bukan "selesai": masalahnya mungkin belum beres. Karena itu
+   penanda netral, bukan centang hijau yang menyiratkan tuntas. */
+.notif-tanda{
+  flex:none;margin-top:1px;font-size:8.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;
+  color:#6b7280;background:#eef1f5;border-radius:4px;padding:2px 5px;
+  white-space:nowrap;
 }
 .notif-butir:hover{background:#f8fafb;text-decoration:none}
 .notif-butir:focus-visible{outline:2px solid var(--aksen);outline-offset:-2px}

@@ -104,8 +104,8 @@ body{margin:0;background:#e8eaf0}
          aria-label="{{ label }}" {% if aktif == kunci %}aria-current="page"{% endif %}>
         {{ ikon(ik) }}
         <span class="tip">{{ label }}</span>
-        {% if kunci == 'status' and jumlah_perhatian %}
-          <span class="notif">{{ jumlah_perhatian }}</span>
+        {% if kunci == 'status' and jumlah_baru %}
+          <span class="notif">{{ jumlah_baru }}</span>
         {% endif %}
       </a>
       {% endfor %}
@@ -150,26 +150,38 @@ body{margin:0;background:#e8eaf0}
            <details> supaya isinya bisa dibuka, dan tiap butir menautkan ke
            halaman yang tepat — jumlah di badge bukan hiasan. #}
         <details class="notif">
-          <summary class="ikon-tombol" title="Perlu ditindak: {{ jumlah_perhatian }}"
-                   aria-label="Notifikasi: {{ jumlah_perhatian }} perlu ditindak">
+          <summary class="ikon-tombol"
+                   title="{% if jumlah_baru %}{{ jumlah_baru }} belum dibaca dari {{ jumlah_perhatian }} hal{% else %}Tidak ada notifikasi baru{% endif %}"
+                   aria-label="Notifikasi: {{ jumlah_baru }} belum dibaca">
             {{ ikon('lonceng') }}
-            {% if jumlah_perhatian %}<span class="titik">{{ jumlah_perhatian }}</span>{% endif %}
+            {% if jumlah_baru %}<span class="titik">{{ jumlah_baru }}</span>{% endif %}
           </summary>
           <div class="notif-panel">
             <div class="notif-kepala">
               <b>Perlu ditindak</b>
-              <span class="mut">{{ jumlah_perhatian }} hal</span>
+              <span class="mut">
+                {% if jumlah_baru %}{{ jumlah_baru }} baru · {% endif %}{{ jumlah_perhatian }} hal
+              </span>
             </div>
             <div class="notif-daftar">
-            {% for x in d.perhatian %}
-            <a class="notif-butir" href="{{ x.tautan }}">
-              <span class="notif-ikon nk-{{ x.jenis }}"></span>
-              <span class="notif-isi">
-                <span class="notif-teks">{{ x.teks }}</span>
-                <span class="notif-detail">{{ x.detail }}</span>
-              </span>
-              <span class="notif-panah" aria-hidden="true">›</span>
-            </a>
+            {% for x in perhatian_kartu %}
+            {# form, bukan <a>: mengklik menandai butir ini sudah dilihat
+               (POST /notif/baca) lalu lanjut ke tujuannya. Butir yang sudah
+               dibaca tetap terlihat tapi meredup, dan badge tak menghitungnya. #}
+            <form method="post" action="/notif/baca" class="notif-form">
+              <input type="hidden" name="sidik" value="{{ x.sidik }}">
+              <input type="hidden" name="lanjut" value="{{ x.tautan }}">
+              <button type="submit" class="notif-butir{{ ' sudah' if x.dibaca }}"
+                      aria-label="{{ x.teks }}{{ ' — sudah dilihat' if x.dibaca else '' }}: {{ x.detail }}">
+                <span class="notif-ikon nk-{{ x.jenis }}"></span>
+                <span class="notif-isi">
+                  <span class="notif-teks">{{ x.teks }}</span>
+                  <span class="notif-detail">{{ x.detail }}</span>
+                </span>
+                {% if x.dibaca %}<span class="notif-tanda" title="sudah dilihat, belum tentu beres">dilihat</span>{% endif %}
+                <span class="notif-panah" aria-hidden="true">›</span>
+              </button>
+            </form>
             {% else %}
             <div class="notif-kosong">Tidak ada yang perlu ditindak.</div>
             {% endfor %}
