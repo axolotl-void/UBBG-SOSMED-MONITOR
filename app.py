@@ -13,6 +13,7 @@ from markupsafe import escape
 from flask import (Flask, Response, flash, make_response, redirect,
                    render_template, request, session, url_for)
 
+import akun_input
 import auth
 import chart
 import kredensial
@@ -632,13 +633,21 @@ def data_dosen_post():
             pesan = (f"Akun @{baris[2]} ({baris[1]}) dihapus"
                      + (f" beserta {n_post} post." if n_post else "."))
     elif request.form.get("nama"):
-        # Username selalu disimpan huruf kecil. Apify mengembalikan username
-        # huruf kecil, jadi menyimpan "MUKHROEJI" membuat pencocokan gagal dan
-        # akun tampak "tidak ada" padahal valid.
+        # Terima username polos, @handle, atau URL profil. Semua dinormalkan
+        # ke username huruf kecil — Apify mengembalikan username huruf kecil,
+        # jadi menyimpan "MUKHROEJI" atau URL mentah membuat pencocokan gagal
+        # dan akun tampak "tidak ada" padahal valid.
+        user, ket = akun_input.username_dari(
+            request.form.get("username"), request.form.get("platform"))
+        if not user:
+            flash(f"Username tidak valid: {ket}.", "gagal")
+            konek.close()
+            return redirect(url_for("data_dosen"))
         konek.execute("insert or ignore into akun(nama,platform,username) values(?,?,?)",
-                      (request.form["nama"], request.form["platform"],
-                       request.form["username"].lstrip("@").strip().lower()))
-        pesan = "Akun ditambahkan."
+                      (request.form["nama"], request.form["platform"], user))
+        pesan = f"Akun @{user} ditambahkan ({ket})."
+        if konek.total_changes == 0:
+            pesan = f"Akun @{user} sudah terdaftar di platform itu."
     else:
         pesan = "Tidak ada yang diubah."
     konek.commit()
@@ -651,6 +660,7 @@ def data_dosen_impor():
     teks = request.form.get("csv") or ""
     konek = db.buka(DB)
     baru = lewat = 0
+    ditolak = []
     for raw in teks.strip().splitlines():
         kol = [k.strip() for k in raw.split(",")]
         if len(kol) < 2 or not kol[0]:
@@ -658,9 +668,15 @@ def data_dosen_impor():
         nama = kol[0]
         if nama.lower() in ("nama", "name"):  # header
             continue
-        # huruf kecil: Apify mencocokkan berdasarkan username persis
-        ig = (kol[1].lstrip("@").strip().lower()) if len(kol) > 1 else ""
-        tt = (kol[2].lstrip("@").strip().lower()) if len(kol) > 2 else ""
+        # Terima URL maupun username di kolom impor. Yang tidak valid
+        # dicatat, bukan dibuang diam-diam — pengguna perlu tahu baris mana
+        # yang tidak masuk.
+        ig, ket_ig = akun_input.username_dari(kol[1]) if len(kol) > 1 else (None, "")
+        tt, ket_tt = akun_input.username_dari(kol[2]) if len(kol) > 2 else (None, "")
+        for _asal, _ket in ((kol[1] if len(kol) > 1 else "", ket_ig),
+                            (kol[2] if len(kol) > 2 else "", ket_tt)):
+            if _asal and _ket and _ket not in ("username", "kosong") and not _ket.startswith("dari URL"):
+                ditolak.append(f"baris {nama}: {_asal} — {_ket}")
         for plat, user in (("instagram", ig), ("tiktok", tt)):
             if not user:
                 continue
@@ -670,7 +686,12 @@ def data_dosen_impor():
             baru += cur.rowcount
             lewat += 0 if cur.rowcount else 1
     konek.commit()
-    flash(f"Impor selesai: {baru} akun baru, {lewat} dilewati (sudah ada).")
+    pesan = f"Impor selesai: {baru} akun baru, {lewat} dilewati (sudah ada)."
+    if ditolak:
+        pesan += " Tidak masuk: " + "; ".join(ditolak[:3])
+        if len(ditolak) > 3:
+            pesan += f" (+{len(ditolak) - 3} lagi)"
+    flash(pesan, "gagal" if ditolak else "ok")
     return redirect(url_for("data_dosen"))
 
 

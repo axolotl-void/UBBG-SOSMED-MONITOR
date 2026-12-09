@@ -105,7 +105,8 @@
       </div>
       <div style="margin-bottom:10px">
         <label class="f" for="username">Username</label>
-        <input id="username" name="username" required placeholder="tanpa @">
+        <input id="username" name="username" required
+               placeholder="username, @username, atau tempel URL profil">
       </div>
       {# Platform: 3 tombol, bukan dropdown. Dropdown butuh 2 klik (buka lalu
          pilih) dan menyembunyikan pilihan. Radio + label = satu klik, dan
@@ -143,8 +144,8 @@
         placeholder="Ully Muzakir,ully.muzakir,ullymuzakir&#10;Lili Kasmini,prof.lili.kasmini,prof.lili.kasmini&#10;Ahmad Nasriadi,,ahmad_nasriadi"></textarea>
       <div style="margin-top:12px"><button class="aksen" type="submit">
         {{ ikon('cek', 15) }} Impor</button></div>
-      <div class="huruf" style="margin-top:10px">Satu dosen satu baris. Kosongkan kolom kalau
-        tidak punya akun di platform itu. Header <code>nama,instagram,tiktok</code> boleh ikut,
+      <div class="huruf" style="margin-top:10px">Satu dosen satu baris. Kolom username boleh berisi
+        username atau URL profil. Kosongkan kolom kalau tidak punya akun di platform itu. Header <code>nama,instagram,tiktok</code> boleh ikut,
         akan dilewati. Baris ganda diabaikan.</div>
     </form>
   </div>

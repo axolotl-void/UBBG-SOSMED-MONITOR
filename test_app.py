@@ -617,6 +617,34 @@ _home = open(os.path.join(os.path.dirname(DB), "templates/base.html")).read()
 cek("base: flash gagal dibedakan", "flash-gagal" in _home)
 
 
+
+# ---------- normalisasi input akun (username / @handle / URL) ----------
+import akun_input as _ai
+_kasus = [
+    ("mukhroeji", "mukhroeji"),
+    ("@mukhroeji", "mukhroeji"),
+    ("MUKHROEJI", "mukhroeji"),
+    ("https://www.instagram.com/mukhroeji/", "mukhroeji"),
+    ("https://www.instagram.com/mukhroeji/?hl=id", "mukhroeji"),
+    ("https://instagram.com/mukhroeji", "mukhroeji"),
+    ("https://www.tiktok.com/@ullymuzakir", "ullymuzakir"),
+    ("https://www.tiktok.com/@ullymuzakir?lang=id", "ullymuzakir"),
+]
+for _masuk, _harap in _kasus:
+    _u, _ = _ai.username_dari(_masuk)
+    cek(f"normalisasi: {_masuk[:38]!r} -> {_harap}", _u == _harap, _u)
+
+_tolak = [
+    ("https://www.instagram.com/p/DgpCP9gpt_A/", "tautan postingan"),
+    ("https://youtube.com/watch?v=x", "URL tidak dikenali"),
+    ("nama dengan spasi", "hanya boleh"),
+    ("", "kosong"),
+]
+for _masuk, _kata in _tolak:
+    _u, _ket = _ai.username_dari(_masuk)
+    cek(f"tolak: {_masuk[:34]!r} ({_kata})",
+        _u is None and _kata in _ket, _ket)
+
 # ---------- hapus akun (data-dosen) ----------
 import shutil as _sh
 _dbt = DB + ".hapus"
