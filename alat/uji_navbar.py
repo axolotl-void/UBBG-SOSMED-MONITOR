@@ -4,6 +4,21 @@ import re
 import requests
 
 B = "http://127.0.0.1:8110"
+
+# Uji ini memeriksa badge notifikasi, jadi butuh keadaan "ada yang belum
+# dibaca". Tanpa reset, menjalankannya SETELAH uji_baca (yang membaca semua)
+# membuat badge kosong dan uji gagal padahal aplikasinya benar.
+import sys as _sys
+_sys.path.insert(0, "/Users/yogiprasetyasadewa/03_Proyek/UBBG-SOSMED-MONITOR")
+try:
+    import db as _db
+    _c = _db.buka()
+    _c.execute("delete from notif_dibaca")
+    _c.commit()
+    _c.close()
+except Exception as _e:
+    print(f"(tidak bisa reset penanda dibaca: {_e})")
+
 s = requests.Session()
 s.post(B + "/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"},
        allow_redirects=True)
