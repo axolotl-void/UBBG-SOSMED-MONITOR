@@ -811,6 +811,15 @@ def data_dosen():
     # Form tambah/hapus disembunyikan untuk peran yang tidak berhak, supaya
     # tombol yang pasti ditolak tidak dipajang.
     k["boleh_kelola"] = _perlu_kelola()
+
+    # ?ubah=<id> membuka panel sunting untuk satu akun. Divalidasi ke DB:
+    # id dari query string tidak boleh dipakai apa adanya, dan akun yang tidak
+    # ada cukup diabaikan (panel tidak muncul) daripada menampilkan form kosong.
+    k["ubah"] = None
+    ubah_id = request.args.get("ubah", type=int)
+    if ubah_id and k["boleh_kelola"]:
+        k["ubah"] = next((x for x in akun if x["id"] == ubah_id), None)
+
     return render_template("data_dosen.html", **k)
 
 
@@ -838,6 +847,90 @@ def _data_dosen_post():
         konek.execute("update akun set terverifikasi=1 where platform=? and username=?",
                       (request.form["platform"], request.form["username"]))
         pesan = f"Akun @{request.form['username']} ditandai terverifikasi."
+    elif request.form.get("aksi") == "ubah":
+        # Ubah akun tanpa menghapus post-nya. Dulu satu-satunya jalan adalah
+        # hapus + tambah ulang — dan itu ikut menghapus seluruh post akun,
+        # jadi skor dosen hilang hanya karena username salah ketik.
+        #
+        # Dua bentuk masukan, satu penanganan:
+        #   - form baris (modal): id + nama + platform + username
+        #   - form panel "Ubah akun": nama_lama + platform_lama + username_lama
+        aid = request.form.get("id", type=int)
+        if aid:
+            baris = konek.execute(
+                "select id, nama, platform, username from akun where id=?",
+                (aid,)).fetchone()
+        else:
+            baris = konek.execute(
+                """select id, nama, platform, username from akun
+                   where platform=? and username=?""",
+                ((request.form.get("platform_lama") or "").strip().lower(),
+                 (request.form.get("username_lama") or "").strip().lower())
+            ).fetchone()
+
+        if not baris:
+            pesan = "Akun tidak ditemukan — mungkin sudah dihapus."
+        else:
+            PLATFORM_SAH = {"instagram", "tiktok", "facebook"}
+            plat = (request.form.get("platform") or baris[2]).strip().lower()
+            nama = (request.form.get("nama") or "").strip() or baris[1]
+            mentah = (request.form.get("username") or "").strip()
+
+            if plat not in PLATFORM_SAH:
+                konek.close()
+                flash(f"Platform '{plat}' tidak dikenal.", "gagal")
+                return redirect(url_for("data_dosen"))
+
+            if not mentah:
+                user = baris[3]
+            else:
+                user, ket = akun_input.username_dari(mentah, plat)
+                if not user:
+                    konek.close()
+                    flash(f"Username tidak valid: {ket}.", "gagal")
+                    return redirect(url_for("data_dosen"))
+
+            # Bentrok dengan akun LAIN (bukan dirinya sendiri) harus ditolak
+            # dengan pesan jelas. Tanpa cek ini, unique(platform,username)
+            # memicu IntegrityError -> halaman 500.
+            bentrok = konek.execute(
+                "select nama from akun where platform=? and username=? and id<>?",
+                (plat, user, baris[0])).fetchone()
+            if bentrok:
+                konek.close()
+                flash(f"Akun @{user} di {plat} sudah terdaftar untuk "
+                      f"{bentrok[0]}. Gunakan username lain.", "gagal")
+                return redirect(url_for("data_dosen"))
+
+            berubah = []
+            if nama != baris[1]:
+                berubah.append("nama")
+            if plat != baris[2]:
+                berubah.append("platform")
+            if user != baris[3]:
+                berubah.append("username")
+
+            if not berubah:
+                pesan = f"Akun @{baris[3]} tidak berubah."
+            else:
+                konek.execute(
+                    "update akun set nama=?, platform=?, username=? where id=?",
+                    (nama, plat, user, baris[0]))
+                # metrik & post menyimpan `platform` sebagai kolom sendiri.
+                # Kalau platform diganti tapi kolom itu tidak ikut, post lama
+                # jadi yatim: tidak muncul di rincian platform mana pun.
+                if plat != baris[2]:
+                    konek.execute("update post set platform=? where akun_id=?",
+                                  (plat, baris[0]))
+                    konek.execute(
+                        """update metrik set platform=? where post_id in
+                           (select post_id from post where akun_id=?)""",
+                        (plat, baris[0]))
+                n_post = konek.execute(
+                    "select count(*) from post where akun_id=?",
+                    (baris[0],)).fetchone()[0]
+                pesan = (f"Akun @{baris[3]} diperbarui ({', '.join(berubah)}). "
+                         f"{n_post} post tetap utuh.")
     elif request.form.get("aksi") == "hapus":
         # Hapus akun BESERTA post & metriknya.
         # Tanpa ini, post yatim tetap dihitung di dashboard/peringkat padahal

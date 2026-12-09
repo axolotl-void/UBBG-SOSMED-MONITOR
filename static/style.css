@@ -649,8 +649,8 @@ button:hover,.tombol:hover{transform:translateY(-2px);
   box-shadow:0 10px 20px -10px rgba(28,27,69,.6);text-decoration:none}
 button.aksen{background:linear-gradient(135deg,var(--aksen),#85868a);
   box-shadow:0 8px 20px -10px #717174cc}
-button.ghost{background:#fff;color:var(--navy);border:1px solid #e3e5eb}
-button.ghost:hover{background:#f8faff}
+button.ghost,a.ghost{background:#fff;color:var(--navy);border:1px solid #e3e5eb}
+button.ghost:hover,a.ghost:hover{background:#f8faff}
 /* tombol hapus: merah tenang, bukan merah menyala — ini aksi permanen,
    tapi tidak boleh lebih menarik perhatian daripada tombol utama. */
 button.ghost.bahaya{color:#8a3f3f;border-color:#e8d2d2}
@@ -659,7 +659,14 @@ button.ghost.bahaya:hover{background:#fdf4f4;border-color:#d9b5b5}
 .aksi-baris{display:flex;gap:6px;align-items:center;justify-content:flex-end;
   flex-wrap:nowrap}
 .aksi-baris form{margin:0}
-button.kecil{font-size:11px;padding:6px 12px}
+button.kecil,a.kecil{font-size:11px;padding:6px 12px}
+a.ghost.kecil{
+  display:inline-flex;align-items:center;gap:5px;border-radius:9px;
+  text-decoration:none;white-space:nowrap;
+  /* <a> tidak punya padding bawaan tombol; samakan tinggi dengan button.kecil
+     supaya sejajar saat berdampingan (terukur 25px vs 29px -> sekarang sama) */
+  padding:8px 12px;line-height:1;font-size:11px;
+}
 form.inline{display:inline}
 .huruf{font-size:10.5px;color:var(--mut);margin-top:5px}
 
@@ -1080,3 +1087,37 @@ footer a{color:var(--mut)}
   margin:0;background:#3f5d63;color:#fff;border-color:#3f5d63;
 }
 .baris-nilai button:hover{background:#33494e;border-color:#33494e}
+
+/* Panel Ubah akun (Data Dosen). Tampil di atas tabel saat ?ubah=<id>.
+   Latar lembut + garis kiri tegas: jelas ini mode sunting, bukan panel biasa. */
+.panel-ubah-akun{
+  margin:0 0 14px;padding:14px 16px;border-radius:12px;
+  background:#f4f6fa;border-left:3px solid #3f5d63;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;
+  align-items:end;
+}
+.panel-ubah-akun .kepala-ubah{
+  grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
+  gap:10px;margin-bottom:2px;
+}
+.panel-ubah-akun .kepala-ubah b{display:flex;align-items:center;gap:7px}
+.panel-ubah-akun .isi-ubah{display:flex;flex-direction:column;gap:4px}
+.panel-ubah-akun input,.panel-ubah-akun select{
+  padding:8px 10px;border:1px solid #d6d9e2;border-radius:8px;
+  background:#fff;font:inherit;font-size:12.5px;width:100%;
+}
+.panel-ubah-akun .aksi-ubah{
+  grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  margin-top:2px;
+}
+/* pemisah tipis supaya teks bantuan tidak terbaca sebagai bagian tombol */
+.panel-ubah-akun .aksi-ubah .mut{
+  padding-left:12px;border-left:1px solid #d6d9e2;
+}
+.panel-ubah-akun .aksi-ubah button{
+  background:#3f5d63;color:#fff;border-color:#3f5d63;
+}
+.panel-ubah-akun .aksi-ubah button:hover{background:#33494e}
+@media (max-width:820px){
+  .panel-ubah-akun{grid-template-columns:1fr}
+}

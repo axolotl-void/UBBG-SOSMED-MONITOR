@@ -160,6 +160,42 @@
     <h2>Akun terpantau</h2>
     <span class="kecil mut">akun yang belum terverifikasi punya tombol “Tandai benar” — klik setelah memastikan akun itu memang milik dosennya</span>
   </div>
+
+  {# Panel Ubah: tampil hanya saat ?ubah=<id> dibuka dari tombol baris.
+     Diletakkan di atas tabel, bukan melayang di dalam <td>, karena panel
+     absolut di dalam sel akan terpotong oleh overflow tabel. Tanpa JS:
+     tombol baris mengirim id lewat query string. #}
+  {% if ubah %}
+  <form method="post" action="/data-dosen" class="panel-ubah-akun">
+    <input type="hidden" name="aksi" value="ubah">
+    <input type="hidden" name="id" value="{{ ubah.id }}">
+    <div class="kepala-ubah">
+      <b>{{ ikon('ubah', 15) }} Ubah akun @{{ ubah.username }}</b>
+    </div>
+    <div class="isi-ubah">
+      <label class="f" for="ub-nama">Nama dosen</label>
+      <input id="ub-nama" name="nama" value="{{ ubah.nama }}" required>
+    </div>
+    <div class="isi-ubah">
+      <label class="f" for="ub-plat">Platform</label>
+      <select id="ub-plat" name="platform">
+        {% for nilai, label in [('instagram','Instagram'),('tiktok','TikTok'),('facebook','Facebook')] %}
+          <option value="{{ nilai }}" {% if ubah.platform == nilai %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="isi-ubah">
+      <label class="f" for="ub-user">Username</label>
+      <input id="ub-user" name="username" value="{{ ubah.username }}">
+    </div>
+    <div class="aksi-ubah">
+      <button class="kecil" type="submit">{{ ikon('cek', 13) }} Simpan perubahan</button>
+      <a class="ghost kecil" href="/data-dosen">Batal</a>
+      <span class="mut kecil">{{ ubah.jumlah_post }} post ikut pindah, tidak ada yang dihapus</span>
+    </div>
+  </form>
+  {% endif %}
+
   <div class="tabel-bungkus">
     <table>
       <thead><tr><th>Dosen</th><th>Platform</th><th>Username</th>
@@ -209,6 +245,9 @@
                 <button class="ghost kecil">Tandai benar</button>
               </form>
               {% endif %}
+              <a class="ghost kecil" href="/data-dosen?ubah={{ a.id }}"
+                 aria-label="Ubah akun {{ a.username }} di {{ a.platform }}">
+                {{ ikon('ubah', 13) }} Ubah</a>
               {# Hapus = tindakan permanen. Konfirmasi menyebut jumlah post
                  yang ikut terhapus, supaya tidak ada kejutan. #}
               <form class="inline" method="post" action="/data-dosen"

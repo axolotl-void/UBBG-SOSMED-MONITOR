@@ -1017,6 +1017,109 @@ if _nama_q:
     _cq.commit()
     _cq.close()
 
+# ---------- ubah akun: sunting tanpa menghapus post ----------
+# BUG yang dikunci: dulu satu-satunya cara memperbaiki username salah ketik
+# adalah hapus akun lalu tambah ulang — dan itu IKUT MENGHAPUS SELURUH POST,
+# jadi skor dosen hilang hanya karena salah ketik.
+_ku = _dbmod.buka_siap(appmod.DB)
+_ku.execute("insert or ignore into akun(nama,platform,username) "
+            "values('Uji Ubah','instagram','ubah_asal')")
+_ku.commit()
+_uid = _ku.execute("select id from akun where username='ubah_asal'").fetchone()[0]
+_ku.execute("insert or ignore into post(platform,post_id,akun_id,posted_at,"
+            "caption,tipe,relevan,tags) values('instagram','ubahp1',?,"
+            "'2026-12-05T00:00:00Z','x','Image',1,'ubgg')", (_uid,))
+_ku.execute("insert or ignore into metrik(platform,post_id,captured_at,likes,"
+            "comments,views,shares,like_disembunyikan) values('instagram',"
+            "'ubahp1','2026-12-09',5,1,0,0,0)")
+_ku.execute("insert or ignore into akun(nama,platform,username) "
+            "values('Uji Lain','instagram','ubah_lain')")
+_ku.commit()
+_uid2 = _ku.execute("select id from akun where username='ubah_lain'").fetchone()[0]
+_ku.close()
+
+_kp3 = appmod.app.test_client()
+masuk_kelola(_kp3)
+
+
+def _baca_akun(i):
+    _c = _dbmod.buka_siap(appmod.DB)
+    _r = _c.execute("select nama, platform, username from akun where id=?",
+                    (i,)).fetchone()
+    _c.close()
+    return _r
+
+# panel terbuka lewat ?ubah=<id>
+_hp = _kp3.get(f"/data-dosen?ubah={_uid}").get_data(as_text=True)
+cek("ubah: panel tampil lewat ?ubah=<id>", "panel-ubah-akun" in _hp)
+cek("ubah: nilai form terisi dari akun",
+    'value="ubah_asal"' in _hp)
+cek("ubah: tombol Ubah ada di baris tabel", "?ubah=" in _hp)
+
+# ganti username -> post harus utuh
+_c = _dbmod.buka_siap(appmod.DB)
+_n_post0 = _c.execute("select count(*) from post where akun_id=?",
+                      (_uid,)).fetchone()[0]
+_c.close()
+_kp3.post("/data-dosen", data={"aksi": "ubah", "id": _uid,
+                               "nama": "Uji Ubah", "username": "ubah_baru",
+                               "platform": "instagram"}, follow_redirects=True)
+cek("ubah: username berubah", _baca_akun(_uid)[2] == "ubah_baru")
+_c = _dbmod.buka_siap(appmod.DB)
+_n_post1 = _c.execute("select count(*) from post where akun_id=?",
+                      (_uid,)).fetchone()[0]
+_c.close()
+cek("ubah: post TIDAK terhapus", _n_post1 == _n_post0, f"{_n_post0} -> {_n_post1}")
+
+# ganti platform -> post & metrik ikut pindah
+_kp3.post("/data-dosen", data={"aksi": "ubah", "id": _uid,
+                               "nama": "Uji Ubah", "username": "ubah_baru",
+                               "platform": "tiktok"}, follow_redirects=True)
+_c = _dbmod.buka_siap(appmod.DB)
+_p_plat = _c.execute("select platform from post where akun_id=?",
+                     (_uid,)).fetchone()[0]
+_m_plat = _c.execute("select platform from metrik where post_id='ubahp1'").fetchone()[0]
+_c.close()
+cek("ubah: platform akun ikut berubah", _baca_akun(_uid)[1] == "tiktok")
+cek("ubah: platform post ikut", _p_plat == "tiktok", _p_plat)
+cek("ubah: platform metrik ikut", _m_plat == "tiktok", _m_plat)
+
+# bentrok dengan akun lain ditolak
+_sebelum = _baca_akun(_uid)
+_kp3.post("/data-dosen", data={"aksi": "ubah", "id": _uid,
+                               "nama": "Uji Ubah", "username": "ubah_lain",
+                               "platform": "instagram"}, follow_redirects=True)
+cek("ubah: bentrok username ditolak", _baca_akun(_uid) == _sebelum,
+    str(_baca_akun(_uid)))
+
+# masukan tidak sah tidak boleh mengubah data
+for _isi, _lbl in (({"username": "user name!", "platform": "instagram"}, "spasi"),
+                   ({"username": "ubah_baru", "platform": "myspace"}, "platform palsu")):
+    _seb = _baca_akun(_uid)
+    _kp3.post("/data-dosen", data={"aksi": "ubah", "id": _uid,
+                                   "nama": "Uji Ubah", **_isi},
+              follow_redirects=True)
+    cek(f"ubah: masukan {_lbl} ditolak", _baca_akun(_uid) == _seb,
+        str(_baca_akun(_uid)))
+
+# peran non-pengelola tidak bisa mengubah
+_kp4 = appmod.app.test_client()
+masuk(_kp4)                      # Pimpinan
+_seb = _baca_akun(_uid)
+_kp4.post("/data-dosen", data={"aksi": "ubah", "id": _uid,
+                               "nama": "Diselundupkan",
+                               "username": _seb[2], "platform": _seb[1]},
+          follow_redirects=True)
+cek("ubah: peran non-pengelola ditolak", _baca_akun(_uid) == _seb)
+
+# bersihkan
+_ku = _dbmod.buka_siap(appmod.DB)
+_ku.execute("delete from metrik where post_id='ubahp1'")
+_ku.execute("delete from post where post_id='ubahp1'")
+_ku.execute("delete from akun where id in (?,?)", (_uid, _uid2))
+_ku.commit()
+_ku.close()
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
