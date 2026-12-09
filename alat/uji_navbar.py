@@ -59,9 +59,13 @@ r = s.get(B + "/dashboard")
 h = r.text
 cek("dashboard 200", r.status_code == 200)
 cek("lonceng jadi <details class=notif>", 'class="notif"' in h)
-cek("badge notif berisi angka", re.search(r'class="titik">\d+<', h) is not None,
+# badge hanya muncul kalau ada yang BELUM dibaca -> jangan syaratkan angkanya
+cek("badge notif berupa span.titik (bila ada yang baru)",
+    'class="titik"' not in h or re.search(r'class="titik">\d+<', h) is not None,
     str(re.findall(r'class="titik">[^<]*<', h))[:60])
-cek("panel notif punya butir", 'class="notif-butir"' in h)
+cek("panel notif punya butir", 'class="notif-butir' in h)
+cek("tiap butir punya sidik + tujuan",
+    'name="sidik"' in h and 'name="lanjut"' in h)
 cek("kotak cari punya panel hasil", 'id="hasil-cari"' in h)
 cek("placeholder baru menyebut tag/halaman", "tag, atau halaman" in h)
 cek("aria-expanded ada", 'aria-expanded="false"' in h)
@@ -76,7 +80,8 @@ for hal in ("dashboard", "kinerja", "platform", "target", "data-dosen",
           f"notif={'class=' in rr.text and 'notif' in rr.text}")
 
 print("\n=== butir notif menautkan ke halaman nyata ===")
-tautan = re.findall(r'class="notif-butir" href="([^"]+)"', h)
+# butir sekarang <form> + hidden input name="lanjut" value="<tujuan>"
+tautan = re.findall(r'name="lanjut" value="([^"]+)"', h)
 print("   tautan:", tautan)
 for t in tautan:
     rr = s.get(B + t)

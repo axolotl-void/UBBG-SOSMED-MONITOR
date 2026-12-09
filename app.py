@@ -886,7 +886,22 @@ def target():
     if request.method == "POST":
         path = os.path.join(HERE, "config.json")
         kunci = ("konten", "jangkauan", "engagement", "kualitas", "pmb")
-        baru = {k: max(0, min(100, int(request.form.get(k) or 0))) for k in kunci}
+
+        def angka(nama):
+            """Baca satu bobot; nilai bukan angka -> 0 (bukan 500).
+
+            Dulu `int(request.form.get(k) or 0)` melempar ValueError untuk
+            masukan seperti "abc", sehingga halaman Target balas 500.
+            """
+            mentah = (request.form.get(nama) or "").strip()
+            if not mentah:
+                return 0
+            try:
+                return max(0, min(100, int(float(mentah))))
+            except (TypeError, ValueError):
+                return 0
+
+        baru = {k: angka(k) for k in kunci}
 
         # Total bobot HARUS 100. Tanpa ini, total 250 diterima dan skor jadi
         # tidak berarti: semua komponen bisa menyumbang jauh melebihi 100.
@@ -926,6 +941,21 @@ def csv_kinerja():
     return out.getvalue()
 
 
+def _waktu_rapi(iso):
+    """Normalisasi waktu ke 'YYYY-MM-DD HH:MM' supaya seragam & bisa diurutkan.
+
+    Sumbernya beda format: Instagram mengirim '...000Z', TikTok '+00:00'.
+    Dua bentuk itu jadi dua jenis TEKS di Excel -> tidak bisa diurutkan.
+    """
+    if not iso:
+        return ""
+    t = str(iso).replace("T", " ").replace("Z", "").replace("+00:00", "")
+    # buang milidetik
+    if "." in t:
+        t = t.split(".")[0]
+    return t[:16]
+
+
 def csv_post():
     c = db.buka(DB)
     out = io.StringIO()
@@ -939,7 +969,10 @@ def csv_post():
         left join metrik m on m.post_id = p.post_id and m.platform = p.platform
           and m.captured_at = (select max(captured_at) from metrik
                                where post_id = p.post_id and platform = p.platform)"""):
-        w.writerow([*r[:10], (r[10] or "").replace("\n", " ")[:300]])
+        # kolom 4 = waktu -> diseragamkan; caption dibersihkan dari baris baru
+        w.writerow([r[0], r[1], r[2], _waktu_rapi(r[3]), *r[4:10],
+                    (r[10] or "").replace("\n", " ").replace("\r", " ")[:300]])
+    c.close()
     return out.getvalue()
 
 

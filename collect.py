@@ -241,7 +241,14 @@ def main():
             # dalam rentang itu gagal "database is locked".
             c.commit()
         except Exception as e:
-            catat(c, "instagram", "-", "gagal", str(e)[:200], now)
+            # Satu run Instagram mencakup SEMUA akun. Kalau run-nya gagal,
+            # dulu dicatat username "-" sehingga notifikasi berbunyi
+            # "instagram/-" — tidak memberi tahu akun mana yang terdampak dan
+            # terlihat seperti akun rusak. Sekarang satu baris per akun, dengan
+            # sebab yang jelas.
+            for nama, u in ig:
+                catat(c, "instagram", u, "gagal",
+                      f"run API gagal untuk semua akun: {str(e)[:150]}", now)
             c.commit()
 
     # ---------- TikTok: 1 run per akun (keterbatasan apidojo) ----------
