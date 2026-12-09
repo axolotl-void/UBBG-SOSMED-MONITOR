@@ -855,6 +855,33 @@ cek("pembanding tidak masuk peringkat",
     not any("ub" in n.lower() and "official" in n.lower() for n in _nama_skor),
     str(_nama_skor)[:90])
 
+# ---------- favicon: harus publik & benar-benar gambar ----------
+# Chrome/Safari meminta /favicon.ico lebih dulu, sebelum membaca tag <link>.
+# Dua kesalahan yang pernah terjadi dan dikunci di sini:
+#   1. alamat ini 404 -> browser mempertahankan ikon lama dari cache
+#   2. rute ikut kena redirect login -> halaman login tampil tanpa ikon
+_kfav = appmod.app.test_client()
+_rfav = _kfav.get("/favicon.ico")
+cek("favicon.ico bisa diakses tanpa login", _rfav.status_code == 200,
+    f"status {_rfav.status_code}")
+cek("favicon.ico bukan halaman HTML",
+    _rfav.data[:4] != b"<!do" and len(_rfav.data) > 1000,
+    f"{len(_rfav.data)} byte")
+# ICO diawali 00 00 01 00
+cek("favicon.ico format ICO", _rfav.data[:4] == b"\x00\x00\x01\x00",
+    str(_rfav.data[:4]))
+_hfav = appmod.app.test_client()
+masuk(_hfav)
+_hal = _hfav.get("/dashboard")
+cek("halaman memuat tag icon", b'rel="icon"' in _hal.data)
+cek("tag icon menunjuk berkas logo UBBG",
+    b"logo-ubbg-favicon.svg" in _hal.data)
+# sisa aset ikon harus 200
+for _aset in ("logo-ubbg.svg", "logo-ubbg-favicon.svg", "favicon-32.png",
+              "apple-touch-icon.png", "icon-192.png", "site.webmanifest"):
+    _r = _hfav.get(f"/static/{_aset}")
+    cek(f"aset {_aset} tersaji", _r.status_code == 200, str(_r.status_code))
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

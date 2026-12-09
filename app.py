@@ -11,7 +11,8 @@ import db
 from markupsafe import escape
 
 from flask import (Flask, Response, flash, make_response, redirect,
-                   render_template, request, session, url_for)
+                   render_template, request, send_from_directory, session,
+                   url_for)
 
 import akun_input
 import auth
@@ -98,10 +99,13 @@ def periksa_csrf():
 
 
 # ---------------- login & sesi ----------------
-# Daftar rute yang boleh diakses TANPA login. Semua rute lain terkunci —
-# pendekatan "kunci semua, kecualikan sedikit" jauh lebih aman daripada
-# menambah @login_required satu per satu (mudah lupa saat menambah rute).
-BEBAS_LOGIN = {"login", "static"}
+# Rute yang boleh diakses TANPA login. Semua rute lain terkunci — pendekatan
+# "kunci semua, kecualikan sedikit" jauh lebih aman daripada menambah
+# @login_required satu per satu (mudah lupa saat menambah rute).
+#
+# `favicon` WAJIB di sini: browser memintanya sebelum pengguna masuk. Kalau
+# ikut dialihkan ke /login, halaman login sendiri tampil tanpa ikon.
+BEBAS_LOGIN = {"login", "static", "favicon"}
 
 
 @app.before_request
@@ -1009,6 +1013,20 @@ def export(nama):
 
 
 # ---------------- API ----------------
+@app.route("/favicon.ico")
+def favicon():
+    """Sajikan favicon dari /favicon.ico, bukan hanya lewat tag <link>.
+
+    Browser (terutama Chrome & Safari) meminta /favicon.ico lebih dulu. Dulu
+    alamat ini 404, dan akibatnya ikon lama bisa bertahan dari cache walau tag
+    <link> sudah menunjuk berkas baru. Mengarahkan ke satu berkas .ico yang
+    memuat 16/32/48/64 px membuat semua jalur permintaan konsisten.
+    """
+    return send_from_directory(app.static_folder, "favicon.ico",
+                               mimetype="image/x-icon",
+                               max_age=86400)
+
+
 @app.route("/api/summary")
 def api_summary():
     return Response(json.dumps(summary()), mimetype="application/json")
