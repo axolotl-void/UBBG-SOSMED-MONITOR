@@ -578,7 +578,17 @@ def dashboard():
 
 @app.route("/kinerja")
 def kinerja():
-    return render_template("kinerja.html", **konteks("kinerja", summary()))
+    """Kinerja dosen.
+
+    ?perlu=1 menyaring ke dosen yang belum punya post relevan bulan ini —
+    tujuan tautan dari notifikasi "N dosen tanpa post relevan". Tanpa ini
+    tautannya hanya membuka tabel penuh dan pengguna harus mencari sendiri.
+    """
+    d = summary()
+    perlu = request.args.get("perlu") == "1"
+    if perlu:
+        d["dosen"] = [x for x in d["dosen"] if not x.get("post_periode")]
+    return render_template("kinerja.html", perlu=perlu, **konteks("kinerja", d))
 
 
 @app.route("/platform")
@@ -588,7 +598,30 @@ def platform():
 
 @app.route("/status")
 def status():
-    return render_template("status.html", **konteks("status", summary()))
+    """Status pengumpulan.
+
+    Mendukung ?lihat=gagal|kosong|ok untuk MENYARING tabel log. Tanpa ini,
+    tautan dari notifikasi hanya membuka halaman yang sama dengan daftar
+    "Perlu ditindak" di atasnya — terasa seperti klik yang tidak jalan.
+    """
+    d = summary()
+    lihat = (request.args.get("lihat") or "").strip().lower()
+    if lihat not in ("gagal", "kosong", "ok"):
+        lihat = ""
+    # Statistik HARUS tetap dari seluruh log, bukan dari hasil saring.
+    # Kalau d["log"] dipotong, kartu "Akun diproses/Berhasil/Gagal" ikut
+    # berubah dan saling bertentangan (3 perlu ditindak dari 2 akun).
+    d["log_semua"] = d["log"]
+    d["hitung"] = {
+        "semua": len(d["log"]),
+        "ok": sum(1 for l in d["log"] if l["status"] == "ok"),
+        "gagal": sum(1 for l in d["log"] if l["status"] == "gagal"),
+        "kosong": sum(1 for l in d["log"] if l["status"] == "kosong"),
+        "lain": sum(1 for l in d["log"] if l["status"] not in ("ok", "gagal", "kosong")),
+    }
+    if lihat:
+        d["log"] = [l for l in d["log"] if l["status"] == lihat]
+    return render_template("status.html", lihat=lihat, **konteks("status", d))
 
 
 @app.route("/laporan")

@@ -60,6 +60,9 @@
 .stat.s-ok .nilai{color:#15803d}
 .stat.s-gagal .ikon{background:#fee2e2;color:#b91c1c}
 .stat.s-gagal .nilai{color:#b91c1c}
+/* kosong itu BUKAN gagal: provider berhasil, hanya tidak ada post */
+.stat.s-kosong .ikon{background:#e0e7ff;color:#3f4a8a}
+.stat.s-kosong .nilai{color:#3f4a8a}
 </style>
 {% endblock %}
 
@@ -67,7 +70,7 @@
 <div class="kepala">
   <div>
     <h1>Status <em>pengumpulan</em></h1>
-    <div class="sub">{{ d.snapshot or 'belum ada snapshot' }} · {{ d.log|length }} akun diproses</div>
+    <div class="sub">{{ d.snapshot or 'belum ada snapshot' }} · {{ d.hitung.semua }} akun diproses</div>
   </div>
   <div class="aksi">
     <a class="tombol ghost" href="/export/status.csv" download>{{ ikon('laporan', 15) }} Ekspor log</a>
@@ -75,32 +78,52 @@
   </div>
 </div>
 
+{% if lihat %}
+{# Kartu selalu menghitung SELURUH log; tabel di bawah sedang tersaring.
+   Tanpa keterangan ini, "4 akun diproses" di kartu vs 2 baris di tabel
+   terbaca seperti angka yang tidak nyambung. #}
+<div class="huruf" style="margin:-4px 0 2px">
+  Kartu di bawah = seluruh log. Tabel log sedang disaring:
+  <b>{{ lihat|upper }}</b> (<a href="/status">tampilkan semua</a>).
+</div>
+{% endif %}
 <div class="stat-grid">
   <div class="stat">
     <div class="atas"><div class="ikon">{{ ikon('status') }}</div><div class="label">Akun diproses</div></div>
-    <div class="nilai">{{ d.log|length }}</div>
+    <div class="nilai">{{ d.hitung.semua }}</div>
     <div class="bawah"><span class="huruf">snapshot terakhir</span></div>
   </div>
   <div class="stat s-ok">
     <div class="atas"><div class="ikon">{{ ikon('cek') }}</div>
       <div class="label">Berhasil</div></div>
-    <div class="nilai">{{ ok }}</div>
+    <div class="nilai">{{ d.hitung.ok }}</div>
     <div class="bawah"><span class="huruf">data masuk database</span></div>
   </div>
+  {# Gagal dan Kosong dipisah. Dulu satu kartu berlabel "Gagal" memuat
+     gagal+kosong, jadi terbaca "2 gagal" padahal 0 gagal dan 2 kosong —
+     orang mencari masalah yang tidak ada. #}
   <div class="stat s-gagal">
     <div class="atas"><div class="ikon">{{ ikon('peringatan') }}</div>
       <div class="label">Gagal</div></div>
-    <div class="nilai">{{ d.log|length - ok }}</div>
-    <div class="bawah"><span class="huruf">perlu dicek manual</span></div>
+    <div class="nilai">{{ d.hitung.gagal }}</div>
+    <div class="bawah"><span class="huruf">provider menolak / error</span></div>
+  </div>
+  <div class="stat s-kosong">
+    <div class="atas"><div class="ikon">{{ ikon('status') }}</div>
+      <div class="label">Kosong</div></div>
+    <div class="nilai">{{ d.hitung.kosong }}</div>
+    <div class="bawah"><span class="huruf">terbaca, tapi 0 post</span></div>
   </div>
   <div class="stat">
     <div class="atas"><div class="ikon">{{ ikon('lonceng') }}</div><div class="label">Perlu ditindak</div></div>
     <div class="nilai">{{ d.perhatian|length }}</div>
-    <div class="bawah"><span class="huruf">lihat daftar di bawah</span></div>
+    <div class="bawah"><span class="huruf" title="Bukan penjumlahan Gagal+Kosong: tiap butir beda jenis (log, hashtag, dosen tanpa post)">
+      {% if lihat %}<a href="/status">lihat daftar lengkap</a>
+      {% else %}log + hashtag + dosen{% endif %}</span></div>
   </div>
 </div>
 
-{% if d.perhatian %}
+{% if d.perhatian and not lihat %}
 <div class="grid sama">
   <div class="kaca">
     <div class="panel-kepala"><h2>Perlu ditindak</h2>
@@ -142,10 +165,16 @@
 </div>
 {% endif %}
 
-<div class="kaca">
+<div class="kaca" id="log">
   <div class="panel-kepala">
-    <h2>Log pengumpulan terakhir</h2>
-    <span class="kecil mut">{{ d.snapshot or '—' }}</span>
+    <h2>Log pengumpulan terakhir{% if lihat %}
+      <span class="badge-pil" style="background:{{ warna_log.get(lihat,'#6b7280') }};color:#fff;margin-left:6px">
+        {{ lihat|upper }}</span>{% endif %}</h2>
+    <span class="kecil mut">
+      {% if lihat %}
+        {{ d.log|length }} akun · <a href="/status">tampilkan semua</a>
+      {% else %}{{ d.snapshot or '—' }}{% endif %}
+    </span>
   </div>
   <div class="tabel-bungkus">
     <table>

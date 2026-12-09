@@ -226,7 +226,15 @@ def main():
                               ("instagram", x.get("shortCode"), now, likes,
                                x.get("commentsCount"), None, None, hidden))
                     n += 1
-                catat(c, "instagram", u, "ok", f"{n} post", now)
+                if n:
+                    catat(c, "instagram", u, "ok", f"{n} post", now)
+                else:
+                    # 0 post bisa berarti: belum posting sejak periode_mulai,
+                    # akun private, atau username salah. Sebut kemungkinannya
+                    # daripada bilang "ok" untuk hasil kosong.
+                    catat(c, "instagram", u, "kosong",
+                          "0 post sejak periode mulai (akun private / belum posting / username salah)",
+                          now)
             # Commit SETELAH satu run API selesai, bukan di akhir semua akun.
             # Sebelumnya commit hanya di akhir: collector memegang write lock
             # selama seluruh proses (3-5 menit), dan setiap simpan dari browser
@@ -282,7 +290,9 @@ def main():
             if n:
                 catat(c, "tiktok", u, "ok", f"{n} video", now)
             elif not c.execute("select 1 from kolektor_log where platform='tiktok' and username=? and status!='ok' and waktu=?", (u, now)).fetchone():
-                catat(c, "tiktok", u, "kosong", "0 video dikembalikan", now)
+                catat(c, "tiktok", u, "kosong",
+                      "0 video sejak periode mulai (akun private / belum posting / username salah)",
+                      now)
         except Exception as e:
             catat(c, "tiktok", u, "gagal", str(e)[:200], now)
             c.commit()

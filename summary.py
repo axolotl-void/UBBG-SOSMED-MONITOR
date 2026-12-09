@@ -453,11 +453,22 @@ def summary():
 
     # ---------- perlu perhatian ----------
     perhatian = []
-    gagal = [l for l in log if l["status"] != "ok"]
+    # "kosong" BUKAN "gagal": akun terbaca, hanya belum ada post di periode ini.
+    # Dulu keduanya digabung -> notif menulis "2 akun gagal diambil" padahal
+    # provider sukses dan yang terjadi cuma 0 post. Pesan salah membuat orang
+    # mencari masalah yang tidak ada.
+    gagal = [l for l in log if l["status"] == "gagal"]
+    kosong = [l for l in log if l["status"] == "kosong"]
     if gagal:
         perhatian.append({"jenis": "kolektor", "teks": f"{len(gagal)} akun gagal diambil",
                           "detail": ", ".join(f"{l['platform']}/{l['username']}" for l in gagal[:4]),
-                          "tautan": "/status", "aksi": "Lihat log"})
+                          "tautan": "/status?lihat=gagal#log", "aksi": "Lihat log"})
+    if kosong:
+        # tautan menuju TABEL LOG yang sudah tersaring, bukan kembali ke daftar
+        # "Perlu ditindak" di halaman yang sama (klik -> balik ke titik awal).
+        perhatian.append({"jenis": "kosong", "teks": f"{len(kosong)} akun tanpa post di periode ini",
+                          "detail": ", ".join(f"{l['platform']}/{l['username']}" for l in kosong[:4]),
+                          "tautan": "/status?lihat=kosong#log", "aksi": "Cek akunnya"})
     tanpa_tag = sum(1 for p in posts if not p["relevan"] and p["relevan_manual"] is None)
     if tanpa_tag:
         # tiap butir "perlu ditindak" harus PUNYA TUJUAN. Tanpa tautan, angka
@@ -468,9 +479,12 @@ def summary():
                           "tautan": "/postingan?tag=tidak", "aksi": "Lihat post"})
     nol = [b["nama"] for b in baris if b["post_periode"] == 0]
     if nol:
+        # Tujuan BEDA dari butir "post tanpa hashtag": yang ini soal dosen yang
+        # belum punya post relevan sama sekali, jadi yang dibuka halaman kinerja
+        # (di sana skornya 0 dan bisa dilihat per dosen), bukan daftar post.
         perhatian.append({"jenis": "kosong", "teks": f"{len(nol)} dosen tanpa post relevan bulan ini",
                           "detail": ", ".join(nol[:4]),
-                          "tautan": "/postingan?tag=tidak", "aksi": "Cek postingan"})
+                          "tautan": "/kinerja?perlu=1", "aksi": "Lihat kinerjanya"})
     belum_verif = len([a for a in akun if not a["terverifikasi"]])
     if belum_verif:
         perhatian.append({"jenis": "verifikasi", "teks": f"{belum_verif} akun belum diverifikasi",

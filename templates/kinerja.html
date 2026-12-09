@@ -140,7 +140,14 @@ details.rincian summary:hover{text-decoration:underline}
 <div class="kepala">
   <div>
     <h1>Kinerja <em>dosen</em></h1>
-    <div class="sub">Peringkat dan rincian perhitungan skor · {{ d.dosen|length }} dosen</div>
+    <div class="sub">
+      {% if perlu %}
+        Dosen yang belum punya post relevan bulan ini · {{ d.dosen|length }} dosen ·
+        <a href="/kinerja">tampilkan semua</a>
+      {% else %}
+        Peringkat dan rincian perhitungan skor · {{ d.dosen|length }} dosen
+      {% endif %}
+    </div>
   </div>
   <div class="aksi">
     <a class="tombol ghost" href="/export/kinerja.csv" download>{{ ikon('laporan', 15) }} Ekspor CSV</a>
