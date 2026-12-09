@@ -154,11 +154,13 @@
 <div class="kaca">
   <div class="panel-kepala">
     <h2>Akun terpantau</h2>
-    <span class="kecil mut">klik “Tandai benar” setelah memastikan akun milik dosen yang tepat</span>
+    <span class="kecil mut">akun yang belum terverifikasi punya tombol “Tandai benar” — klik setelah memastikan akun itu memang milik dosennya</span>
   </div>
   <div class="tabel-bungkus">
     <table>
-      <thead><tr><th>Dosen</th><th>Platform</th><th>Username</th><th>Post</th>
+      <thead><tr><th>Dosen</th><th>Platform</th><th>Username</th>
+        <th title="post tersimpan untuk akun ini saja">Post per akun</th>
+        <th title="jumlah post dari semua akun dosen ini">Total post</th>
         <th>Verifikasi</th><th></th></tr></thead>
       <tbody>
       {% for a in akun %}
@@ -167,9 +169,23 @@
             <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#3f5d63') }}">
               {{ a.nama|inisial }}</span>{{ a.nama }}
           </td>
-          <td style="text-transform:capitalize">{{ a.platform }}</td>
+          <td>{{ {'instagram':'Instagram','tiktok':'TikTok','facebook':'Facebook'}.get(a.platform, a.platform) }}</td>
           <td class="mut">@{{ a.username }}</td>
-          <td class="num">{{ a.jumlah_post }}</td>
+          <td class="num">
+            {{ a.jumlah_post }}
+            {% if a.jumlah_bulan and a.jumlah_bulan != a.jumlah_post %}
+              <span class="mut" style="font-size:10px;display:block">{{ a.jumlah_bulan }} bulan ini</span>
+            {% endif %}
+          </td>
+          <td class="num">
+            {# Total hanya ditulis di baris PERTAMA dosen itu. Mengulang angka
+               yang sama di tiap akun membuat terbaca seperti nilai per baris. #}
+            {# sufiks muncul di SETIAP baris dosen berakun banyak: kalau hanya
+               di baris pertama, baris kedua menampilkan angka sama tanpa
+               penjelasan dan terbaca sebagai angka akun itu sendiri. #}
+            <b>{{ a.total_dosen }}</b>
+            {% if a.akun_dosen > 1 %}<span class="mut" style="font-size:10px;display:block">dari {{ a.akun_dosen }} akun</span>{% endif %}
+          </td>
           <td>
             {% if a.terverifikasi %}
               <span class="badge-pil" style="background:#dcfce7;color:#15803d">

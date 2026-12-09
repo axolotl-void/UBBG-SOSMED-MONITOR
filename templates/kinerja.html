@@ -227,7 +227,8 @@ details.rincian summary:hover{text-decoration:underline}
       <thead><tr>
         <th class="kiri">#</th>
         <th class="kiri">Dosen</th>
-        <th class="rapi">Konten</th>
+        <th class="rapi" title="post relevan bulan ini — ini yang dipakai menghitung skor">Bulan ini</th>
+        <th class="rapi" title="semua post tersimpan sejak 1 Des 2026, angka dalam kurung = yang pakai hashtag resmi">Total post</th>
         <th class="rapi">Like</th>
         <th class="rapi">Komentar</th>
         {% if ada_views %}<th class="rapi">Tayangan</th>{% endif %}
@@ -258,13 +259,20 @@ details.rincian summary:hover{text-decoration:underline}
               <span class="ket">
                 <span class="nm" title="{{ x.nama }}">{{ x.nama }}</span>
                 <span class="chip">
-                  <span class="pill" title="{{ x.kelengkapan[0] }} dari {{ x.kelengkapan[1] }} post pakai hashtag resmi">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} hashtag</span>
+                  {% if x.kelengkapan[1] %}
+                    <span class="pill" title="{{ x.kelengkapan[0] }} dari {{ x.kelengkapan[1] }} post memakai hashtag resmi">{{ x.kelengkapan[0] }}/{{ x.kelengkapan[1] }} hashtag</span>
+                  {% else %}
+                    <span class="pill" title="belum ada post tersimpan untuk dosen ini">tanpa post</span>
+                  {% endif %}
                   {% for p in x.platform %}<span class="pill plat" title="{{ p|capitalize }}">{{ {'instagram':'IG','tiktok':'TT','facebook':'FB'}.get(p.lower(), p[:2]|upper) }}</span>{% endfor %}
                 </span>
               </span>
             </div>
           </td>
           <td class="rapi">{{ x.post_periode }}</td>
+          <td class="rapi" title="{{ x.post }} post tersimpan · {{ x.relevan }} di antaranya pakai hashtag resmi">
+            {{ x.post }}
+          </td>
           <td class="rapi">{{ x.likes|rupiah }}</td>
           <td class="rapi">{{ x.comments|rupiah }}</td>
           {% if ada_views %}<td class="rapi">{{ x.views|rupiah if x.views else '—' }}</td>{% endif %}

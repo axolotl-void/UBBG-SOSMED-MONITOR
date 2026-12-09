@@ -604,10 +604,29 @@ def konteks(aktif, d):
 def data_akun():
     c = db.buka(DB)
     c.row_factory = sqlite3.Row
-    return [dict(r) for r in c.execute("""
+    daftar = [dict(r) for r in c.execute("""
         select a.id, a.nama, a.platform, a.username, a.terverifikasi,
-               (select count(*) from post p where p.akun_id = a.id) as jumlah_post
+               (select count(*) from post p where p.akun_id = a.id) as jumlah_post,
+               (select count(*) from post p where p.akun_id = a.id
+                  and p.posted_at >= '2026-12-01') as jumlah_bulan,
+               (select count(*) from post p where p.akun_id = a.id
+                  and p.relevan = 1) as jumlah_relevan
         from akun a order by a.nama, a.platform""")]
+    c.close()
+
+    # total per DOSEN (gabungan semua platform). Tanpa ini, dosen dengan IG+TT
+    # hanya terlihat per baris akun dan angka totalnya harus dijumlah manual.
+    per_dosen = {}
+    for a in daftar:
+        t = per_dosen.setdefault(a["nama"], {"total": 0, "bulan": 0, "relevan": 0, "akun": 0})
+        t["total"] += a["jumlah_post"] or 0
+        t["bulan"] += a["jumlah_bulan"] or 0
+        t["relevan"] += a["jumlah_relevan"] or 0
+        t["akun"] += 1
+    for a in daftar:
+        a["total_dosen"] = per_dosen[a["nama"]]["total"]
+        a["akun_dosen"] = per_dosen[a["nama"]]["akun"]
+    return daftar, per_dosen
 
 
 # ---------------- halaman ----------------
@@ -750,7 +769,9 @@ def data_dosen():
     # kunci harus 'dosen' agar cocok dengan daftar nav di base.html;
     # sebelumnya 'data-dosen' -> tidak ada item sidebar yang aktif
     k = konteks("dosen", summary())
-    k["akun"] = data_akun()
+    akun, per_dosen = data_akun()
+    k["akun"] = akun
+    k["per_dosen"] = per_dosen
     return render_template("data_dosen.html", **k)
 
 
