@@ -606,6 +606,20 @@ def data_dosen():
 
 @app.route("/data-dosen", methods=["POST"])
 def data_dosen_post():
+    # Koneksi WAJIB ditutup lewat finally. Tanpa ini, exception apa pun
+    # (termasuk "database is locked") meninggalkan koneksi menggantung yang
+    # ikut menahan lock — dan masalahnya jadi berlipat.
+    try:
+        return _data_dosen_post()
+    except sqlite3.OperationalError as e:
+        if "locked" in str(e).lower():
+            flash("Database sedang dipakai proses lain (pengambilan data "
+                  "sedang berjalan). Coba lagi dalam beberapa detik.", "gagal")
+            return redirect(url_for("data_dosen"))
+        raise
+
+
+def _data_dosen_post():
     konek = db.buka(DB)
     if request.form.get("aksi") == "verif":
         konek.execute("update akun set terverifikasi=1 where platform=? and username=?",
@@ -651,6 +665,7 @@ def data_dosen_post():
     else:
         pesan = "Tidak ada yang diubah."
     konek.commit()
+    konek.close()
     flash(pesan)
     return redirect(url_for("data_dosen"))
 

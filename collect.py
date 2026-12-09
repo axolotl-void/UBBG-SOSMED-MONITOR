@@ -207,8 +207,14 @@ def main():
                                x.get("commentsCount"), None, None, hidden))
                     n += 1
                 catat(c, "instagram", u, "ok", f"{n} post", now)
+            # Commit SETELAH satu run API selesai, bukan di akhir semua akun.
+            # Sebelumnya commit hanya di akhir: collector memegang write lock
+            # selama seluruh proses (3-5 menit), dan setiap simpan dari browser
+            # dalam rentang itu gagal "database is locked".
+            c.commit()
         except Exception as e:
             catat(c, "instagram", "-", "gagal", str(e)[:200], now)
+            c.commit()
 
     # ---------- TikTok: 1 run per akun (keterbatasan apidojo) ----------
     for nama, u in tt:
@@ -247,12 +253,14 @@ def main():
                            it.get("commentCount"), it.get("playCount"),
                            it.get("shareCount")))
                 n += 1
+            c.commit()   # lepas lock segera, jangan tunggu semua akun
             if n:
                 catat(c, "tiktok", u, "ok", f"{n} video", now)
             elif not c.execute("select 1 from kolektor_log where platform='tiktok' and username=? and status!='ok' and waktu=?", (u, now)).fetchone():
                 catat(c, "tiktok", u, "kosong", "0 video dikembalikan", now)
         except Exception as e:
             catat(c, "tiktok", u, "gagal", str(e)[:200], now)
+            c.commit()
 
     c.commit()
     print(f"snapshot {now}")
