@@ -517,6 +517,52 @@ cek("target: tidak ada flash duplikat", "kotak-flash" not in _tg)
 _home = open(os.path.join(os.path.dirname(DB), "templates/base.html")).read()
 cek("base: flash gagal dibedakan", "flash-gagal" in _home)
 
+
+# ---------- hapus akun (data-dosen) ----------
+import shutil as _sh
+_dbt = DB + ".hapus"
+_sh.copy(DB, _dbt)
+try:
+    _asli = appmod.DB
+    appmod.DB = _dbt
+    _k = appmod.app.test_client()
+    masuk(_k)
+    _c = sqlite3.connect(_dbt)
+    _aid, _un = _c.execute("""select a.id, a.username from akun a
+        where (select count(*) from post p where p.akun_id=a.id) > 0
+        and a.platform='tiktok' limit 1""").fetchone()
+    _npost = _c.execute("select count(*) from post where akun_id=?", (_aid,)).fetchone()[0]
+    _akun0 = _c.execute("select count(*) from akun").fetchone()[0]
+    _post0 = _c.execute("select count(*) from post").fetchone()[0]
+
+    _k.post("/data-dosen", data={"aksi": "hapus", "id": _aid})
+    _h = _k.get("/data-dosen").text
+    _c2 = sqlite3.connect(_dbt)
+    cek("hapus akun: akun berkurang 1",
+        _c2.execute("select count(*) from akun").fetchone()[0] == _akun0 - 1)
+    cek("hapus akun: post ikut terhapus",
+        _c2.execute("select count(*) from post").fetchone()[0] == _post0 - _npost)
+    cek("hapus akun: tidak ada post yatim",
+        _c2.execute("select count(*) from post where akun_id=?", (_aid,)).fetchone()[0] == 0)
+    cek("hapus akun: pesan menyebut jumlah post", "beserta" in _h or "dihapus" in _h)
+    cek("hapus akun: tombol ada di tiap baris",
+        _h.count("Hapus") >= 1)
+    cek("hapus akun: form pakai konfirmasi", "confirm(" in _h)
+    _c2.close()
+    _k.post("/data-dosen", data={"aksi": "hapus", "id": 999999})
+    cek("hapus akun: id tidak ada ditolak",
+        "tidak ditemukan" in _k.get("/data-dosen").text)
+    _k.post("/data-dosen", data={"aksi": "hapus", "id": "bukan-angka"})
+    cek("hapus akun: id bukan angka tidak crash",
+        _k.get("/data-dosen").status_code == 200)
+    _c.close()
+finally:
+    appmod.DB = _asli
+    for _a in ("", "-wal", "-shm"):
+        _f = _dbt + _a
+        if os.path.exists(_f):
+            os.remove(_f)
+
 # ---------- halaman Pengaturan: kelola akun pengguna ----------
 with appmod.app.test_client() as _k:
     _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})

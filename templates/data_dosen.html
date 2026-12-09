@@ -169,14 +169,26 @@
             {% endif %}
           </td>
           <td>
-            {% if not a.terverifikasi %}
-            <form class="inline" method="post" action="/data-dosen">
-              <input type="hidden" name="aksi" value="verif">
-              <input type="hidden" name="platform" value="{{ a.platform }}">
-              <input type="hidden" name="username" value="{{ a.username }}">
-              <button class="ghost kecil">Tandai benar</button>
-            </form>
-            {% endif %}
+            <div class="aksi-baris">
+              {% if not a.terverifikasi %}
+              <form class="inline" method="post" action="/data-dosen">
+                <input type="hidden" name="aksi" value="verif">
+                <input type="hidden" name="platform" value="{{ a.platform }}">
+                <input type="hidden" name="username" value="{{ a.username }}">
+                <button class="ghost kecil">Tandai benar</button>
+              </form>
+              {% endif %}
+              {# Hapus = tindakan permanen. Konfirmasi menyebut jumlah post
+                 yang ikut terhapus, supaya tidak ada kejutan. #}
+              <form class="inline" method="post" action="/data-dosen"
+                    onsubmit="return confirm('Hapus akun @{{ a.username }} ({{ a.platform }})?{{ ' ' ~ a.jumlah_post ~ ' post miliknya ikut terhapus dan tidak bisa dikembalikan.' if a.jumlah_post else '' }}')">
+                <input type="hidden" name="aksi" value="hapus">
+                <input type="hidden" name="id" value="{{ a.id }}">
+                <button class="ghost kecil bahaya" aria-label="Hapus akun {{ a.username }} di {{ a.platform }}">
+                  {{ ikon('tutup', 13) }} Hapus
+                </button>
+              </form>
+            </div>
           </td>
         </tr>
       {% else %}

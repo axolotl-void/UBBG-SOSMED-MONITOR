@@ -434,7 +434,7 @@ def data_akun():
     c = db.buka(DB)
     c.row_factory = sqlite3.Row
     return [dict(r) for r in c.execute("""
-        select a.nama, a.platform, a.username, a.terverifikasi,
+        select a.id, a.nama, a.platform, a.username, a.terverifikasi,
                (select count(*) from post p where p.akun_id = a.id) as jumlah_post
         from akun a order by a.nama, a.platform""")]
 
@@ -557,6 +557,27 @@ def data_dosen_post():
         konek.execute("update akun set terverifikasi=1 where platform=? and username=?",
                       (request.form["platform"], request.form["username"]))
         pesan = f"Akun @{request.form['username']} ditandai terverifikasi."
+    elif request.form.get("aksi") == "hapus":
+        # Hapus akun BESERTA post & metriknya.
+        # Tanpa ini, post yatim tetap dihitung di dashboard/peringkat padahal
+        # akunnya sudah tidak dipantau -> angka tidak bisa dipertanggungjawabkan.
+        aid = request.form.get("id", type=int)
+        baris = konek.execute("select nama, platform, username from akun where id=?",
+                              (aid,)).fetchone()
+        if not baris:
+            pesan = "Akun tidak ditemukan."
+        else:
+            n_post = konek.execute("select count(*) from post where akun_id=?",
+                                   (aid,)).fetchone()[0]
+            # metrik dulu (bergantung pada post_id), baru post, baru akun
+            konek.execute("""delete from metrik where post_id in
+                             (select post_id from post where akun_id=?)
+                             and platform=(select platform from akun where id=?)""",
+                          (aid, aid))
+            konek.execute("delete from post where akun_id=?", (aid,))
+            konek.execute("delete from akun where id=?", (aid,))
+            pesan = (f"Akun @{baris[2]} ({baris[1]}) dihapus"
+                     + (f" beserta {n_post} post." if n_post else "."))
     elif request.form.get("nama"):
         konek.execute("insert or ignore into akun(nama,platform,username) values(?,?,?)",
                       (request.form["nama"], request.form["platform"],

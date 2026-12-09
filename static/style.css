@@ -622,6 +622,14 @@ button.aksen{background:linear-gradient(135deg,var(--aksen),#85868a);
   box-shadow:0 8px 20px -10px #717174cc}
 button.ghost{background:#fff;color:var(--navy);border:1px solid #e3e5eb}
 button.ghost:hover{background:#f8faff}
+/* tombol hapus: merah tenang, bukan merah menyala — ini aksi permanen,
+   tapi tidak boleh lebih menarik perhatian daripada tombol utama. */
+button.ghost.bahaya{color:#8a3f3f;border-color:#e8d2d2}
+button.ghost.bahaya:hover{background:#fdf4f4;border-color:#d9b5b5}
+/* dua tombol aksi berdampingan di kolom terakhir tabel */
+.aksi-baris{display:flex;gap:6px;align-items:center;justify-content:flex-end;
+  flex-wrap:nowrap}
+.aksi-baris form{margin:0}
 button.kecil{font-size:11px;padding:6px 12px}
 form.inline{display:inline}
 .huruf{font-size:10.5px;color:var(--mut);margin-top:5px}
