@@ -20,6 +20,8 @@ import sqlite3
 DB = os.environ.get("UBBG_DB") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "ubbg.db")
 
+_SIAP = set()      # jalur DB yang skemanya sudah dipastikan ada
+
 
 def buka(db=None):
     """Koneksi SQLite yang sudah dikonfigurasi. Aman dipakai multi-thread."""
@@ -31,3 +33,30 @@ def buka(db=None):
     # Kurangi risiko korupsi kalau server mati mendadak.
     konek.execute("PRAGMA synchronous=NORMAL")
     return konek
+
+
+def siapkan(db=None):
+    """Buat skema kalau belum ada.
+
+    Dulu skema hanya dibuat oleh `collect.py`, sehingga aplikasi yang dibuka
+    pada DB baru (hasil pindah server, restore gagal, atau DB terhapus) langsung
+    500 di /data-dosen: "no such table: akun". Halaman lain selamat hanya karena
+    kebetulan menelan error. Sekarang setiap pemanggil `buka_siap()` mendapat DB
+    yang siap, dan `create table if not exists` membuatnya aman diulang.
+    """
+    konek = buka(db)
+    try:
+        import collect          # impor lokal: hindari siklus impor saat start
+        collect.schema(konek)
+        konek.commit()
+    finally:
+        konek.close()
+    _SIAP.add(os.path.abspath(db or DB))
+
+
+def buka_siap(db=None):
+    """`buka()` + jaminan skema ada. Pemeriksaan hanya sekali per jalur."""
+    jalur = os.path.abspath(db or DB)
+    if jalur not in _SIAP:
+        siapkan(jalur)
+    return buka(jalur)

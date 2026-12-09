@@ -280,7 +280,7 @@ def tarik_data():
               "menarik data.", "gagal")
         return redirect(url_for("data_dosen"))
 
-    konek = db.buka(DB)
+    konek = db.buka_siap(DB)
     # db.buka() tidak memasang row_factory; tanpa ini dict(r) gagal karena
     # sqlite3.Row default berupa tuple.
     konek.row_factory = sqlite3.Row
@@ -335,7 +335,7 @@ def cari():
         return {"hasil": [], "pesan": "ketik minimal 2 huruf"}
 
     hasil = []
-    konek = db.buka(DB)
+    konek = db.buka_siap(DB)
     konek.row_factory = sqlite3.Row
 
     # 1. dosen / akun — satu baris per DOSEN, bukan per akun.
@@ -602,7 +602,7 @@ def konteks(aktif, d):
 
 
 def data_akun():
-    c = db.buka(DB)
+    c = db.buka_siap(DB)
     c.row_factory = sqlite3.Row
     daftar = [dict(r) for r in c.execute("""
         select a.id, a.nama, a.platform, a.username, a.terverifikasi,
@@ -791,7 +791,7 @@ def data_dosen_post():
 
 
 def _data_dosen_post():
-    konek = db.buka(DB)
+    konek = db.buka_siap(DB)
     if request.form.get("aksi") == "verif":
         konek.execute("update akun set terverifikasi=1 where platform=? and username=?",
                       (request.form["platform"], request.form["username"]))
@@ -822,14 +822,27 @@ def _data_dosen_post():
         # ke username huruf kecil — Apify mengembalikan username huruf kecil,
         # jadi menyimpan "MUKHROEJI" atau URL mentah membuat pencocokan gagal
         # dan akun tampak "tidak ada" padahal valid.
+        #
+        # Platform WAJIB divalidasi: dulu nilai dari form dipakai mentah,
+        # sehingga platform sembarang ("myspace") tersimpan dan muncul di
+        # tabel tanpa nama yang dikenal. Collector juga tidak pernah
+        # mengambilnya, jadi akun itu diam-diam tidak pernah dipindai.
+        PLATFORM_SAH = {"instagram", "tiktok", "facebook"}
+        platform = (request.form.get("platform") or "").strip().lower()
+        if platform not in PLATFORM_SAH:
+            flash(f"Platform '{platform}' tidak dikenal. "
+                  f"Pilih Instagram, TikTok, atau Facebook.", "gagal")
+            konek.close()
+            return redirect(url_for("data_dosen"))
+
         user, ket = akun_input.username_dari(
-            request.form.get("username"), request.form.get("platform"))
+            request.form.get("username"), platform)
         if not user:
             flash(f"Username tidak valid: {ket}.", "gagal")
             konek.close()
             return redirect(url_for("data_dosen"))
         konek.execute("insert or ignore into akun(nama,platform,username) values(?,?,?)",
-                      (request.form["nama"], request.form["platform"], user))
+                      (request.form["nama"], platform, user))
         pesan = f"Akun @{user} ditambahkan ({ket})."
         if konek.total_changes == 0:
             pesan = f"Akun @{user} sudah terdaftar di platform itu."
@@ -844,7 +857,7 @@ def _data_dosen_post():
 @app.route("/data-dosen/impor", methods=["POST"])
 def data_dosen_impor():
     teks = request.form.get("csv") or ""
-    konek = db.buka(DB)
+    konek = db.buka_siap(DB)
     baru = lewat = 0
     ditolak = []
     for raw in teks.strip().splitlines():
@@ -957,7 +970,7 @@ def _waktu_rapi(iso):
 
 
 def csv_post():
-    c = db.buka(DB)
+    c = db.buka_siap(DB)
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(["platform", "dosen", "username", "tanggal", "tipe", "relevan", "tag",
@@ -977,7 +990,7 @@ def csv_post():
 
 
 def csv_status():
-    c = db.buka(DB)
+    c = db.buka_siap(DB)
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(["waktu", "platform", "username", "status", "pesan"])

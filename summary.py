@@ -5,6 +5,7 @@ ditandai eksplisit sebagai belum tersedia, bukan diisi 0.
 
 Jalan: python3 app.py  -> http://127.0.0.1:8099
 """
+import copy
 import json, os, re, sqlite3
 import db
 from collections import Counter, defaultdict
@@ -16,11 +17,65 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get("UBBG_DB") or os.path.join(HERE, "ubbg.db")
 CFG_PATH = os.environ.get("UBBG_CFG") or os.path.join(HERE, "config.json")
 
+# Nilai cadangan kalau config.json hilang/rusak. Tanpa ini, satu koma salah di
+# config.json membuat SELURUH dashboard 500 — dan gejalanya membingungkan karena
+# berkasnya sendiri terlihat wajar. Bobot sengaja berjumlah 100.
+CFG_BAWAAN = {
+    "hashtags": ["ubgg", "ubbgbermutu", "ubbgmaju", "kampusberdampak",
+                 "diktisaintekberdampak"],
+    "hashtag_pmb": ["pmb", "pmbubbg", "penerimaanmahasiswabaru"],
+    "catatan_tag": "",
+    "bobot": {"konten": 25, "jangkauan": 22, "engagement": 23,
+              "kualitas": 15, "pmb": 15},
+    "bobot_lama": {},
+    "target_bulanan": {"post": 8, "views": 5000, "engagement": 300, "pmb": 2},
+    "ambang": [
+        {"min": 85, "label": "Sangat Baik", "warna": "hijau"},
+        {"min": 70, "label": "Baik", "warna": "hijau-muda"},
+        {"min": 55, "label": "Cukup", "warna": "kuning"},
+        {"min": 0, "label": "Perlu Perhatian", "warna": "merah"},
+    ],
+    "accounts": [],
+    "periode_mulai": "2026-12-01",
+    "catatan_periode": "",
+}
+
+
+def _lengkapi(cfg):
+    """Isi field yang hilang dari CFG_BAWAAN tanpa menimpa yang sudah ada.
+
+    Sub-dict juga dilengkapi: config lama/terpotong sering punya
+    "target_bulanan" tapi tanpa kunci "post", dan itu dulu memicu
+    KeyError: 'post' di tengah perhitungan KPI.
+    """
+    if not isinstance(cfg, dict):
+        return copy.deepcopy(CFG_BAWAAN)
+    for k, v in CFG_BAWAAN.items():
+        # tipe salah (null/angka di tempat list/dict) harus DIGANTI, bukan
+        # dibiarkan: `"ambang": null` dulu lolos lalu KeyError: -1 saat
+        # menghitung label skor.
+        if k not in cfg or (v is not None and
+                            not isinstance(cfg[k], type(v))):
+            cfg[k] = copy.deepcopy(v)
+        elif isinstance(v, dict) and isinstance(cfg[k], dict):
+            for kk, vv in v.items():
+                cfg[k].setdefault(kk, copy.deepcopy(vv))
+    return cfg
+
 
 def _muat_cfg():
-    """Baca config.json dan kembalikan isinya."""
-    with open(CFG_PATH) as f:
-        return json.load(f)
+    """Baca config.json. Kalau hilang atau rusak, pakai nilai bawaan.
+
+    Dulu fungsi ini membiarkan JSONDecodeError naik, jadi satu karakter salah
+    membuat semua halaman mati. Sekarang kegagalan config hanya menurunkan
+    aplikasi ke nilai bawaan — dashboard tetap bisa dibuka untuk memperbaiki.
+    """
+    try:
+        with open(CFG_PATH) as f:
+            return _lengkapi(json.load(f))
+    except (OSError, ValueError) as e:
+        print(f"PERINGATAN: config.json tidak terbaca ({e}); memakai nilai bawaan.")
+        return _lengkapi({})
 
 
 # CFG dimuat ulang otomatis kalau file berubah.
@@ -152,7 +207,7 @@ def summary():
     cfg_segar()
     if not os.path.exists(DB):
         return {"kosong": True}
-    c = db.buka(DB)
+    c = db.buka_siap(DB)
     c.row_factory = sqlite3.Row
     _siapkan_db(c)
 

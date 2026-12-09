@@ -645,6 +645,47 @@ for _masuk, _kata in _tolak:
     cek(f"tolak: {_masuk[:34]!r} ({_kata})",
         _u is None and _kata in _ket, _ket)
 
+# ---------- validasi platform saat tambah akun (data-dosen) ----------
+# Dulu platform dari form dipakai mentah: "myspace" tersimpan, muncul di tabel
+# tanpa nama dikenal, dan collector tidak pernah memindainya — akun hilang
+# diam-diam. Test ini mengunci perilaku: hanya 3 platform yang diterima.
+_dbp = DB + ".plat"
+_sh_p = __import__("shutil")
+_sh_p.copy(DB, _dbp)
+try:
+    _ap = appmod.DB
+    appmod.DB = _dbp
+    _kp = appmod.app.test_client()
+    masuk(_kp)
+    _cp = sqlite3.connect(_dbp)
+    _n0 = _cp.execute("select count(*) from akun").fetchone()[0]
+    _cp.close()
+    for _plat, _harus_masuk, _un in (
+            ("instagram", True, "plat_a"),
+            ("tiktok", True, "plat_b"),
+            ("facebook", True, "plat_c"),
+            ("myspace", False, "plat_d"),
+            ("", False, "plat_e"),
+            # huruf besar harus dinormalkan & diterima; username dibedakan
+            # supaya kegagalan "sudah ada" tidak menyamar jadi "ditolak"
+            ("Instagram", True, "plat_f")):
+        _kp.post("/data-dosen", data={"aksi": "tambah",
+                                      "nama": f"Plat{_plat or 'kosong'}",
+                                      "platform": _plat,
+                                      "username": _un},
+                 follow_redirects=True)
+        _cp = sqlite3.connect(_dbp)
+        _n1 = _cp.execute("select count(*) from akun").fetchone()[0]
+        _cp.close()
+        _masuk = _n1 > _n0
+        cek(f"platform {_plat!r} -> {'diterima' if _harus_masuk else 'ditolak'}",
+            _masuk == _harus_masuk, f"naik {_n1 - _n0}")
+        _n0 = _n1
+finally:
+    appmod.DB = _ap
+    import os as _os
+    _os.path.exists(_dbp) and _os.remove(_dbp)
+
 # ---------- hapus akun (data-dosen) ----------
 import shutil as _sh
 _dbt = DB + ".hapus"

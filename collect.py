@@ -123,6 +123,9 @@ def main():
                    help="batasi ke satu platform (default: semua)")
     p.add_argument("--post", type=int, default=None,
                    help="jumlah post/video per akun (default: dari config)")
+    p.add_argument("--cek", action="store_true",
+                   help="hanya tampilkan rencana (akun, jumlah post, perkiraan "
+                        "biaya). TIDAK memanggil API berbayar.")
     args = p.parse_args()
 
     C = cfg()
@@ -180,6 +183,28 @@ def main():
     print(f"platform={args.platform} post/akun={limit_post} "
           f"akun_ig={len(ig)} akun_tt={len(tt)}"
           f"{' (benih dari config.json)' if benih else ' (dari DB)'}")
+
+    # --cek: berhenti di sini. Semua perhitungan rencana sudah selesai, jadi
+    # mode ini memperlihatkan persis apa yang AKAN dilakukan tanpa satu pun
+    # panggilan berbayar. Tanpa ini, satu-satunya cara menguji collector adalah
+    # membelanjakan kredit — mahal untuk sekadar memeriksa konfigurasi.
+    if args.cek:
+        # tarif terukur (lihat README): IG per post, TikTok per item
+        TARIF_IG, TARIF_TT = 0.000217, 0.00373
+        biaya = (len(ig) * limit_post * TARIF_IG
+                 + len(tt) * limit_post * TARIF_TT)
+        print(f"CEK SAJA (tidak memanggil API)")
+        print(f"  instagram: {len(ig)} akun x {limit_post} post "
+              f"= ${len(ig) * limit_post * TARIF_IG:.4f}")
+        print(f"  tiktok   : {len(tt)} akun x {limit_post} item "
+              f"= ${len(tt) * limit_post * TARIF_TT:.4f}")
+        print(f"  perkiraan: ${biaya:.4f} per jalan")
+        for nama, u in ig:
+            print(f"    ig  {nama:28} @{u}")
+        for nama, u in tt:
+            print(f"    tt  {nama:28} @{u}")
+        c.close()
+        return
 
     # ---------- Instagram: satu run untuk semua profil ----------
     if ig:

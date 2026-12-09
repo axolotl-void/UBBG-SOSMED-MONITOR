@@ -14,7 +14,7 @@
   ],
   "catatan_tag": "6 tag pertama diambil dari caption 83 post nyata dosen UBBG (7 Des 2026). Tag PMB dipakai untuk komponen Promosi PMB.",
   "bobot": {
-    "versi": "v5",
+    "versi": "v10",
     "konten": 25,
     "jangkauan": 22,
     "engagement": 23,
@@ -109,6 +109,46 @@
       "engagement": 25,
       "kualitas": 15,
       "pmb": 15
+    },
+    {
+      "versi": "v5",
+      "konten": 25,
+      "jangkauan": 22,
+      "engagement": 23,
+      "kualitas": 15,
+      "pmb": 15
+    },
+    {
+      "versi": "v6",
+      "konten": 25,
+      "jangkauan": 22,
+      "engagement": 23,
+      "kualitas": 15,
+      "pmb": 15
+    },
+    {
+      "versi": "v7",
+      "konten": 100,
+      "jangkauan": 0,
+      "engagement": 0,
+      "kualitas": 0,
+      "pmb": 0
+    },
+    {
+      "versi": "v8",
+      "konten": 25,
+      "jangkauan": 22,
+      "engagement": 23,
+      "kualitas": 15,
+      "pmb": 15
+    },
+    {
+      "versi": "v9",
+      "konten": 100,
+      "jangkauan": 0,
+      "engagement": 0,
+      "kualitas": 0,
+      "pmb": 0
     }
   ],
   "periode_mulai": "2026-12-01",

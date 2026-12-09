@@ -63,19 +63,24 @@ finally:
     sm.DB = db_asli
     shutil.rmtree(tmp, ignore_errors=True)
 
-# ---------- 4. config rusak: harus gagal jelas, bukan diam-diam ----------
+# ---------- 4. config rusak: harus tetap jalan, bukan 500 ----------
+# Perilaku yang diinginkan BUKAN melempar error: config.json rusak dulu membuat
+# seluruh dashboard 500 hanya karena satu koma salah. Sekarang aplikasi jatuh ke
+# nilai bawaan dan tetap bisa dibuka untuk memperbaiki config-nya.
 cfg = os.path.join(PROJ, "config.json")
 asli = open(cfg).read()
 try:
     open(cfg, "w").write("{ bukan json }")
+    os.utime(cfg, None)
     try:
         sm.cfg_segar()
-        # paksa muat ulang dengan mengubah mtime
-        os.utime(cfg, None)
-        sm.cfg_segar()
-        cek("config rusak terdeteksi", False, "tidak melempar error")
+        d = sm.summary()
+        cek("config rusak -> jalan dengan nilai bawaan",
+            "kpi" in d and isinstance(d["kpi"].get("interaksi"), int),
+            f"interaksi={d['kpi'].get('interaksi')}")
     except Exception as e:
-        cek("config rusak terdeteksi", True, type(e).__name__)
+        cek("config rusak -> jalan dengan nilai bawaan", False,
+            f"{type(e).__name__}: {e}")
 finally:
     open(cfg, "w").write(asli)
 
