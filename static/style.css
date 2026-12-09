@@ -1062,3 +1062,21 @@ footer a{color:var(--mut)}
     margin-top:6px}
   .hasil-cari{position:fixed;left:10px;right:10px;top:auto;margin-top:6px}
 }
+
+/* Rubrik kualitas di dalam rincian perhitungan (halaman Kinerja).
+   Satu-satunya penilaian manual, jadi tampil beda: kotak berlatar lembut
+   dengan garis kiri, supaya jelas ini isian dan bukan angka hasil hitung. */
+.nilai-kualitas{
+  margin-top:12px;padding:12px 14px;border-radius:12px;
+  background:#f4f6fa;border-left:3px solid #3f5d63;
+}
+.baris-nilai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.baris-nilai .f{margin:0}
+.baris-nilai select{
+  padding:6px 10px;border:1px solid #d6d9e2;border-radius:8px;
+  background:#fff;font:inherit;font-size:13px;
+}
+.baris-nilai button{
+  margin:0;background:#3f5d63;color:#fff;border-color:#3f5d63;
+}
+.baris-nilai button:hover{background:#33494e;border-color:#33494e}

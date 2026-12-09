@@ -136,10 +136,15 @@ def login():
     # Dibungkus try: kalau DB belum siap, halaman login tetap harus bisa dibuka.
     try:
         d = summary()
+        # Jumlah dosen HARUS dari angka yang sama dengan kartu KPI, bukan dari
+        # config.json. Dulu di sini dipakai CFG["accounts"], sehingga panel
+        # login menampilkan 4 dosen sementara dashboard menampilkan 4/5.
         ringkas = {
-            "jumlah_dosen": len([a for a in smod.CFG["accounts"] if not a.get("pembanding")]),
-            "jumlah_akun": d.get("jumlah_akun") or len(smod.CFG["accounts"]),
-            "jumlah_konten": d["kpi"]["konten"],
+            "jumlah_dosen": (d.get("kpi", {}).get("target", {})
+                             .get("dosen_terdaftar")
+                             or len(d.get("dosen") or [])),
+            "jumlah_akun": d.get("jumlah_akun") or 0,
+            "jumlah_konten": d.get("kpi", {}).get("konten", 0),
             "periode": d.get("periode") or "-",
             "snapshot": d.get("snapshot"),
         }
@@ -267,6 +272,23 @@ def _perlu_kelola():
     melebihi kewenangannya.
     """
     return session.get("peran") in ("Ketua Program Studi", "Administrator")
+
+
+def _tolak_kelola(aksi):
+    """Gerbang tunggal untuk semua aksi yang mengubah data.
+
+    Dulu cek peran hanya dipasang di sebagian rute: /pengaturan, /developer,
+    dan /tarik-data. Akibatnya peran "Operator BTIK" dan "Pimpinan" masih bisa
+    POST ke /data-dosen (menghapus akun beserta seluruh post-nya) dan ke
+    /target (mengubah bobot penilaian). Keduanya mengubah dasar penilaian
+    orang, jadi wajib peran pengelola.
+
+    Satu fungsi dipakai bersama supaya rute baru tidak bisa lupa.
+    """
+    if _perlu_kelola():
+        return None
+    flash(f"Hanya Ketua Program Studi atau Administrator yang boleh {aksi}.", "gagal")
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/tarik-data", methods=["POST"])
@@ -608,14 +630,18 @@ def konteks(aktif, d):
 def data_akun():
     c = db.buka_siap(DB)
     c.row_factory = sqlite3.Row
+    # Batas periode HARUS dari config, bukan konstanta. Dulu tertulis
+    # '2026-12-01' di sini, sehingga mengubah periode_mulai di Pengaturan tidak
+    # berpengaruh ke kolom "bulan ini" — angkanya bertentangan dengan KPI.
+    mulai = (smod.CFG.get("periode_mulai") or "").strip() or "0000-00-00"
     daftar = [dict(r) for r in c.execute("""
         select a.id, a.nama, a.platform, a.username, a.terverifikasi,
                (select count(*) from post p where p.akun_id = a.id) as jumlah_post,
                (select count(*) from post p where p.akun_id = a.id
-                  and p.posted_at >= '2026-12-01') as jumlah_bulan,
+                  and p.posted_at >= ?) as jumlah_bulan,
                (select count(*) from post p where p.akun_id = a.id
                   and p.relevan = 1) as jumlah_relevan
-        from akun a order by a.nama, a.platform""")]
+        from akun a order by a.nama, a.platform""", (mulai,))]
     c.close()
 
     # total per DOSEN (gabungan semua platform). Tanpa ini, dosen dengan IG+TT
@@ -653,7 +679,13 @@ def kinerja():
     perlu = request.args.get("perlu") == "1"
     if perlu:
         d["dosen"] = [x for x in d["dosen"] if not x.get("post_periode")]
-    return render_template("kinerja.html", perlu=perlu, **konteks("kinerja", d))
+    # Nilai rubrik diambil dari hasil summary(), bukan query terpisah: dua
+    # query terpisah pernah membuat form tahu nilainya sementara tampilan
+    # mengira belum dinilai — halaman bertentangan dengan dirinya sendiri.
+    return render_template("kinerja.html", perlu=perlu,
+                           kualitas=d.get("kualitas") or {},
+                           boleh_kelola=_perlu_kelola(),
+                           **konteks("kinerja", d))
 
 
 @app.route("/platform")
@@ -776,11 +808,17 @@ def data_dosen():
     akun, per_dosen = data_akun()
     k["akun"] = akun
     k["per_dosen"] = per_dosen
+    # Form tambah/hapus disembunyikan untuk peran yang tidak berhak, supaya
+    # tombol yang pasti ditolak tidak dipajang.
+    k["boleh_kelola"] = _perlu_kelola()
     return render_template("data_dosen.html", **k)
 
 
 @app.route("/data-dosen", methods=["POST"])
 def data_dosen_post():
+    tolak = _tolak_kelola("mengubah daftar akun")
+    if tolak:
+        return tolak
     # Koneksi WAJIB ditutup lewat finally. Tanpa ini, exception apa pun
     # (termasuk "database is locked") meninggalkan koneksi menggantung yang
     # ikut menahan lock — dan masalahnya jadi berlipat.
@@ -860,6 +898,9 @@ def _data_dosen_post():
 
 @app.route("/data-dosen/impor", methods=["POST"])
 def data_dosen_impor():
+    tolak = _tolak_kelola("mengimpor akun")
+    if tolak:
+        return tolak
     teks = request.form.get("csv") or ""
     konek = db.buka_siap(DB)
     baru = lewat = 0
@@ -901,6 +942,9 @@ def data_dosen_impor():
 @app.route("/target", methods=["GET", "POST"])
 def target():
     if request.method == "POST":
+        tolak = _tolak_kelola("mengubah bobot penilaian")
+        if tolak:
+            return tolak
         path = os.path.join(HERE, "config.json")
         kunci = ("konten", "jangkauan", "engagement", "kualitas", "pmb")
 
@@ -938,6 +982,44 @@ def target():
               f"Skor periode lama tidak diubah.")
         return redirect(url_for("target"))
     return render_template("target.html", **konteks("target", summary()))
+
+
+@app.route("/kinerja/nilai", methods=["POST"])
+def kinerja_nilai():
+    """Simpan nilai rubrik kualitas satu dosen (0-4 butir) untuk periode ini.
+
+    Kenapa di sini, bukan skrip terpisah: komponen kualitas berbobot 15% tapi
+    TIDAK bisa dihitung dari API — harus dinilai manusia. Tanpa jalan masuk di
+    UI, komponen itu selamanya kosong dan skor semua dosen diam-diam lebih
+    rendah 15 poin dari yang seharusnya.
+    """
+    tolak = _tolak_kelola("menilai kualitas konten")
+    if tolak:
+        return tolak
+
+    import collect as _collect
+    nama = (request.form.get("nama") or "").strip()
+    mentah = (request.form.get("butir") or "").strip()
+    # Tolak jelas, jangan diam-diam jadi 0: nilai "" atau "abc" yang dianggap
+    # 0 akan terbaca sebagai "sudah dinilai, 0 butir lolos" — dosen turun
+    # skornya karena salah ketik, bukan karena penilaian.
+    if not mentah.isdigit():
+        flash(f"Nilai butir harus angka 0-4 (dikirim: {mentah!r}).", "gagal")
+        return redirect(url_for("kinerja"))
+    butir = int(mentah)
+
+    if not nama:
+        flash("Nama dosen kosong.", "gagal")
+        return redirect(url_for("kinerja"))
+    if not 0 <= butir <= 4:
+        flash(f"Nilai butir harus 0 sampai 4 (dikirim: {butir}).", "gagal")
+        return redirect(url_for("kinerja"))
+
+    periode = datetime.datetime.now().strftime("%Y-%m")
+    _collect.kualitas_isi(periode, nama, butir, session.get("user", ""))
+    flash(f"Kualitas {nama}: {butir}/4 butir ({butir / 4 * 100:.0f}%) "
+          f"untuk periode {periode}.", "ok")
+    return redirect(url_for("kinerja") + "#peringkat")
 
 
 # ---------------- ekspor ----------------

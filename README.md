@@ -202,7 +202,7 @@ auth.py             akun & login
 kredensial.py       token API (masked)
 akun_input.py       normalisasi username/URL
 notif.py            penanda notifikasi dibaca
-nilai_kualitas.py   penilaian manual
+nilai_kualitas.py   penilaian manual (UI + CLI)
 config.json         hashtag, bobot, target
 templates/          14 template Jinja2
 static/             CSS + JS

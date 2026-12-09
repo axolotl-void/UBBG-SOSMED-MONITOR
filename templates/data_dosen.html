@@ -96,6 +96,7 @@
 </div>
 
 <div class="grid sama">
+  {% if boleh_kelola %}
   <div class="kaca">
     <div class="panel-kepala"><h2>Tambah akun</h2></div>
     <form method="post" action="/data-dosen">
@@ -135,7 +136,9 @@
         Cukup username publik. Akun private tidak terbaca.</div>
     </form>
   </div>
+  {% endif %}
 
+  {% if boleh_kelola %}
   <div class="kaca">
     <div class="panel-kepala"><h2>Impor massal</h2>
       <span class="kecil mut">nama,instagram,tiktok</span></div>
@@ -149,6 +152,7 @@
         akan dilewati. Baris ganda diabaikan.</div>
     </form>
   </div>
+  {% endif %}
 </div>
 
 <div class="kaca">
@@ -195,6 +199,7 @@
             {% endif %}
           </td>
           <td>
+            {% if boleh_kelola %}
             <div class="aksi-baris">
               {% if not a.terverifikasi %}
               <form class="inline" method="post" action="/data-dosen">
@@ -215,6 +220,9 @@
                 </button>
               </form>
             </div>
+            {% else %}
+            <span class="mut kecil">—</span>
+            {% endif %}
           </td>
         </tr>
       {% else %}

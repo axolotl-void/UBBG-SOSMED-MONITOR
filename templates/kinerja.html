@@ -318,6 +318,36 @@ details.rincian summary:hover{text-decoration:underline}
                   {{ d.target.engagement|rupiah }} interaksi · {{ d.target.pmb }} post PMB).
                   Kontribusi = nilai × bobot / 100. Komponen tanpa data dibuang, bobotnya
                   dinormalisasi ulang — bukan diisi 0.</div>
+
+                {# Rubrik kualitas: satu-satunya komponen yang butuh penilaian
+                   manusia. Tanpa form ini, komponen berbobot 15% selamanya
+                   kosong dan skor semua dosen diam-diam lebih rendah. #}
+                {% if boleh_kelola %}
+                <div class="nilai-kualitas">
+                  <div class="huruf" style="margin-bottom:6px">
+                    <b>Rubrik kualitas konten</b> — dinilai manual dari 3 post terbaik:
+                    relevan kampus · orisinal · caption informatif · ada wajah/orang.
+                    {% if kualitas.get(x.nama) is not none %}
+                      <span class="badge-pil" style="background:#dcfce7;color:#15803d">
+                        sudah dinilai {{ kualitas.get(x.nama) }}/4</span>
+                    {% else %}
+                      <span class="badge-pil" style="background:#fef3c7;color:#a16207">belum dinilai</span>
+                    {% endif %}
+                  </div>
+                  <form method="post" action="/kinerja/nilai" class="baris-nilai">
+                    <input type="hidden" name="nama" value="{{ x.nama }}">
+                    <label class="f" for="butir-{{ loop.index }}">Butir lolos</label>
+                    <select id="butir-{{ loop.index }}" name="butir">
+                      {% for n in range(0, 5) %}
+                        <option value="{{ n }}"
+                          {% if kualitas.get(x.nama) == n %}selected{% endif %}>{{ n }} / 4</option>
+                      {% endfor %}
+                    </select>
+                    <button class="ghost kecil" type="submit"
+                      aria-label="Simpan nilai kualitas untuk {{ x.nama }}">Simpan nilai</button>
+                  </form>
+                </div>
+                {% endif %}
               </div>
             </details>
           </td>

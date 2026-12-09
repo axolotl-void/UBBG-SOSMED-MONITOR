@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import app as appmod
+import db as _dbmod
 import chart
 
 # ---------------------------------------------------------------------------
@@ -130,7 +131,13 @@ for r in mengharapkan:
 
 # 6. halaman benar-benar HTTP 200 lewat test client Flask
 # Sejak ada login, halaman terkunci -> masuk dulu sebagai penguji.
-def masuk(klien_baru):
+def masuk(klien_baru, user="penguji", sandi="SandiUji12345"):
+    """Login untuk uji. Default `penguji` (peran Pimpinan, HANYA BACA).
+
+    Uji yang mengubah data harus memakai `masuk(k, user="kaprodi")`: sejak
+    cek peran dipasang di /data-dosen dan /target, peran Pimpinan memang
+    ditolak — dan itu perilaku yang benar, bukan kegagalan.
+    """
     import auth as _auth
     _auth.siapkan()
     # Periksa akun penguji SPESIFIK, bukan "tabel kosong". Versi lama memakai
@@ -138,9 +145,28 @@ def masuk(klien_baru):
     # dan login gagal diam-diam (status 200, bukan 302).
     if "penguji" not in {u for u, *_ in _auth.daftar()}:
         _auth.tambah("penguji", "Penguji", "SandiUji12345")
-    r = klien_baru.post("/login", data={"user": "penguji", "sandi": "SandiUji12345"},
+    if "kaprodi" not in {u for u, *_ in _auth.daftar()}:
+        _auth.tambah("kaprodi", "Ketua Prodi", "SandiUji12345",
+                     "Ketua Program Studi")
+    r = klien_baru.post("/login", data={"user": user, "sandi": sandi},
                         headers={"Origin": "http://localhost"})
     return r.status_code in (302, 200)
+
+
+def masuk_kelola(klien_baru, sandi="UjiCoba12345"):
+    """Login sebagai peran yang boleh mengubah data.
+
+    Sandi akunnya DISET eksplisit, tidak ditebak: akun kaprodi bisa saja sudah
+    ada dengan sandi lain (mis. diganti manual), dan uji yang gagal login akan
+    menyamar sebagai "fitur rusak" padahal hanya sandi tidak cocok.
+    """
+    import auth as _auth
+    _auth.siapkan()
+    if "kaprodi" not in {u for u, *_ in _auth.daftar()}:
+        _auth.tambah("kaprodi", "Ketua Prodi", sandi, "Ketua Program Studi")
+    else:
+        _auth.ganti_sandi("kaprodi", sandi)
+    return masuk(klien_baru, user="kaprodi", sandi=sandi)
 
 
 klien = appmod.app.test_client()
@@ -270,7 +296,7 @@ try:
     asli = appmod.DB
     appmod.DB = db_tmp
     klien2 = appmod.app.test_client()
-    masuk(klien2)
+    masuk_kelola(klien2)
     klien2.post("/data-dosen/impor", data={
         "csv": "nama,instagram,tiktok\nDosen Uji A,ujia_ig,ujia_tt\nDosen Uji A,ujia_ig,ujia_tt\nB,,uji_b_tt"})
     c = sqlite3.connect(db_tmp)
@@ -549,7 +575,7 @@ cek("inisial kosong jadi ?", _in("") == "?")
 # ---------- halaman Status: butir "perlu ditindak" harus punya tujuan ----------
 _h = None
 with appmod.app.test_client() as _k:
-    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    masuk_kelola(_k)
     _h = _k.get("/status").get_data(as_text=True)
 
 cek("status: subjudul 'Hijau/merah' sudah dihapus",
@@ -590,7 +616,7 @@ finally:
 
 # validasi total bobot != 100 harus ditolak
 with appmod.app.test_client() as _k:
-    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    masuk_kelola(_k)
     _awal_versi = _json.load(open(_p))["bobot"]["versi"]
     _k.post("/target", data={"konten": "50", "jangkauan": "50", "engagement": "50",
                              "kualitas": "50", "pmb": "50"},
@@ -603,7 +629,7 @@ with appmod.app.test_client() as _k:
 
 _h2 = appmod.app.test_client()
 with _h2 as _k:
-    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    masuk_kelola(_k)
     _tg = _k.get("/target").get_data(as_text=True)
 cek("target: 3 kartu (bobot, ambang, target)", _tg.count('class="kaca"') >= 3)
 cek("target: ambang tampil sebagai rentang", "85–100" in _tg and "70–84" in _tg)
@@ -651,12 +677,16 @@ for _masuk, _kata in _tolak:
 # diam-diam. Test ini mengunci perilaku: hanya 3 platform yang diterima.
 _dbp = DB + ".plat"
 _sh_p = __import__("shutil")
+# login DULU (membuat akun kaprodi di DB asli), BARU salin — kalau dibalik,
+# salinan tidak punya akun kaprodi dan login di salinan akan gagal.
+_kp_pre = appmod.app.test_client()
+masuk_kelola(_kp_pre)
 _sh_p.copy(DB, _dbp)
 try:
     _ap = appmod.DB
     appmod.DB = _dbp
     _kp = appmod.app.test_client()
-    masuk(_kp)
+    masuk_kelola(_kp)
     _cp = sqlite3.connect(_dbp)
     _n0 = _cp.execute("select count(*) from akun").fetchone()[0]
     _cp.close()
@@ -689,12 +719,15 @@ finally:
 # ---------- hapus akun (data-dosen) ----------
 import shutil as _sh
 _dbt = DB + ".hapus"
+# login DULU supaya akun kaprodi ada di DB asli, baru salin
+_k_pre2 = appmod.app.test_client()
+masuk_kelola(_k_pre2)
 _sh.copy(DB, _dbt)
 try:
     _asli = appmod.DB
     appmod.DB = _dbt
     _k = appmod.app.test_client()
-    masuk(_k)
+    masuk_kelola(_k)
     _c = sqlite3.connect(_dbt)
     _aid, _un = _c.execute("""select a.id, a.username from akun a
         where (select count(*) from post p where p.akun_id=a.id) > 0
@@ -733,7 +766,7 @@ finally:
 
 # ---------- halaman Pengaturan: kelola akun pengguna ----------
 with appmod.app.test_client() as _k:
-    _k.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+    masuk_kelola(_k)
     _h = _k.get("/pengaturan").get_data(as_text=True)
 
 cek("pengaturan: halaman bisa dibuka", 'id="form-tambah"' in _h)
@@ -753,7 +786,7 @@ _asli = _auth.ambil("kaprodi")
 try:
     _auth.ubah("kaprodi", peran="Operator BTIK")
     with appmod.app.test_client() as _k2:
-        _k2.post("/login", data={"user": "kaprodi", "sandi": "UjiCoba12345"})
+        masuk_kelola(_k2)
         _r = _k2.get("/pengaturan")
         _h2 = _r.get_data(as_text=True) if _r.status_code == 200 else ""
     cek("pengaturan: operator BTIK ditolak",
@@ -881,6 +914,108 @@ for _aset in ("logo-ubbg.svg", "logo-ubbg-favicon.svg", "favicon-32.png",
               "apple-touch-icon.png", "icon-192.png", "site.webmanifest"):
     _r = _hfav.get(f"/static/{_aset}")
     cek(f"aset {_aset} tersaji", _r.status_code == 200, str(_r.status_code))
+
+# ---------- izin: peran non-pengelola TIDAK boleh mengubah data ----------
+# Celah yang dikunci: /data-dosen dan /target dulu tidak memeriksa peran.
+# Akun "Operator BTIK" / "Pimpinan" bisa menghapus akun (beserta seluruh
+# post-nya) dan mengubah bobot penilaian lewat POST langsung, walau tombolnya
+# tidak ada di layar. Menyembunyikan tombol saja BUKAN pengamanan.
+_iz = appmod.app.test_client()
+masuk(_iz)                                  # peran "Pimpinan" (hanya baca)
+_c_iz = sqlite3.connect(DB)
+_n_akun_sebelum = _c_iz.execute("select count(*) from akun").fetchone()[0]
+_c_iz.close()
+_asli_cfg = open(os.path.join(appmod.HERE, "config.json")).read()
+
+_iz.post("/data-dosen", data={"aksi": "tambah", "nama": "Selundupan",
+                              "platform": "instagram", "username": "selundup1"})
+_c_iz = sqlite3.connect(DB)
+_ada_selundup = _c_iz.execute(
+    "select count(*) from akun where username='selundup1'").fetchone()[0]
+_c_iz.close()
+cek("izin: peran non-pengelola tidak bisa menambah akun", _ada_selundup == 0,
+    f"{_ada_selundup} akun masuk")
+
+_iz.post("/data-dosen/impor", data={"csv": "Selundup2,selundup2,"})
+_c_iz = sqlite3.connect(DB)
+_ada2 = _c_iz.execute(
+    "select count(*) from akun where username='selundup2'").fetchone()[0]
+_c_iz.close()
+cek("izin: peran non-pengelola tidak bisa mengimpor", _ada2 == 0)
+
+# hapus akun lewat POST langsung
+_iz.post("/data-dosen", data={"aksi": "hapus", "id": 1})
+_c_iz = sqlite3.connect(DB)
+_n_akun_sesudah = _c_iz.execute("select count(*) from akun").fetchone()[0]
+_c_iz.close()
+cek("izin: peran non-pengelola tidak bisa menghapus akun",
+    _n_akun_sesudah == _n_akun_sebelum,
+    f"{_n_akun_sebelum} -> {_n_akun_sesudah}")
+
+# ubah bobot penilaian
+_iz.post("/target", data={"konten": "100", "jangkauan": "0",
+                          "engagement": "0", "kualitas": "0", "pmb": "0"})
+_cfg_sesudah = open(os.path.join(appmod.HERE, "config.json")).read()
+cek("izin: peran non-pengelola tidak bisa mengubah bobot",
+    _cfg_sesudah == _asli_cfg, "config berubah!" if _cfg_sesudah != _asli_cfg else "utuh")
+
+# tombol yang pasti ditolak tidak boleh dipajang
+_h_iz = _iz.get("/data-dosen").get_data(as_text=True)
+cek("izin: form tambah disembunyikan untuk non-pengelola",
+    'action="/data-dosen"' not in _h_iz or "Tambah akun" not in _h_iz)
+cek("izin: tombol Hapus disembunyikan untuk non-pengelola",
+    "Hapus" not in _h_iz)
+
+# ---------- rubrik kualitas: komponen 15% yang dulu tak pernah terisi ----------
+# BUG yang dikunci: tabel `kualitas` hanya dibuat oleh nilai_kualitas.py yang
+# tidak pernah dipanggil, dan tak ada jalan masuk dari UI. Akibatnya komponen
+# berbobot 15% selamanya kosong — skor semua dosen diam-diam lebih rendah.
+_kq = appmod.app.test_client()
+masuk_kelola(_kq)
+_sum_q = appmod.summary()
+_nama_q = next((x["nama"] for x in _sum_q["dosen"] if x.get("post_periode")), None)
+if _nama_q:
+    _skor_sebelum = next(x["skor"] for x in _sum_q["dosen"] if x["nama"] == _nama_q)
+    _kq.post("/kinerja/nilai", data={"nama": _nama_q, "butir": 4},
+             follow_redirects=True)
+    _sum_q2 = appmod.summary()
+    _skor_sesudah = next(x["skor"] for x in _sum_q2["dosen"] if x["nama"] == _nama_q)
+    cek("kualitas: nilai 4/4 menaikkan skor", _skor_sesudah > _skor_sebelum,
+        f"{_skor_sebelum} -> {_skor_sesudah}")
+
+    # nilai tidak sah DITOLAK, bukan diam-diam jadi 0
+    for _bad in ("5", "-1", "abc", "", "9.5", "4x"):
+        _kq.post("/kinerja/nilai", data={"nama": _nama_q, "butir": _bad},
+                 follow_redirects=True)
+        _cq = _dbmod.buka_siap(DB)
+        _v = _cq.execute("select butir_lolos from kualitas where nama=?",
+                         (_nama_q,)).fetchone()
+        _cq.close()
+        cek(f"kualitas: butir {_bad!r} tidak mengubah nilai",
+            _v is not None and _v[0] == 4, f"nilai jadi {_v[0] if _v else None}")
+
+    # halaman menampilkan form & status penilaian
+    _hq = _kq.get("/kinerja").get_data(as_text=True)
+    cek("kualitas: form penilaian tampil untuk pengelola",
+        'action="/kinerja/nilai"' in _hq)
+    cek("kualitas: status 'sudah dinilai' tampil", "sudah dinilai" in _hq)
+
+    # peran non-pengelola tidak boleh menilai
+    _kq2 = appmod.app.test_client()
+    masuk(_kq2)                     # Pimpinan
+    _kq2.post("/kinerja/nilai", data={"nama": _nama_q, "butir": 0},
+              follow_redirects=True)
+    _cq = _dbmod.buka_siap(DB)
+    _v2 = _cq.execute("select butir_lolos from kualitas where nama=?",
+                      (_nama_q,)).fetchone()[0]
+    _cq.close()
+    cek("kualitas: peran non-pengelola tidak bisa menilai", _v2 == 4, f"jadi {_v2}")
+
+    # bersihkan supaya data nyata tidak berubah
+    _cq = _dbmod.buka_siap(DB)
+    _cq.execute("delete from kualitas")
+    _cq.commit()
+    _cq.close()
 
 print()
 if gagal:

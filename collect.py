@@ -97,7 +97,27 @@ def schema(c):
         periode text, nama text, bobot_versi text, skor real,
         konten real, jangkauan real, engagement real, kualitas real, pmb real,
         primary key(periode, nama));
+    -- Rubrik kualitas: SATU-SATUNYA komponen skor yang tidak bisa dihitung
+    -- dari API (butuh penilaian manusia). Dulu tabel ini hanya dibuat oleh
+    -- nilai_kualitas.py yang tidak pernah dipanggil, sehingga komponen
+    -- berbobot 15% selalu kosong dan skor diam-diam lebih rendah dari
+    -- seharusnya. Sekarang tabel selalu ada; isinya diisi dari halaman Kinerja.
+    create table if not exists kualitas(
+        periode text, nama text, butir_lolos int, dinilai_oleh text, waktu text,
+        primary key(periode, nama));
     """)
+
+
+def kualitas_isi(periode, nama, butir_lolos, oleh="admin"):
+    """Simpan nilai rubrik kualitas (0-4 butir) untuk satu dosen satu periode."""
+    konek = db.buka_siap(DB)
+    konek.execute(
+        """insert or replace into kualitas
+           (periode, nama, butir_lolos, dinilai_oleh, waktu) values(?,?,?,?,?)""",
+        (periode, nama, max(0, min(4, int(butir_lolos))), oleh,
+         datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    konek.commit()
+    konek.close()
 
 
 def upsert_akun(c, nama, platform, username):
