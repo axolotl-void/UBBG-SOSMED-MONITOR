@@ -110,5 +110,7 @@
       "kualitas": 15,
       "pmb": 15
     }
-  ]
+  ],
+  "periode_mulai": "2026-12-01",
+  "catatan_periode": "Post sebelum 2026-12-01 TIDAK disimpan. Web ini mulai dipakai Desember 2026, jadi periode penilaian dimulai 1 Des 2026. Ini juga mencegah skor dosen dihitung dari post bertahun-tahun lalu (ada akun yang 12 post terakhirnya tersebar 3 tahun)."
 }

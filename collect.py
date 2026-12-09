@@ -132,6 +132,21 @@ def main():
     c = db.buka(DB)
     schema(c)
 
+    # Batas bawah periode penilaian. Post lebih tua tidak disimpan: web ini
+    # mulai dipakai Des 2026, dan tanpa batas ini skor dosen bisa dihitung dari
+    # post bertahun-tahun lalu (ada akun yang 12 post terakhirnya tersebar
+    # 3 tahun, sehingga "kinerja Desember" diisi data 2023).
+    mulai = (C.get("periode_mulai") or "").strip()
+    print(f"periode_mulai={mulai or 'tanpa batas'}")
+
+    def terlalu_tua(tgl):
+        """True kalau post ini di luar periode penilaian."""
+        if not mulai or not tgl:
+            return False
+        return str(tgl)[:10] < mulai
+
+    dilewati_tua = 0
+
     ambil_ig = args.platform in ("instagram", "semua")
     ambil_tt = args.platform in ("tiktok", "semua")
     limit_post = args.post or C.get("post_per_akun") or 12
@@ -188,6 +203,9 @@ def main():
                     continue
                 n = 0
                 for x in p.get("latestPosts") or []:
+                    if terlalu_tua(x.get("timestamp")):
+                        dilewati_tua += 1
+                        continue
                     likes = x.get("likesCount")
                     hidden = 1 if likes == -1 else 0
                     if hidden:
@@ -196,6 +214,8 @@ def main():
                     c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags)
                                  values(?,?,?,?,?,?,?,?)
                                  on conflict(platform,post_id) do update set
+                                   akun_id=excluded.akun_id,
+                                   posted_at=excluded.posted_at,
                                    caption=excluded.caption, tags=excluded.tags,
                                    relevan=max(post.relevan, excluded.relevan)""",
                               ("instagram", x.get("shortCode"), aid, x.get("timestamp"),
@@ -238,10 +258,15 @@ def main():
                     # tanpa id, link tidak bisa dibentuk -> jangan simpan
                     # baris yang pasti mati
                     continue
+                if terlalu_tua(waktu_iso(it.get("createTime"))):
+                    dilewati_tua += 1
+                    continue
                 hit = norm_tags(it.get("text"), tags)
                 c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags)
                              values(?,?,?,?,?,?,?,?)
                              on conflict(platform,post_id) do update set
+                               akun_id=excluded.akun_id,
+                               posted_at=excluded.posted_at,
                                caption=excluded.caption, tags=excluded.tags,
                                relevan=max(post.relevan, excluded.relevan)""",
                           ("tiktok", pid, aid, waktu_iso(it.get("createTime")),
@@ -264,6 +289,8 @@ def main():
 
     c.commit()
     print(f"snapshot {now}")
+    if dilewati_tua:
+        print(f"  dilewati (sebelum {mulai}): {dilewati_tua} post")
     for plat, n, rel in c.execute("select platform,count(*),sum(relevan) from post group by platform"):
         print(f"  {plat:10} post={n:3} relevan={rel}")
     print("\nlog terakhir:")
