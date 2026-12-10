@@ -1,2 +1,7 @@
 flask==3.1.2
 gunicorn==23.0.0
+# CA bundle untuk HTTPS. WAJIB ada: di macOS, collector yang dijalankan dari
+# cron tidak mewarisi SSL_CERT_FILE, sehingga ssl.get_default_verify_paths()
+# tidak menemukan CA dan SEMUA panggilan Apify gagal dengan
+# CERTIFICATE_VERIFY_FAILED. collect.py memakainya lewat ssl.create_default_context.
+certifi>=2024.2.2

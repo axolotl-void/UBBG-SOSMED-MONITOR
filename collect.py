@@ -9,7 +9,7 @@ Catatan lapangan (7 Des 2026):
 Pakai: python3 collect.py
 Env: APIFY_TOKEN (fallback .env.TOKEN)
 """
-import json, os, sqlite3, sys, urllib.request
+import json, os, sqlite3, ssl, sys, urllib.request
 import db
 from datetime import datetime, timezone
 
@@ -34,11 +34,35 @@ def cfg():
     return json.load(open(os.path.join(HERE, "config.json")))
 
 
+def _ssl_context():
+    """Konteks SSL dengan CA bundle yang PASTI ditemukan.
+
+    Kenapa perlu: di macOS, Python dari python.org memakai OpenSSL dengan
+    `openssl_cafile` yang menunjuk ke cert.pem bawaannya sendiri. Lokasi itu
+    hanya benar kalau installer sudah menjalankan "Install Certificates".
+
+    Saat dijalankan dari cron, environment-nya minimal (tanpa SSL_CERT_FILE),
+    sehingga `ssl.get_default_verify_paths().cafile` = None dan SEMUA HTTPS
+    gagal dengan "unable to get local issuer certificate". Terbukti: perintah
+    yang sama berhasil di Terminal dan gagal di bawah `env -i`.
+
+    Solusi: pakai certifi (sudah terpasang sebagai dependensi) secara
+    eksplisit. Kalau certifi tidak ada, jatuh ke perilaku bawaan Python —
+    jangan sampai collector mati hanya karena paket itu hilang.
+    """
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def run(actor, payload, token):
     url = f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items?token={token}"
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as r:
+    with urllib.request.urlopen(req, timeout=300,
+                                context=_ssl_context()) as r:
         return json.loads(r.read())
 
 

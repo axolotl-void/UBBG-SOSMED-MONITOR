@@ -1223,6 +1223,38 @@ else:
     os.environ["DEVELOPER_SANDI"] = _old_dev
 _il.reload(_authmod)
 
+# ---------- SSL: collector harus jalan TANPA env shell (kasus cron) ----------
+# BUG yang dikunci: di macOS, Python dari python.org memakai OpenSSL dengan
+# cafile yang hanya benar kalau "Install Certificates" sudah dijalankan.
+# Cron tidak mewarisi SSL_CERT_FILE, jadi ssl.get_default_verify_paths().cafile
+# = None dan SEMUA panggilan Apify gagal CERTIFICATE_VERIFY_FAILED.
+# Gejalanya menipu: perintah yang sama BERHASIL di Terminal, gagal di cron.
+import subprocess as _sp
+import sys as _sys
+
+_cek_ssl = r'''
+import sys
+sys.path.insert(0, ".")
+import collect
+ctx = collect._ssl_context()
+stat = ctx.cert_store_stats()
+assert stat["x509_ca"] > 0, f"CA kosong: {stat}"
+print(stat["x509_ca"])
+'''
+_akar = appmod.HERE
+_r1 = _sp.run([_sys.executable, "-c", _cek_ssl], cwd=_akar,
+              capture_output=True, text=True)
+cek("ssl: CA termuat di shell biasa",
+    _r1.returncode == 0 and _r1.stdout.strip().isdigit(), _r1.stdout.strip() or _r1.stderr[:80])
+# inilah kondisi cron yang sebenarnya: tanpa env apa pun
+_r2 = _sp.run(["/usr/bin/env", "-i", _sys.executable, "-c", _cek_ssl], cwd=_akar,
+              capture_output=True, text=True)
+cek("ssl: CA tetap termuat TANPA env (kondisi cron)",
+    _r2.returncode == 0 and _r2.stdout.strip().isdigit(),
+    _r2.stdout.strip() or _r2.stderr[:100])
+cek("ssl: collect.py memakai certifi",
+    "certifi" in open(os.path.join(_akar, "collect.py")).read())
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")
