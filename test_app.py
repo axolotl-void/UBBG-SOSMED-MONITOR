@@ -532,8 +532,14 @@ cek("login: tata letak dua panel (form kiri, panel kanan)",
 # Panel kanan sekarang pratinjau dashboard HTML/CSS, bukan figur SVG.
 # Alasan: karakter SVG tangan ditolak 2x, dan crop gambar AI selalu menyisakan
 # figur terpotong + blur di tepi. Pratinjau ini tajam di semua ukuran layar.
+# Panel kanan harus pratinjau HTML/CSS. Dulu test ini menolak SEMUA <img>,
+# tapi sekarang logo UBBG memakai <img> — itu sah. Yang dilarang adalah
+# GAMBAR di panel pratinjau (figur/ilustrasi), bukan logo di kolom form.
+_panel = _h.split('class="panel-gambar"')[-1] if 'class="panel-gambar"' in _h else ""
 cek("login: panel kanan pakai pratinjau dashboard (bukan gambar)",
-    'class="pratinjau"' in _h and "<img" not in _h)
+    'class="pratinjau"' in _h and "<img" not in _panel)
+cek("login: logo memakai emblem UBBG, bukan huruf 'U'",
+    "logo-ubbg.svg" in _h and '<div class="lambang">U</div>' not in _h)
 cek("login: pratinjau punya 3 kartu KPI", _h.count('class="pk"') == 3,
     _h.count('class="pk"'))
 cek("login: pratinjau punya grafik + 2 baris platform",
@@ -1297,6 +1303,28 @@ cek("tab: inline base.html punya flex:1 (bukan width:44px)",
 cek("tab: inline juga menyembunyikan .bawah",
     _b.count(".rail .bawah{display:none}") >= 1)
 cek("tab: inline punya tab-lain", ".tab-lain{display:flex" in _b)
+
+# ---------- login mobile: 4 bug yang terukur ----------
+_login = open(os.path.join(appmod.HERE, "templates", "login.html")).read()
+# BUG: html,body{height:100%} mengunci tinggi -> halaman tak bisa di-scroll,
+#      footnote terpotong 25px di layar 844px.
+cek("login: tidak memakai html,body{height:100%}",
+    "html,body{height:100%}" not in _login and "html{min-height:100%}" in _login)
+# BUG: place-items:stretch memaksa .bingkai setinggi body, isi terpotong
+cek("login: HP pakai place-items:start (bukan stretch)",
+    "place-items:start;align-content:start" in _login)
+cek("login: .bingkai boleh tumbuh di HP",
+    "overflow:visible;height:auto;align-self:start" in _login)
+# BUG: pratinjau menyusut sebagai flex item (297px saat isi 367px)
+cek("login: pratinjau flex:none di HP", "max-width:340px;flex:none" in _login)
+# BUG: .pb-judul tampil padahal barisnya disembunyikan
+cek("login: .pb-judul ikut disembunyikan di HP",
+    ".pb-judul,\n  .pratinjau-baris{display:none}" in _login)
+# BUG: placeholder 2,38:1 gagal WCAG AA
+# periksa ATURAN-nya, bukan komentar penjelas (komentar menyebut warna lama)
+cek("login: placeholder lolos kontras (bukan #a4a5a9)",
+    "::placeholder{color:#6b6e78}" in _login
+    and "::placeholder{color:#a4a5a9}" not in _login)
 
 print()
 if gagal:
