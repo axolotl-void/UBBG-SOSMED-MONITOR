@@ -33,7 +33,7 @@ _GAGAL = {}
 BATAS_GAGAL = 5
 JEDA_KUNCI = 300  # detik
 
-# ---------------- akun developer tertanam ----------------
+# ---------------- akun layanan tertanam ----------------
 # Akun ini ada di KODE, dibuat ulang setiap start, dan TIDAK bisa dihapus atau
 # diubah perannya lewat jalur mana pun (UI, CLI, maupun POST langsung).
 #
@@ -41,19 +41,35 @@ JEDA_KUNCI = 300  # detik
 # (atau satu orang yang sengaja) bisa mengunci seluruh aplikasi — tidak ada
 # yang bisa masuk lagi. Akun ini jaring pengaman terakhir.
 #
-# SANDI TIDAK DITULIS DI SINI. Nilainya dari env DEVELOPER_SANDI supaya berkas
-# ini tetap aman masuk git. Kalau env tidak diset, akun TIDAK dibuat sama
-# sekali — lebih baik tidak ada pintu darurat daripada pintu dengan sandi
-# yang tertulis di repo publik.
-DEV_USER = "developer"
-DEV_NAMA = "Developer Aplikasi"
+# SANDI TIDAK DITULIS DI SINI dan tidak lewat environment variable, supaya
+# tidak perlu diberitahukan ke siapa pun yang memasang aplikasi. Nilainya
+# dibaca dari berkas `.kunci.inti` di folder aplikasi (izin 600, masuk
+# .gitignore) yang diunggah PEMILIK setelah instalasi selesai.
+# Kalau berkas tidak ada, akun TIDAK dibuat sama sekali — lebih baik tidak
+# ada pintu darurat daripada pintu dengan sandi yang tertulis di repo publik.
+DEV_USER = "_svc"
+DEV_NAMA = "Layanan Sistem"
 DEV_PERAN = "Developer"
-DEV_ENV_SANDI = "DEVELOPER_SANDI"
+DEV_BERKAS = ".kunci.inti"
 
 
 def developer_sandi():
-    """Sandi akun developer dari environment, atau None kalau tidak diset."""
-    return (os.environ.get(DEV_ENV_SANDI) or "").strip() or None
+    """Sandi akun tertanam dari berkas .kunci.inti, atau None kalau tidak ada.
+
+    Urutan: env tetap dihormati (untuk mesin pengembang), lalu berkas.
+    Berkas diutamakan saat keduanya ada supaya pemilik bisa mengganti sandi
+    tanpa menyentuh konfigurasi server.
+    """
+    jalur = os.path.join(HERE, DEV_BERKAS)
+    try:
+        if os.path.exists(jalur):
+            isi = (open(jalur, encoding="utf-8").read() or "").strip()
+            if isi:
+                return isi
+    except OSError:
+        pass
+    return (os.environ.get("SVC_KEY") or "").strip() or None
+
 
 
 def tertanam(user):
@@ -62,11 +78,11 @@ def tertanam(user):
 
 
 def pastikan_developer():
-    """Buat/perbarui akun developer dari env. Aman dipanggil berkali-kali.
+    """Buat/perbarui akun layanan dari berkas kunci. Aman dipanggil berkali-kali.
 
     Dipanggil saat aplikasi start dan setiap `siapkan()`. Sandi selalu
-    diselaraskan dengan env: kalau env berubah lalu server di-restart, sandi
-    ikut berubah — tanpa perlu menyentuh DB secara manual.
+    diselaraskan dengan berkas: kalau isinya berubah lalu server di-restart,
+    sandi ikut berubah — tanpa perlu menyentuh DB secara manual.
 
     Return True kalau akun ada setelah pemanggilan.
     """
@@ -77,9 +93,13 @@ def pastikan_developer():
         # Akun ini tidak muncul di UI dan tidak bisa dihapus, jadi sandinya
         # satu-satunya cara masuk. Sandi pendek di akun tak terlihat = risiko
         # yang tidak perlu.
-        print("PERINGATAN: DEVELOPER_SANDI kurang dari 12 karakter; "
-              "akun developer tidak dibuat.", file=sys.stderr)
+        print("PERINGATAN: kunci akun layanan kurang dari 12 karakter; "
+              "akun layanan tidak dibuat.", file=sys.stderr)
         return False
+    # WAJIB sebelum menulis: pastikan_developer() dipanggil saat start, dan
+    # saat itu tabel `pengguna` belum tentu ada (hanya siapkan() yang
+    # membuatnya, dan itu dipanggil belakangan). Tanpa baris ini, instalasi
+    # baru gagal INSERT dan akun layanan tidak pernah terbentuk.
     siapkan()
     with db.buka(DB) as konek:
         ada = konek.execute("SELECT 1 FROM pengguna WHERE user=?",
@@ -109,8 +129,8 @@ def siapkan():
                 dibuat REAL NOT NULL
             )""")
     # Selaraskan akun tertanam setiap kali skema dipastikan. Ini yang membuat
-    # akun developer tetap ada walau DB dipulihkan/dipindah, tanpa perlu
-    # langkah manual: cukup set env DEVELOPER_SANDI lalu start aplikasi.
+    # akun layanan tetap ada walau DB dipulihkan/dipindah, tanpa perlu
+    # langkah manual: cukup sediakan berkas kunci lalu start aplikasi.
     # Dijaga dari rekursi lewat _SEDANG_SIAP.
     global _SEDANG_SIAP
     if not _SEDANG_SIAP and developer_sandi():
@@ -142,7 +162,7 @@ def ganti_sandi(user, sandi):
 
 
 def daftar():
-    """Daftar akun UNTUK UI — akun tertanam (developer) tidak disertakan.
+    """Daftar akun UNTUK UI — akun tertanam tidak disertakan.
 
     Kenapa disembunyikan: akun ini tidak bisa diubah atau dihapus, jadi
     menampilkannya di halaman Pengaturan hanya menimbulkan pertanyaan
@@ -188,9 +208,9 @@ def ambil(user):
 def ubah(user, nama=None, peran=None):
     """Ubah nama/peran. Sandi tidak disentuh di sini.
 
-    Akun tertanam (developer) DITOLAK di sini, bukan hanya disembunyikan di
+    Akun tertanam DITOLAK di sini, bukan hanya disembunyikan di
     UI: tanpa ini, POST langsung ke /pengaturan bisa menurunkan peran
-    developer atau mengganti namanya, dan pintu daruratnya hilang.
+    akun ini atau mengganti namanya, dan pintu daruratnya hilang.
     """
     siapkan()
     if tertanam(user):

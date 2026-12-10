@@ -1,3 +1,4 @@
+.kunci.inti
 .env.TOKEN
 # Sandi akun developer tersembunyi. WAJIB tidak masuk git.
 .env

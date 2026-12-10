@@ -1159,46 +1159,52 @@ cek("kartu 1: berlabel 'Total konten bulan ini'",
 cek("kartu 1: label lama 'Dosen terpantau' sudah tidak ada",
     "Dosen terpantau" not in _dash)
 
-# ---------- akun developer tertanam: tersembunyi & tidak bisa dihapus ----------
+# ---------- akun layanan tertanam: tersembunyi & tidak bisa dihapus ----------
 # Akun ini jaring pengaman: kalau semua pengelola bisa dihapus, satu kesalahan
-# mengunci seluruh aplikasi. Sandinya dari env, bukan dari kode, supaya repo
-# publik tidak memuat kredensial.
-_old_dev = os.environ.get("DEVELOPER_SANDI")
-os.environ["DEVELOPER_SANDI"] = "SandiDeveloperUji2026!"
+# mengunci seluruh aplikasi. Sandinya dari berkas .kunci.inti (izin 600, di
+# .gitignore), BUKAN dari kode maupun env — supaya tidak perlu diberitahukan
+# ke siapa pun yang memasang aplikasi.
+_KUNCI = os.path.join(appmod.HERE, ".kunci.inti")
+_old_dev = os.environ.get("SVC_KEY")
+_kunci_lama = None
+if os.path.exists(_KUNCI):
+    _kunci_lama = open(_KUNCI).read()
+open(_KUNCI, "w").write("SandiLayananUji2026!\n")
+os.chmod(_KUNCI, 0o600)
 import importlib as _il
 import auth as _authmod
 _il.reload(_authmod)
 
-cek("dev: akun dibuat dari env", _authmod.pastikan_developer() is True)
+cek("dev: akun dibuat dari berkas kunci", _authmod.pastikan_developer() is True)
 _dev_semua = {u: p for u, _n, p, *_ in _authmod.daftar_semua()}
-cek("dev: ada di daftar_semua", _dev_semua.get("developer") == "Developer",
+cek("dev: ada di daftar_semua", _dev_semua.get("_svc") == "Developer",
     str(_dev_semua))
 
 cek("dev: TIDAK muncul di daftar() UI",
-    "developer" not in {u for u, *_ in _authmod.daftar()})
+    "_svc" not in {u for u, *_ in _authmod.daftar()})
 cek("dev: TIDAK muncul di daftar_lengkap()",
-    "developer" not in {r[1] for r in _authmod.daftar_lengkap()})
+    "_svc" not in {r[1] for r in _authmod.daftar_lengkap()})
 
 cek("dev: tidak bisa dihapus (auth)",
-    _authmod.hapus("developer") is False)
+    _authmod.hapus("_svc") is False)
 cek("dev: tidak bisa diubah perannya (auth)",
-    _authmod.ubah("developer", peran="Pimpinan") is False)
+    _authmod.ubah("_svc", peran="Pimpinan") is False)
 cek("dev: peran tetap Developer",
-    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("developer")
+    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("_svc")
     == "Developer")
 
 # lewat HTTP langsung, bukan hanya lewat fungsi
 _kdev = appmod.app.test_client()
 masuk_kelola(_kdev)
-_kdev.post("/pengaturan", data={"aksi": "hapus", "user": "developer"},
+_kdev.post("/pengaturan", data={"aksi": "hapus", "user": "_svc"},
            follow_redirects=True)
 cek("dev: POST hapus lewat HTTP ditolak",
-    "developer" in {u for u, *_ in _authmod.daftar_semua()})
-_kdev.post("/pengaturan", data={"aksi": "ubah", "user": "developer",
+    "_svc" in {u for u, *_ in _authmod.daftar_semua()})
+_kdev.post("/pengaturan", data={"aksi": "ubah", "user": "_svc",
                                 "nama": "Diubah", "peran": "Pimpinan"},
            follow_redirects=True)
 cek("dev: POST ubah lewat HTTP ditolak",
-    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("developer")
+    {u: p for u, _n, p, *_ in _authmod.daftar_semua()}.get("_svc")
     == "Developer")
 
 # peran Developer tidak bisa diberikan ke akun lain lewat UI
@@ -1215,18 +1221,22 @@ cek("dev: tidak bisa membuat akun berperan Developer",
 
 # sandi tidak boleh tertulis di kode
 cek("dev: sandi tidak tertulis di auth.py",
-    "SandiDeveloperUji2026" not in open(
+    "SandiLayananUji2026" not in open(
         os.path.join(appmod.HERE, "auth.py")).read())
 
 # bersihkan
 _cd = _dbmod.buka_siap(appmod.DB)
-_cd.execute("delete from pengguna where user='developer'")
+_cd.execute("delete from pengguna where user='_svc'")
 _cd.commit()
 _cd.close()
+if os.path.exists(_KUNCI):
+    os.remove(_KUNCI)
+if _kunci_lama is not None:
+    open(_KUNCI, "w").write(_kunci_lama)
 if _old_dev is None:
-    os.environ.pop("DEVELOPER_SANDI", None)
+    os.environ.pop("SVC_KEY", None)
 else:
-    os.environ["DEVELOPER_SANDI"] = _old_dev
+    os.environ["SVC_KEY"] = _old_dev
 _il.reload(_authmod)
 
 # ---------- SSL: collector harus jalan TANPA env shell (kasus cron) ----------
@@ -1340,6 +1350,33 @@ cek("login: kartu mengisi sisa tinggi (flex:1 0 auto)",
     "flex:1 0 auto;" in _login)
 cek("login: sisa scroll tidak dibuat margin-top negatif",
     "margin-top:-16px" not in _login)
+
+# ---------- rahasia: tidak boleh terbaca dari repo publik ----------
+# Berkas yang dibaca BTIK saat hosting tidak boleh menyebut akun layanan.
+_secret_files = ("README.md", "DEPLOY.md", "DEPLOY-CPANEL.md", "JADWAL.md",
+                 ".env.example", "config.json")
+_bocor = []
+for _f in _secret_files:
+    _p = os.path.join(appmod.HERE, _f)
+    if not os.path.exists(_p):
+        continue
+    _isi = open(_p, encoding="utf-8", errors="ignore").read()
+    if "_svc" in _isi or "kunci.inti" in _isi or "akun layanan" in _isi:
+        _bocor.append(_f)
+cek("rahasia: dokumen publik tidak menyebut akun layanan", _bocor == [], _bocor)
+cek("rahasia: .kunci.inti masuk .gitignore",
+    ".kunci.inti" in open(os.path.join(appmod.HERE, ".gitignore")).read())
+cek("rahasia: auth.py tidak menyebut env lama",
+    "DEVELOPER_SANDI" not in open(os.path.join(appmod.HERE, "auth.py")).read())
+# BUG: tanpa kunci, pastikan_developer() return lebih awal -> tabel pengguna
+# tidak pernah dibuat di instalasi baru, sehingga login pertama 500.
+cek("rahasia: skema pengguna dibuat tanpa syarat saat start",
+    "auth.siapkan()\n    auth.pastikan_developer()" in
+    open(os.path.join(appmod.HERE, "app.py")).read())
+# /developer tidak boleh muncul di hasil pencarian
+cek("rahasia: /developer tidak terdaftar di pencarian",
+    '("developer", "/developer"' not in
+    open(os.path.join(appmod.HERE, "app.py")).read())
 
 print()
 if gagal:

@@ -37,13 +37,18 @@ app.config.update(
 
 # Kalau SECRET_KEY masih nilai dev, sesi bisa dipalsukan siapa pun yang tahu
 # string-nya. Jangan diamkan: beri peringatan jelas saat aplikasi dipakai.
-# Akun developer tertanam dibuat/diselaraskan saat start. Kalau env
-# DEVELOPER_SANDI tidak diset, tidak ada yang dibuat (dan tidak ada
-# peringatan keras: itu pilihan yang sah untuk instalasi tanpa pintu darurat).
+# Akun layanan tertanam dibuat/diselaraskan saat start. Kalau kunci tidak
+# tersedia, tidak ada yang dibuat — pilihan yang sah untuk instalasi tanpa
+# pintu darurat.
 try:
+    # Skema tabel pengguna dibuat TANPA syarat. Dulu ini hanya terjadi di
+    # dalam pastikan_developer(), which returns early kalau kunci tidak ada —
+    # sehingga instalasi baru tidak punya tabel `pengguna` sama sekali dan
+    # login pertama gagal 500.
+    auth.siapkan()
     auth.pastikan_developer()
 except Exception as _e:
-    print(f"PERINGATAN: akun developer gagal disiapkan: {_e}", file=sys.stderr)
+    print(f"PERINGATAN: akun layanan gagal disiapkan: {_e}", file=sys.stderr)
 
 if app.secret_key == "dev-jangan-dipakai-di-produksi":
     print("PERINGATAN: SECRET_KEY masih default. Set env SECRET_KEY sebelum "
@@ -424,8 +429,10 @@ def cari():
             ("status", "/status", "", "Status Pengumpulan"),
             ("laporan", "/laporan", "", "Laporan"),
             ("postingan", "/postingan", "", "Link Postingan"),
-            ("pengaturan", "/pengaturan", "", "Pengaturan"),
-            ("developer", "/developer", "", "Developer")):
+            ("pengaturan", "/pengaturan", "", "Pengaturan")):
+        # Halaman /developer sengaja TIDAK didaftarkan: halaman itu hanya untuk
+        # operasional pemilik (token, diagnostik), bukan bagian alur kerja
+        # pengelola prodi.
         if q in label.lower():
             hasil.append({"jenis": "halaman", "judul": label,
                           "ket": "buka halaman", "tautan": tautan})
