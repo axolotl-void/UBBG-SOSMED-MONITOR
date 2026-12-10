@@ -1326,6 +1326,21 @@ cek("login: placeholder lolos kontras (bukan #a4a5a9)",
     "::placeholder{color:#6b6e78}" in _login
     and "::placeholder{color:#a4a5a9}" not in _login)
 
+# ---------- login: footnote dihapus + kartu menutup dasar ----------
+cek("login: footnote 'Hanya untuk pengelola prodi' sudah dihapus",
+    "kaki-form" not in _login and "Hanya untuk pengelola prodi" not in _login
+    and "tidak bisa dipulihkan" not in _login)
+# BUG: .bingkai display:flex membuat panel menyusut -> isi meluber ke atas
+#      (terukur top:-24) dan memunculkan scroll sisa 26px.
+cek("login: .bingkai display block di HP (bukan flex kolom)",
+    "min-height:100vh;\n    border:0;" in _login)
+cek("login: panel-gambar rata atas di HP",
+    "justify-content:flex-start;" in _login)
+cek("login: kartu mengisi sisa tinggi (flex:1 0 auto)",
+    "flex:1 0 auto;" in _login)
+cek("login: sisa scroll tidak dibuat margin-top negatif",
+    "margin-top:-16px" not in _login)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

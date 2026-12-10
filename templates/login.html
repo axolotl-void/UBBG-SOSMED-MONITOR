@@ -149,12 +149,6 @@ body{
 }
 .masuk-btn:active{transform:translateY(0)}
 
-.kaki-form{
-  margin-top:20px;padding-top:16px;border-top:1px solid var(--garis);
-  font-size:11.5px;color:var(--mut);line-height:1.65;
-}
-.kaki-form b{color:#3f4041}
-
 .salah,.info-kunci{
   display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.5;
   padding:11px 13px;border-radius:11px;margin:0 0 16px;
@@ -296,8 +290,7 @@ body{
 .panel-form .sub,
 .panel-form .field,
 .panel-form .ingat,
-.panel-form .masuk-btn,
-.panel-form .kaki-form{
+.panel-form .masuk-btn{
   animation:naikSusul .7s cubic-bezier(.16,1,.3,1) both;
 }
 .panel-form .merek     {animation-delay:.42s}
@@ -307,7 +300,6 @@ body{
 .panel-form .field:nth-of-type(2){animation-delay:.68s}
 .panel-form .ingat     {animation-delay:.74s}
 .panel-form .masuk-btn {animation-delay:.80s}
-.panel-form .kaki-form {animation-delay:.90s}
 @keyframes naikSusul{
   from{opacity:0;transform:translateY(10px)}
   to{opacity:1;transform:none}
@@ -436,11 +428,30 @@ body{
     /* di HP tidak ada sudut yang perlu dipotong — overflow:hidden hanya
        akan memotong isi yang lebih tinggi dari layar */
     overflow:visible;height:auto;align-self:start;
+    /* Kartu menutup sampai dasar layar. Dulu berhenti di 742px dan
+       menyisakan 102px foto menggantung — bentuk "setengah jadi":
+       sudut atas membulat 22px, sudut bawah tajam, tanpa apa pun di
+       bawahnya. min-height memastikan tidak menggantung di layar tinggi;
+       boleh tumbuh kalau isinya lebih tinggi (layar pendek -> scroll). */
+    /* min-height 100vh TANPA border: dengan border 1px tinggi totalnya
+       jadi 100vh+1px dan selalu memunculkan scroll sisa. Border di HP
+       memang tidak perlu (kartu menempel tepi layar). */
+    /* display:block, BUKAN flex. Flex membuat kedua panel jadi flex item
+       yang boleh MENYUSUT (flex-shrink:1): panel-gambar kehilangan 24px,
+       isinya meluber ke atas (terukur top:-24) dan menambah tinggi dokumen
+       -> muncul scroll sisa 26px. Block membiarkan tiap panel setinggi
+       isinya sendiri. */
+    min-height:100vh;
+    border:0;
   }
   /* ilustrasi naik ke atas, form di bawah
      Di HP panel ilustrasi dibuat semi-transparan supaya gambar kampus
      di latar body tetap terlihat. */
   .panel-gambar{
+    /* justify-content WAJIB flex-start di HP: `center` pada kolom yang
+       isinya lebih tinggi dari ruangnya meluber ke ATAS juga (terukur
+       top:-23), bukan cuma ke bawah — dan itu menambah tinggi dokumen. */
+    justify-content:flex-start;
     order:-1;padding:26px 20px 20px;min-height:250px;
     background:linear-gradient(180deg, rgba(20,19,52,.30) 0%,
                 rgba(20,19,52,.58) 100%);
@@ -466,8 +477,11 @@ body{
   .pratinjau-grafik svg{height:56px}
   /* form jadi kartu putih terpisah, bukan menempel ke tepi layar */
   .panel-form{
-    padding:26px 22px 34px;background:#fff;
-    border-radius:22px 22px 0 0;margin-top:-16px;
+    padding:26px 22px 26px;background:#fff;
+    /* flex:1 -> kartu putih mengisi sisa tinggi, tidak menyisakan foto
+       menggantung di bawah tombol MASUK. */
+    flex:1 0 auto;
+    border-radius:22px 22px 0 0;
     position:relative;z-index:2;
     box-shadow:0 -18px 40px -20px rgba(10,9,40,.5);
   }
@@ -489,7 +503,7 @@ body{
 @media (max-width:420px){
   .panel-gambar{min-height:180px;padding:14px 14px 0}
   .panel-gambar .scene{max-width:205px}
-  .panel-form{padding:22px 18px 30px}
+  .panel-form{padding:22px 18px 22px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
@@ -564,11 +578,6 @@ body{
       <button type="submit" class="masuk-btn">Masuk</button>
     </form>
 
-    <div class="kaki-form" id="pesan-bantuan">
-      <b>Hanya untuk pengelola prodi.</b> Yang ditampilkan adalah data publik
-      media sosial dosen, bukan data pribadi. Sandi tidak bisa dipulihkan
-      sendiri.
-    </div>
   </section>
 
   {# ======================= KANAN: ILUSTRASI ======================= #}
