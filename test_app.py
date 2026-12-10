@@ -1255,6 +1255,49 @@ cek("ssl: CA tetap termuat TANPA env (kondisi cron)",
 cek("ssl: collect.py memakai certifi",
     "certifi" in open(os.path.join(_akar, "collect.py")).read())
 
+# ---------- tab bar mobile: 5 tab + sheet "Lainnya" ----------
+# BUG yang dikunci: dulu 10 menu dipaksa jadi tab bawah di 393px. Slot cuma
+# 39px (di bawah standar sentuh 44px), tanpa label, dan kartu developer
+# 44px terdorong ke x=393..437 — DI LUAR LAYAR — sambil mencuri ruang tab.
+_hp = appmod.app.test_client()
+masuk(_hp)
+
+for _rute in ("/dashboard", "/kinerja", "/data-dosen", "/postingan"):
+    _h = _hp.get(_rute).get_data(as_text=True)
+    cek(f"tab: {_rute} punya 4 tab utama + Lainnya",
+        _h.count('class=" tab-hp"') + _h.count('tab-hp"') >= 4
+        and "tab-lain" in _h, "ok")
+
+_h = _hp.get("/dashboard").get_data(as_text=True)
+# {% set %} tidak muncul di HTML hasil render — periksa SUMBER templatenya
+_base = open(os.path.join(appmod.HERE, "templates", "base.html")).read()
+cek("tab: tab_hp didefinisikan", "set tab_hp" in _base)
+cek("tab: label pendek terdefinisi", "'postingan': 'Postingan'" in _base)
+cek("tab: menu sisa ditandai tab-sisa", "tab-sisa" in _h)
+cek("tab: sheet Lainnya ada", "sheet-lain" in _h and "Menu lainnya" in _h)
+cek("tab: hitungan sheet = 6 halaman", "6 halaman" in _h)
+cek("tab: Developer ada di sheet", ">Developer<" in _h or "Developer</span>" in _h)
+# ikon unik: Developer pakai 'kode', "Lainnya" pakai 'menu' — bukan gerigi
+_ikon = open(os.path.join(appmod.HERE, "templates", "_ikon.html")).read()
+cek("tab: ikon 'menu' ada", "nama == 'menu'" in _ikon)
+cek("tab: ikon 'kode' ada", "nama == 'kode'" in _ikon)
+
+# CSS: elemen khusus HP harus disembunyikan di desktop
+_css = open(os.path.join(appmod.HERE, "static", "style.css")).read()
+cek("tab: tip-hp & tab-lain disembunyikan di desktop",
+    ".rail a .tip-hp,\n.tab-lain{display:none}" in _css)
+cek("tab: kartu developer disembunyikan di HP",
+    ".rail .bawah{display:none}" in _css)
+cek("tab: scrim memakai ::before (bukan elemen di dalam details)",
+    ".tab-lain[open]::before" in _css)
+# CSS inline WAJIB sama dengan style.css — jebakan lama (rail 76px)
+_b = open(os.path.join(appmod.HERE, "templates", "base.html")).read()
+cek("tab: inline base.html punya flex:1 (bukan width:44px)",
+    "flex:1 1 0" in _b and ".rail a{width:44px" not in _b)
+cek("tab: inline juga menyembunyikan .bawah",
+    _b.count(".rail .bawah{display:none}") >= 1)
+cek("tab: inline punya tab-lain", ".tab-lain{display:flex" in _b)
+
 print()
 if gagal:
     print(f"{len(gagal)} GAGAL: {gagal}")

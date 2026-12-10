@@ -772,11 +772,18 @@ footer a{color:var(--mut)}
     padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:2px;
   }
   .rail .logo{display:none}
-  .rail nav{flex-direction:row;justify-content:space-around;width:100%;gap:0}
-  .rail a{width:44px;height:44px;border-radius:14px;padding:0;gap:0}
+  .rail nav{flex-direction:row;justify-content:space-around;width:100%;gap:0;
+    align-items:stretch}
+  .rail a{width:auto;flex:1 1 0;min-width:0;height:52px;border-radius:12px;
+    padding:0;gap:4px;flex-direction:column;justify-content:center}
   /* di HP label DISEMBUNYIKAN: 8 menu berlabel tidak muat di 390px,
      ikon saja + aria-label sudah cukup untuk navigasi bawah */
   .rail a .tip{display:none}
+  /* Label pendek di HP. Hanya tab utama yang punya; sisanya masuk sheet. */
+  .rail a .tip-hp{display:block;font-size:9.5px;line-height:1;margin-top:3px;
+    letter-spacing:.01em;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;max-width:100%;text-align:center;opacity:.82}
+  .rail a.aktif .tip-hp{opacity:1;font-weight:600}
   .rail a svg{flex:none}
   /* di HP rail jadi bottom bar: aksen pindah ke ATAS (bukan samping) */
   .rail a::before{
@@ -788,12 +795,69 @@ footer a{color:var(--mut)}
   .rail a.aktif::before{transform:translateX(-50%) scaleX(1);opacity:1}
   .rail a svg{width:20px;height:20px}
   .rail a .notif{top:5px;right:5px;min-width:15px;height:15px;font-size:9px}
-  /* Dulu seluruh .bawah disembunyikan di HP. Kartu developer tetap
-     ditampilkan (avatar saja) supaya halaman info masih bisa dijangkau. */
-  .rail .bawah{display:flex;margin-top:auto;align-items:center;justify-content:center}
-  .kartu-dev{padding:6px;border-radius:10px;gap:0}
-  .kartu-dev .dev-isi, .kartu-dev .dev-panah{display:none}
-  .kartu-dev .dev-av{width:32px;height:32px;font-size:10px}
+
+  /* Sembunyikan menu yang pindah ke sheet "Lainnya" */
+  .rail a.tab-sisa{display:none}
+
+  /* Tab "Lainnya" + sheet. Tanpa JS: <details> yang membuka ke atas. */
+  .tab-lain{flex:1 1 0;min-width:0;display:flex;position:relative}
+
+  .tab-lain>summary{
+    list-style:none;cursor:pointer;flex:1;min-width:0;height:52px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;border-radius:12px;color:inherit;position:relative;
+  }
+  .tab-lain>summary::-webkit-details-marker{display:none}
+  .tab-lain>summary::marker{content:""}
+  .tab-lain>summary svg{width:20px;height:20px}
+  /* saat sheet terbuka: tanda samar, BUKAN pil putih penuh — kalau penuh,
+     terlihat seperti dua tab aktif sekaligus (Dashboard + Lainnya) */
+  .tab-lain[open]>summary{background:#ffffff14;color:#fff}
+  /* Saat sheet terbuka, turunkan tab bar ke bawah scrim supaya ikut meredup.
+     Tanpa ini nav (z-index 200) tetap terang di atas scrim (65) — terlihat
+     seperti bar yang tidak ikut "mode sheet". */
+  .rail:has(.tab-lain[open]){z-index:60}
+  /* Scrim = ::before pada <details>, BUKAN elemen di dalamnya. Elemen
+     position:fixed di dalam <details> memakai details sebagai containing
+     block (terukur 0x52 — setinggi summary). Pseudo-element milik details
+     sendiri tidak terkena batas itu. */
+  .tab-lain[open]::before{
+    content:"";position:fixed;inset:0;background:rgba(12,12,18,.45);
+    z-index:65;pointer-events:auto;
+  }
+  /* sheet muncul DI ATAS tab bar, tidak menutupi tombolnya */
+  .sheet-lain{
+    /* FIXED, bukan absolute: persentase pada `left`/`right` milik elemen
+       absolute dihitung dari kotak TAB (76px), bukan layar — terukur sheet
+       meleset 176px. `fixed` memakai viewport, jadi 16px benar-benar 16px.
+       Posisi vertikal: tab bar tingginya ~68px dari bawah, jadi sheet
+       diletakkan `bottom:78px`. */
+    position:fixed;bottom:78px;left:16px;right:16px;
+    margin-inline:auto;max-width:400px;
+    background:var(--navy);border-radius:16px;padding:8px;
+    box-shadow:0 18px 40px -12px rgba(0,0,0,.65);
+    display:flex;flex-direction:column;gap:2px;z-index:70;
+  }
+  .sheet-kepala{display:flex;justify-content:space-between;align-items:center;
+    padding:8px 10px 10px;border-bottom:1px solid #ffffff1a;margin-bottom:4px}
+  .sheet-kepala b{font-size:12.5px;color:#fff}
+  .sheet-kepala .mut{color:#9e9fa3}
+  .sheet-lain a{display:flex;align-items:center;gap:10px;width:100%;
+    height:auto;padding:10px;border-radius:10px;color:#e9eaee;font-size:12.5px}
+  .sheet-lain a svg{width:18px;height:18px;flex:none}
+  .sheet-lain a:hover{background:#ffffff14}
+  .sheet-lain a.aktif{background:#ffffff1f;color:#fff;font-weight:600}
+  .sheet-lain a::before{display:none}   /* garis aksen tidak ikut di sheet */
+  .sheet-lain a span{flex:1;text-align:left}
+  .notif-datar{background:var(--merah,#c0392b);color:#fff;border-radius:99px;
+    padding:1px 6px;font-size:10px;font-weight:700}
+
+  /* Kartu developer: di HP DISEMBUNYIKAN. Dulu ditampilkan sebagai avatar
+     44px, tapi .rail tidak bisa menyusut di bawah min-content sehingga
+     kartu itu terdorong ke x=393..437 — 44px di luar layar — sekaligus
+     mencuri ruang 9 tab sampai slotnya tinggal 39px. Halaman /developer
+     tetap terjangkau lewat sheet "Lainnya". */
+  .rail .bawah{display:none}
 
   .utama{padding:12px 12px 8px;gap:12px}
   /* ruang bawah = tinggi bottom bar + safe area, supaya kartu terakhir
@@ -1121,3 +1185,11 @@ footer a{color:var(--mut)}
 @media (max-width:820px){
   .panel-ubah-akun{grid-template-columns:1fr}
 }
+
+/* ---------- elemen khusus HP: TERSEMBUNYI di desktop ----------
+   .tip-hp adalah label pendek di tab bawah, .tab-lain adalah tab "Lainnya".
+   Keduanya harus tidak muncul di layar lebar — kalau tidak, sidebar desktop
+   menampilkan label ganda ("Dashboard" + "Dashboard") dan tombol "Lainnya"
+   yang tidak ada gunanya. */
+.rail a .tip-hp,
+.tab-lain{display:none}
