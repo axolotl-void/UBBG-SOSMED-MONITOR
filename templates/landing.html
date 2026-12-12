@@ -2,7 +2,8 @@
    Landing page publik — halaman pertama sebelum login.
 
    Arah desain (revisi 12 Des): BUKAN template SaaS.
-   - Latar: adegan 3D WebGL dari data asli (adegan3d.js), bukan gradient blur.
+   - Hero kanan: lima kartu postingan bertebaran dengan parallax,
+     komposisi dari prototipe papercards. Bukan gradient blur, bukan chart.
    - Tipografi: satu headline sangat besar, rata kiri, tanpa kartu kaca.
    - Warna: near-black + satu aksen oranye. Tanpa radius besar di mana-mana.
    - Tiga kartu postingan tetap ada, tapi disusun sebagai "papan bukti"
@@ -15,18 +16,29 @@
 {% block isi %}
 {# ---------- HERO ---------- #}
 <section class="hero">
-  <div class="adegan" aria-hidden="true"{% if jejak %} data-label="1"{% endif %}>
-    <canvas id="adegan3d"
-            data-data='{{ jejak|tojson }}'></canvas>
-    <div class="adegan-tirai"></div>
-    {# Keterangan adegan: tanpa ini balok 3D hanya hiasan. Dengan ini
-       pengunjung tahu PERSIS apa yang dilihatnya. #}
-    {# Keterangan ditempel di sisi grafik (bukan pojok halaman) supaya
-       terbaca sebagai KUNCI grafik, bukan catatan kaki. #}
-    <p class="adegan-ket">
-      <span class="adegan-garis" aria-hidden="true"></span>
-      <span>tiap balok = satu hari<br>tinggi = interaksi</span>
-    </p>
+  {# Kartu bertebaran menggantikan chart 3D.
+     Komposisi dan penempatan mengikuti prototipe papercards (agent Eve):
+     kartu besar tajam di kanan-tengah sebagai fokus, kartu kecil di tepi
+     dengan blur (depth of field) dan sebagian terpotong bingkai. Kartu tidak
+     diberi bingkai kaca atau gradien — hanya bayangan lembut, seperti kertas
+     yang jatuh di atas meja. #}
+  <div class="sebaran" aria-hidden="true">
+    {# Lima kartu dari tujuh. Kartu ke-4 (berita "Mahasiswa Ilmu Komputer")
+       sengaja dilewati: 56% permukaannya putih polos, sehingga di ukuran
+       kartu hero ia terbaca sebagai kotak kosong. Urutan ini dipilih supaya
+       slot besar (sebar-1) dapat kartu paling padat.
+       --dalam: 0,3 = jauh (nyaris tak bergerak), 1 = dekat (bergerak penuh). #}
+    {% for idx, dalam in [(5,0.55),(1,1.0),(2,0.85),(4,0.40),(6,0.95)] %}
+    {% set k = kartu3d[idx] %}
+    <figure class="sebar sebar-{{ loop.index0 }}" style="--dalam:{{ dalam }}">
+      {# decoding WAJIB sync. Dengan async, Chrome sering belum menge-paint
+         gambar saat bingkai pertama diambil — kartu tampil putih kosong
+         padahal naturalWidth sudah benar. Ini pernah terjadi di grid dan
+         terulang di sini. #}
+      <img src="{{ k.berkas }}" alt="" width="760" height="1350"
+           loading="eager" decoding="sync" fetchpriority="high">
+    </figure>
+    {% endfor %}
   </div>
 
   <div class="hero-isi">

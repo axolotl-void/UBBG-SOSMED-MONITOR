@@ -114,68 +114,9 @@ img{max-width:100%;display:block}
   overflow:hidden;
 }
 
-/* Kanvas hanya menempati separuh KANAN hero.
-   Sebelumnya inset:0 (selebar layar) dan posisi chart diatur dengan menggeser
-   pusat pandang kamera. Itu selalu berebut ruang dengan judul: setiap kali
-   chart digeser menjauh dari teks, balok terakhir keluar layar; setiap kali
-   dimasukkan, ia menabrak kata "terukur.". Dengan kanvas dibatasi ke kolom
-   kanan, tabrakan tidak mungkin terjadi — kamera cukup memusatkan diri di
-   dalam kanvasnya sendiri. */
-.adegan{
-  position:absolute;top:0;right:0;
-  /* bottom dikunci ke tinggi pita angka (133px) supaya kaki balok tidak
-     terpotong garis pemisah. bottom:0 membuat kanvas memanjang ke dalam pita
-     dan lantai 3D tembus ke baris statistik. */
-  bottom:var(--tinggi-pita, 133px);
-  width:min(52%, 780px);z-index:0;pointer-events:none;
-}
-#adegan3d{
-  position:absolute;inset:0;width:100%;height:100%;display:block;
-  /* Penggeseran ke kanan dilakukan di JS (pusat pandang kamera), bukan
-     transform di sini: transform memotong sisi kiri lalu memperbesar balok
-     terdekat sampai menabrak teks. */
-  transform:none;
-}
-
-/* Kabut: di tema terang ini BUKAN tirai gelap, tapi kabut kertas yang
-   menutupi sisi kiri supaya teks tinta tetap terbaca di atas balok. */
-.adegan-tirai{
-  position:absolute;inset:0;
-  /* Hanya melembutkan tepi kiri kanvas supaya balok tidak terpotong keras di
-     batas kolom. Tidak lagi menutupi balok — dulu opacity 0,72 di zona balok
-     membuat oranye (184,66,15) terbaca peach (219,192,182). */
-  background:linear-gradient(to right,
-    #faf9f7e0 0%, #faf9f756 9%, transparent 22%);
-}
-
-.hero-isi{position:relative;z-index:2;min-width:0}
-
-/* keterangan adegan: ditempel di sisi grafik supaya terbaca sebagai KUNCI */
-.adegan-ket{
-  /* Dulu menempel di pojok atas (top 18-34px) — terpisah jauh dari balok yang
-     dijelaskannya. Sekarang duduk tepat di atas deret balok. */
-  position:absolute;top:clamp(150px,21vh,210px);
-  right:max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2));
-  z-index:3;margin:0;text-align:right;
-  font-size:12.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;
-  color:var(--redup);display:flex;align-items:flex-start;gap:8px;
-  justify-content:flex-end;max-width:320px;line-height:1.65;
-}
+/* garis pendek sebelum label seksi dan keterangan panggung.
+   (definisinya dulu menumpang di blok chart 3D yang sudah dihapus) */
 .adegan-garis{width:22px;height:1px;background:var(--aksen);flex:none;margin-top:7px}
-
-/* label overlay pada balok — di tema terang harus bergaris tepi, kalau tidak
-   label putih di atas kertas putih akan hilang */
-.adegan-label,.adegan-hari{
-  position:absolute;left:0;top:0;z-index:4;pointer-events:none;
-  opacity:0;transition:opacity .3s;
-  font-size:11.5px;font-weight:600;letter-spacing:.06em;
-  font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-.adegan-label{
-  color:var(--aksen);padding:3px 7px;background:#fffdf9;
-  border:1px solid var(--garis);border-left:2px solid var(--aksen);
-}
-.adegan-hari{color:var(--redup-2);letter-spacing:.1em;text-transform:uppercase}
 
 .hero-atas{
   display:inline-flex;align-items:center;gap:8px;margin:0 0 26px;
@@ -556,3 +497,91 @@ body.tangkap-penuh .nav-atas{position:static}
 @media (max-width:1279px){
   .panggung{display:none}
 }
+
+
+/* ==========================================================================
+   SEBARAN KARTU DI HERO
+   Menggantikan chart 3D. Penempatan mengikuti prototipe papercards:
+   - kartu 2 (tengah-kanan) paling besar dan tajam = fokus
+   - kartu di tepi lebih kecil + blur 1,5-2,5px = depth of field
+   - kartu 3 dan 5 sengaja keluar bingkai (terpotong tepi), seperti Eve
+   Posisi memakai persen supaya ikut menyesuaikan tanpa media query tambahan.
+   ========================================================================== */
+.sebaran{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  /* dipotong di tepi hero: kartu yang keluar bingkai tidak boleh memicu
+     scroll horizontal. clip (bukan hidden) supaya position:sticky di
+     seksi lain tetap berfungsi. */
+  overflow:clip;
+  z-index:0;
+}
+.sebar{
+  position:absolute;
+  margin:0;
+  border-radius:6px;
+  overflow:hidden;
+  background:#fff;
+  box-shadow:
+    0 1px 2px rgba(26,24,21,.10),
+    0 8px 18px rgba(26,24,21,.10),
+    0 22px 44px rgba(26,24,21,.09);
+  /* parallax halus: tiap kartu bergerak beda kecepatan */
+  transform:
+    translate3d(calc(var(--geser-x, 0px) * var(--dalam, 1)),
+                calc(var(--geser-y, 0px) * var(--dalam, 1)), 0)
+    rotate(var(--putar, 0deg));
+  will-change:transform;
+}
+.sebar img{display:block;width:100%;height:auto}
+
+/* 5 kartu, meniru susunan Eve */
+.sebar-0{  /* kecil, kiri-atas, blur — latar */
+  width:9%;
+  top:3%; left:54%;
+  --putar:-3.5deg;
+  filter:blur(1.6px);
+  opacity:.9;
+}
+.sebar-1{  /* BESAR, tengah-kanan, tajam — fokus utama */
+  width:19%;
+  top:1%; left:62%;
+  --putar:2.2deg;
+  z-index:3;
+}
+.sebar-2{  /* sedang, bawah-tengah, tajam */
+  width:14%;
+  top:46%; left:55%;
+  --putar:-2deg;
+  z-index:2;
+}
+.sebar-3{  /* sedang, tepi kanan, terpotong bingkai */
+  width:11%;
+  top:28%; left:88%;
+  --putar:-1.6deg;
+  filter:blur(1.2px);
+  opacity:.85;
+}
+.sebar-4{  /* kecil, pojok kanan-bawah, blur, terpotong */
+  width:8%;
+  top:62%; left:90%;
+  --putar:3deg;
+  filter:blur(2.4px);
+  opacity:.7;
+}
+/* kartu 5 dan 6 dari data tidak dipakai di hero — 7 kartu terlalu padat
+   untuk hero yang separuh kanannya mulai di x=52% */
+.sebar-5,.sebar-6{display:none}
+
+/* di layar sempit sebaran kartu mengganggu teks: sembunyikan, grid di
+   bawah tetap menampilkan semua postingan */
+@media (max-width:1023px){
+  .sebaran{display:none}
+}
+
+/* Sebaran kartu dibatasi tinggi hero (bukan hanya lebarnya) supaya kartu
+   bawah tidak menimpa pita angka dan menggeser garis pemisahnya.
+   inset:0 sudah membatasi ke kotak hero, tapi hero sendiri lebih pendek dari
+   kartu terjauh — jadi kartu paling bawah ditarik naik lewat top. */
+.sebar-4{top:58%}

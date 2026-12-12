@@ -167,11 +167,22 @@
   display:inline-block;opacity:0;transform:translateY(16px);
   transition:opacity .55s var(--ease), transform .65s var(--ease);
 }
-.js .hero-judul .baris.tampil .kata{opacity:1;transform:none}
-.js .hero-judul .baris.tampil .kata:nth-child(1){transition-delay:.06s}
-.js .hero-judul .baris.tampil .kata:nth-child(2){transition-delay:.16s}
-.js .hero-judul .baris.tampil .kata:nth-child(3){transition-delay:.26s}
-.js .hero-judul .baris.tampil .kata:nth-child(4){transition-delay:.36s}
+/* Kata naik sendiri-sendiri. TIDAK pakai transition-delay bertingkat:
+   di tab latar (dan di sesi otomasi) transisi tidak pernah selesai, jadi
+   .kata tertinggal di opacity 0 dan judul terbaca pucat — terukur: piksel
+   tergelap di kolom kiri hanya (159,157,162). Sekarang jeda memakai
+   animation, yang state akhirnya dipegang fill-mode. */
+.js .hero-judul .baris.tampil .kata{
+  opacity:1;transform:none;
+  animation:naik-kata .52s cubic-bezier(.22,1,.36,1) both;
+}
+.js .hero-judul .baris.tampil .kata:nth-child(2){animation-delay:.10s}
+.js .hero-judul .baris.tampil .kata:nth-child(3){animation-delay:.20s}
+.js .hero-judul .baris.tampil .kata:nth-child(4){animation-delay:.30s}
+@keyframes naik-kata{
+  from{opacity:0;transform:translateY(.34em)}
+  to{opacity:1;transform:none}
+}
 
 /* ---------- 8. tombol ---------- */
 .tautan-utama{position:relative;overflow:hidden}

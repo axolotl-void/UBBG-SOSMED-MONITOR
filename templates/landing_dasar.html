@@ -14,7 +14,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='landing-anim.css') }}">
-<script src="{{ url_for('static', filename='adegan3d.js') }}" defer></script>
 <link rel="icon" href="{{ url_for('static', filename='logo-ubbg-terang.svg') }}">
 </head>
 <body class="landing">
@@ -446,48 +445,46 @@
   }
 })();
 </script>
-<script>
-/* Label overlay untuk adegan 3D (sumbu hari + nilai puncak).
-   Posisinya datang dari event 'adegan-posisi' yang dikirim adegan3d.js
-   hasil proyeksi kamera sebenarnya — jadi label selalu menempel pada balok,
-   bukan ditebak dengan persentase yang meleset saat layar berubah ukuran. */
-(function () {
-  var wadah = document.querySelector('.adegan[data-label]');
-  var kanvas = document.getElementById('adegan3d');
-  if (!wadah || !kanvas) return;
-
-  var elPuncak = document.createElement('span');
-  elPuncak.className = 'adegan-label';
-  wadah.appendChild(elPuncak);
-  var elBawah = document.createElement('span');
-  elBawah.className = 'adegan-hari';
-  wadah.appendChild(elBawah);
-
-  var terakhir = 0;
-  window.addEventListener('adegan-posisi', function (e) {
-    var d = e.detail || {};
-    var p = d.puncak && d.puncak.p;
-    if (!p) return;
-    elPuncak.textContent = Math.round(d.puncak.v || 0) + ' interaksi';
-    elPuncak.style.transform = 'translate(' + Math.round(p.x) + 'px,' +
-                               Math.round(p.y) + 'px) translate(-50%,-140%)';
-    elPuncak.style.opacity = '1';
-
-    if (d.bawah && d.titik.length) {
-      var kiri = d.titik[0].p, kanan = d.titik[d.titik.length - 1].p;
-      if (kiri && kanan) {
-        elBawah.textContent = d.tanggalAwal + '  —  ' + d.tanggalAkhir;
-        elBawah.style.transform = 'translate(' +
-          Math.round((kiri.x + kanan.x) / 2) + 'px,' +
-          Math.round(Math.max(kiri.y, kanan.y) + 22) + 'px) translate(-50%,0)';
-        elBawah.style.opacity = '1';
-      }
-    }
-  });
-})();
-</script>
 
 <script src="{{ url_for('static', filename='kartu3d.js') }}"></script>
+<script>
+/* Parallax sebaran kartu di hero.
+   Tiap kartu bergeser sebanding --dalam (0,3 = jauh, 1 = dekat) dan posisi
+   kursor. Ditulis sebagai variabel CSS, bukan transform langsung, supaya
+   rotasi statis per kartu tidak tertimpa.
+
+   Gerak sengaja kecil: 14px. Lebih dari itu terbaca sebagai goyang, bukan
+   kedalaman. Kartu di tepi (--dalam 0,3) hampir tidak bergerak. */
+(function () {
+  var sebaran = document.querySelector('.sebaran');
+  if (!sebaran) return;
+  var kartu = [].slice.call(sebaran.querySelectorAll('.sebar'));
+  if (!kartu.length) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var tx = 0, ty = 0, dx = 0, dy = 0;
+  sebaran.parentElement.addEventListener('pointermove', function (e) {
+    var r = sebaran.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width - 0.5) * 2;   // -1..1
+    ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+  }, { passive: true });
+  sebaran.parentElement.addEventListener('pointerleave', function () {
+    tx = 0; ty = 0;
+  });
+
+  /* setInterval, bukan requestAnimationFrame: rAF berhenti saat tab tidak
+     terlihat, dan di sesi otomasi selalu tidak terlihat — kartu akan membeku
+     di posisi awal. */
+  setInterval(function () {
+    dx += (tx - dx) * 0.08;
+    dy += (ty - dy) * 0.08;
+    for (var i = 0; i < kartu.length; i++) {
+      kartu[i].style.setProperty('--geser-x', (-dx * 14).toFixed(2) + 'px');
+      kartu[i].style.setProperty('--geser-y', (-dy * 14).toFixed(2) + 'px');
+    }
+  }, 33);
+})();
+</script>
 {% block skrip %}{% endblock %}
 </body>
 </html>
