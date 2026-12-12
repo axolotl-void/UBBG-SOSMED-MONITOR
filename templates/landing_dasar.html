@@ -536,9 +536,14 @@
 
     /* pusat vertikal: di bawah kepala seksi, dan tidak menabrak seksi
        berikutnya. Kalau ruang tidak cukup, kartu dikecilkan. */
+    /* Posisi baris DIKUNCI sekali saat baris pertama kali terbentuk, lalu
+       tidak dihitung ulang. Kalau ikut posisi kepala seksi, kartu akan
+       naik terus bersama scroll — terukur top -217 (kartu hilang ke atas)
+       saat seksi digulir lebih jauh. Baris harus PATEN selama seksi aktif. */
     var kepala = document.querySelector('.pemicu-baris .bagian-kepala');
     var atasKepala = kepala ? kepala.getBoundingClientRect().top : vh * 0.15;
     var bawahKepala = kepala ? kepala.getBoundingClientRect().bottom : vh * 0.25;
+
     var ruang = vh - bawahKepala - 40;
     if (tinggiPx > ruang) {
       tinggiPx = Math.max(150, Math.round(ruang));
@@ -546,7 +551,19 @@
       lebarPersen = (lebarPx / vw * 100).toFixed(3) + '%';
       totalGap = gap * (n - 1);
     }
-    var yBaris = bawahKepala + 40 + tinggiPx / 2;
+    /* Posisi baris DIKUNCI pada tick pertama saat gather menyentuh 1, lalu
+       tidak dihitung ulang selama seksi masih aktif. Kalau ikut posisi kepala
+       seksi, kartu naik terus bersama scroll — terukur top -217 (kartu hilang
+       ke atas) padahal seksi masih di layar. Baris harus PATEN. */
+    /* Posisi baris = TETAP di tengah layar. Tidak dihitung dari posisi
+       kepala seksi sama sekali.
+
+       Kenapa: kartu ini position:fixed, jadi koordinatnya relatif VIEWPORT.
+       Kalau yBaris dihitung dari getBoundingClientRect kepala seksi, nilainya
+       ikut berubah tiap scroll — kartu naik bersama halaman (terukur top
+       -217 lalu -1017, hilang ke atas) padahal justru harus diam.
+       Konstanta membuat baris benar-benar paten selama seksi aktif. */
+    var yBaris = vh * 0.52;
 
     /* total lebar baris setelah penyesuaian, lalu mulai dari kiri-tengah */
     var totalBaris = lebarPx * n + totalGap;
@@ -614,8 +631,17 @@
     if (!pemicu) return 0;
     var r = pemicu.getBoundingClientRect();
     var vh = window.innerHeight;
+    /* rise: seksi masuk dari bawah.
+       fall: seksi keluar lewat ATAS. Versi Eve memakai r.bottom/(vh*0.6) —
+       itu benar untuk seksinya yang tingginya ~2 layar penuh, tapi di sini
+       seksi 1880px sehingga r.bottom tetap > 0.6vh walau kepala seksi sudah
+       jauh di atas layar, dan baris tidak pernah dibubarkan (terukur baris
+       masih tampil saat grid sudah lewat -217px).
+       Di sini: fall dihitung dari berapa banyak seksi yang masih tersisa di
+       layar. Baris bubar begitu sisa seksi < 55% layar. */
     var rise = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.55)));
-    var fall = Math.min(1, Math.max(0, r.bottom / (vh * 0.6)));
+    var sisa = Math.min(vh, r.bottom) / vh;      // 1 penuh .. 0 habis
+    var fall = Math.min(1, Math.max(0, sisa / 0.55));
     return rise * fall;
   }
 
@@ -647,6 +673,8 @@
 
     var prog = lineProgress();
 
+
+
     /* Saat barisan sudah terbentuk, grid kartu di seksi 02 disembunyikan:
        kalau tidak, dua tampilan kartu menumpuk di ruang yang sama (terukur:
        baris gather 226-584, grid 152-1029 — saling menimpa).
@@ -668,7 +696,11 @@
     /* hitungBaris() memanggil getBoundingClientRect beberapa kali — kalau
        dijalankan tiap frame (16ms), ia memaksa layout ulang terus dan justru
        memperlambat konvergensi spring. Dibatasi ~10x/detik. */
-    if (gather > 0.02 && gather < 0.999 && now - (window.__barisTerakhir || 0) > 100) {
+    /* hitungBaris() juga harus dipanggil sekali saat gather SUDAH 1, karena
+       di situlah posisi baris dikunci. Versi sebelumnya berhenti memanggil
+       begitu gather >= 0,999 — akibatnya __barisY tidak pernah terisi dan
+       kartu mengikuti kepala seksi (terukur top -217). */
+    if (gather > 0.02 && now - (window.__barisTerakhir || 0) > 100) {
       window.__barisTerakhir = now;
       hitungBaris();
     }
