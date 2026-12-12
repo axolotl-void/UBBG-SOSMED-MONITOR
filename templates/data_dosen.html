@@ -101,8 +101,19 @@
     <div class="panel-kepala"><h2>Tambah akun</h2></div>
     <form method="post" action="/data-dosen">
       <div style="margin-bottom:10px">
-        <label class="f" for="nama">Nama dosen</label>
-        <input id="nama" name="nama" required placeholder="mis. Ully Muzakir">
+        <label class="f" for="nama">Nama dosen / prodi</label>
+        <input id="nama" name="nama" required placeholder="mis. Ully Muzakir / ILKOM UBBG">
+      </div>
+      {# Jenis WAJIB dipilih, bukan disimpulkan dari nama: "ILKOM UBBG" juga
+         punya dua akun, sama seperti dosen. Tanpa penanda ini, kartu "akun
+         dosen" vs "akun prodi" di dashboard hanya bisa ditebak. #}
+      <div style="margin-bottom:10px">
+        <label class="f" for="jenis">Jenis</label>
+        <select id="jenis" name="jenis">
+          <option value="dosen" selected>Dosen</option>
+          <option value="prodi">Program studi</option>
+          <option value="pembanding">Pembanding (tidak dinilai)</option>
+        </select>
       </div>
       <div style="margin-bottom:10px">
         <label class="f" for="username">Username</label>
@@ -206,7 +217,7 @@
       {% for a in akun %}
         <tr data-cari="{{ a.nama }} {{ a.username }}">
           <td class="nama">
-            <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#3f5d63') }}">
+            <span class="inisial" style="background:{{ inisial_warna.get(a.nama, '#1e3a8a') }}">
               {{ a.nama|inisial }}</span>{{ a.nama }}
           </td>
           <td>{{ {'instagram':'Instagram','tiktok':'TikTok','facebook':'Facebook'}.get(a.platform, a.platform) }}</td>

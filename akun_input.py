@@ -20,11 +20,19 @@ import re
 # karakter sah username di IG dan TikTok
 _POLA_USER = re.compile(r"^[A-Za-z0-9._]{1,40}$")
 
+# Facebook: username halaman boleh mengandung tanda hubung dan lebih panjang
+# dari IG/TikTok. Contoh nyata: `ilkom-ubbg`, `Smk-Negeri-1-Banda-Aceh`.
+_POLA_USER_FB = re.compile(r"^[A-Za-z0-9._-]{3,80}$")
+
 # pola URL profil -> tangkap username-nya
 _URL_IG = re.compile(
     r"^https?://(?:www\.)?instagram\.com/([A-Za-z0-9._]{1,40})/?(?:[?#].*)?$", re.I)
 _URL_TT = re.compile(
     r"^https?://(?:www\.)?tiktok\.com/@([A-Za-z0-9._]{1,40})/?(?:[?#].*)?$", re.I)
+# Facebook menerima /namahalaman, /profile.php?id=…, dan /people/Nama/123456.
+_URL_FB = re.compile(
+    r"^https?://(?:www\.|m\.|web\.)?facebook\.com/(?!profile\.php|people/|groups/|watch|reel)"
+    r"([A-Za-z0-9._-]{3,80})/?(?:[?#].*)?$", re.I)
 
 # path Instagram yang BUKAN profil
 _IG_BUKAN_PROFIL = {"p", "reel", "reels", "tv", "stories", "explore",
@@ -51,18 +59,29 @@ def username_dari(teks, platform=None):
     if m:
         return m.group(1).lower(), "dari URL TikTok"
 
+    # URL profil Facebook — hanya kalau platform-nya memang facebook.
+    # Tanpa penjagaan ini, URL facebook yang ditempel saat platform=instagram
+    # akan tersimpan sebagai akun IG dengan username halaman FB.
+    if platform == "facebook":
+        m = _URL_FB.match(s)
+        if m:
+            return m.group(1).lower(), "dari URL Facebook"
+
     # tautan POSTINGAN Instagram: sering tertukar dengan profil
     if re.match(r"^https?://(?:www\.)?instagram\.com/(?:p|reel|reels|tv)/", s, re.I):
         return None, "itu tautan postingan, bukan profil"
 
     # URL apa pun yang tidak dikenali -> tolak, jangan simpan sampah
     if s.lower().startswith(("http://", "https://")):
-        return None, "URL tidak dikenali (bukan profil Instagram/TikTok)"
+        return None, ("URL tidak dikenali (bukan profil Instagram/TikTok"
+                      + ("/Facebook)" if platform == "facebook" else ")"))
 
     # @handle atau username polos
     calon = s.lstrip("@").strip()
     # buang sisa spasi / karakter aneh
-    if not _POLA_USER.match(calon):
-        return None, "username hanya boleh huruf, angka, titik, garis bawah"
+    pola = _POLA_USER_FB if platform == "facebook" else _POLA_USER
+    if not pola.match(calon):
+        return None, ("username hanya boleh huruf, angka, titik, garis bawah"
+                      + (", dan tanda hubung" if platform == "facebook" else ""))
 
     return calon.lower(), "username"

@@ -198,8 +198,8 @@
    blok ini tidak pernah dapat pesan -> pesan penolakan tidak pernah terlihat. #}
 
 {% set WARNA_BOBOT = [
-  ('konten','Konten publikasi','seberapa sering dosen menerbitkan post bertag resmi','#3f5d63'),
-  ('jangkauan','Jangkauan / tayangan','views TikTok — IG tidak publikasikan views','#3B82F6'),
+  ('konten','Konten publikasi','seberapa sering dosen menerbitkan post bertag resmi','#1e3a8a'),
+  ('jangkauan','Jangkauan / tayangan','views TikTok — IG tidak publikasikan views','#1e3a8a'),
   ('engagement','Engagement','like + komentar + share','#0EA5E9'),
   ('kualitas','Kualitas konten','dinilai manual lewat rubrik','#22C55E'),
   ('pmb','Promosi PMB','post yang memuat tag promosi penerimaan','#F59E0B')] %}
@@ -283,9 +283,9 @@
         <span class="kecil mut">dasar normalisasi 0–100</span></div>
       <div class="target-list">
         {% for label, sub, nilai, ikon_nm, warna_t in [
-            ('Post relevan', 'per dosen, per bulan', d.target.post, 'post', '#3f5d63'),
+            ('Post relevan', 'per dosen, per bulan', d.target.post, 'post', '#1e3a8a'),
             ('Tayangan TikTok', 'akun yang views-nya terbaca', d.target.views|rupiah, 'mata', '#F59E0B'),
-            ('Interaksi', 'like + komentar + share', d.target.engagement|rupiah, 'hati', '#3B82F6'),
+            ('Interaksi', 'like + komentar + share', d.target.engagement|rupiah, 'hati', '#1e3a8a'),
             ('Post promosi PMB', 'bertag promosi penerimaan', d.target.pmb, 'target', '#22C55E')] %}
         <div class="target-baris" style="--tw:{{ warna_t }}">
           <span class="ikon">{{ ikon(ikon_nm, 15) }}</span>

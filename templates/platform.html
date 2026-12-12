@@ -214,7 +214,7 @@
 <div class="plat-grid">
   {% for p in d.platform %}
   {% set kunci = p.nama|lower %}
-  {% set warna = chart_warna.get(kunci, '#3f5d63') %}
+  {% set warna = chart_warna.get(kunci, '#1e3a8a') %}
   {# gradien brand asli tiap platform #}
   {% if kunci == 'instagram' %}
     {% set gradien = 'linear-gradient(135deg,#F58529 0%,#DD2A7B 48%,#595a5d 100%)' %}
@@ -229,7 +229,7 @@
     {% set gradien = 'linear-gradient(135deg,#FF4E45 0%,#C4302B 100%)' %}
     {% set ket = 'Video panjang' %}
   {% else %}
-    {% set gradien = 'linear-gradient(135deg,#97999d 0%,#3f5d63 100%)' %}
+    {% set gradien = 'linear-gradient(135deg,#f97316 0%,#1e3a8a 100%)' %}
     {% set ket = '' %}
   {% endif %}
 

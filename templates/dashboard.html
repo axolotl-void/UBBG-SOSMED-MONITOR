@@ -3,7 +3,7 @@
 {% block judul %}Dashboard{% endblock %}
 
 {% from '_stat.html' import stat with context %}
-{% set AKSON = {'netral': '#3f5d63', 'biru': '#3B82F6', 'hijau': '#12B981',
+{% set AKSON = {'netral': '#1e3a8a', 'biru': '#1e3a8a', 'hijau': '#12B981',
                 'amber': '#F59E0B', 'merah': '#EF4444', 'pink': '#EC4899'} %}
 
 {% block gaya %}
@@ -36,16 +36,31 @@
 </div>
 
 <div class="stat-grid">
-  {# Kartu 1: VOLUME publikasi seluruh akun (dulu "Dosen terpantau").
-     Bedanya penting: kartu ini menghitung semua post periode ini — termasuk
-     post tanpa hashtag DAN akun pembanding (UBBG Official). Kartu 2 tetap
-     menghitung post berhashtag saja, jadi jangan disatukan. #}
+  {# Dua kartu CAKUPAN dulu (12 Des): jumlah akun per jenis. Dihitung dari
+     tabel `akun` lewat kolom `jenis`, bukan ditebak dari nama — "ILKOM UBBG"
+     punya akun IG dan TikTok dengan nama identik, sama seperti dosen.
+     Satuannya AKUN, bukan orang: satu dosen dengan IG+TikTok+FB = 3 akun. #}
+  {{ stat('dosen', 'Akun dosen', k.akun_dosen,
+          'akun dipantau · 1 dosen bisa punya IG + TikTok + FB',
+          warna='biru', angka=k.akun_dosen,
+          meter_note='dari tabel akun, bukan tebakan nama') }}
+  {{ stat('platform', 'Akun prodi', k.akun_prodi,
+          'akun prodi terpantau',
+          warna='oranye', angka=k.akun_prodi,
+          meter_note='program studi · ikut dinilai bersama dosen') }}
+
+  {# Kartu VOLUME, dipecah dua rentang (12 Des): BULAN INI dan HARI INI.
+     Dulu satu kartu saja, sehingga tidak ada cara melihat aktivitas harian. #}
   {{ stat('post', 'Total konten bulan ini', k.konten_semua_akun,
-          'seluruh akun dipantau · ' ~ k.konten_semua_dosen ~ ' dari dosen',
+          'seluruh akun · ' ~ k.konten_semua_dosen ~ ' post dari dosen',
           warna='netral', angka=k.konten_semua_akun,
-          spark_svg=spark.konten_semua|sparkline(warna='#3f5d63'),
+          spark_svg=spark.konten_semua|sparkline(warna='#1e3a8a'),
           meter=k.target.konten_semua,
           meter_label='target · ' ~ k.konten_semua_akun ~ '/' ~ k.target.konten_semua_target ~ ' post') }}
+  {{ stat('post', 'Total konten hari ini', k.konten_hari_ini,
+          'data per ' ~ (d.snapshot or 'belum pernah scan'),
+          warna='oranye', angka=k.konten_hari_ini,
+          meter_note='dihitung dari tanggal posting, bukan tanggal scan') }}
   {{ stat('dosen', 'Konten relevan', k.konten, 'lolos filter hashtag resmi', k.delta_konten,
           spark.konten|sparkline(warna='#12B981'), warna='hijau', angka=k.konten,
           meter=k.target.konten,
@@ -56,7 +71,7 @@
           k.interaksi_like|rupiah ~ ' like · ' ~ k.interaksi_komentar|rupiah ~ ' komentar · '
             ~ k.interaksi_share|rupiah ~ ' share',
           k.delta_interaksi,
-          spark.interaksi|sparkline(warna='#3B82F6'), warna='biru', angka=k.interaksi,
+          spark.interaksi|sparkline(warna='#1e3a8a'), warna='biru', angka=k.interaksi,
           meter=k.target.interaksi,
           meter_label='target · ' ~ (k.interaksi|rupiah) ~ '/' ~ (k.target.interaksi_target|rupiah),
           meter_note=('semua ' ~ k.interaksi_post ~ ' post dari ' ~ k.interaksi_dosen

@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block judul %}Dashboard{% endblock %} — UBBG Monitoring</title>
-<meta name="theme-color" content="#202021">
+<meta name="theme-color" content="#1e3a8a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -31,7 +31,11 @@ body{margin:0;background:#e8eaf0}
    style.css — kalau beda, sidebar berkedip melebar sempit saat pindah
    halaman (CSS inline menang lebih dulu, lalu ditimpa style.css). */
 .rail{
-  width:240px;flex:none;background:#202021;border-radius:24px;
+  width:240px;flex:none;border-radius:24px;
+  /* HARUS sama dengan style.css: gradien biru->oranye UBBG. Dulu inline
+     memakai #202021 sementara style.css memakai --navy, sehingga rail
+     berkedip gelap->gradien saat pindah halaman. */
+  background:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 34%,#7a3ba8 62%,#ea580c 100%);
   display:flex;flex-direction:column;align-items:stretch;gap:6px;
   padding:18px 14px 16px;position:sticky;top:18px;
   height:calc(100vh - 36px);z-index:200;
@@ -39,7 +43,7 @@ body{margin:0;background:#e8eaf0}
 .rail a{position:relative;width:auto;height:42px;border-radius:11px;
         display:flex;align-items:center;gap:11px;padding:0 34px 0 12px;
         color:#a8aaae;font-size:13px}
-.rail a.aktif{background:#fff;color:#202021}
+.rail a.aktif{background:#fff;color:#1e3a8a}
 .rail a svg{width:21px;height:21px;flex:none}
 .rail nav{display:flex;flex-direction:column;gap:3px;width:100%;align-items:stretch}
 .rail .logo{display:flex;align-items:center;gap:11px;
@@ -99,7 +103,7 @@ body{margin:0;background:#e8eaf0}
 <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
 <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
-<meta name="theme-color" content="#202021">
+<meta name="theme-color" content="#1e3a8a">
 </head>
 <body>
 <a class="lewati" href="#konten-utama">Lewati ke konten utama</a>
@@ -202,14 +206,6 @@ body{margin:0;background:#e8eaf0}
       <div class="merek"><span class="dot"></span> UBBG <span class="mut" style="font-weight:500">Monitoring</span></div>
       <div class="pemisah"></div>
       <div class="crumb">FSTIK <span class="mut">›</span> Ilmu Komputer</div>
-      <div class="cari">
-        {{ ikon('cari', 15) }}
-        <input type="text" placeholder="Cari dosen, #hashtag, atau halaman…" id="cari-global"
-               aria-label="Cari dosen, hashtag, atau halaman" autocomplete="off"
-               role="combobox" aria-expanded="false" aria-controls="hasil-cari">
-        <kbd>⌘K</kbd>
-        <div class="hasil-cari" id="hasil-cari" role="listbox" hidden></div>
-      </div>
       <div class="kanan">
         <span class="pill" title="Periode aktif">{{ d.periode }}{% if d.berjalan %} · berjalan{% endif %}</span>
         {# Lonceng: dulu <span> mati yang hanya punya tooltip. Sekarang
@@ -295,105 +291,16 @@ body{margin:0;background:#e8eaf0}
   </main>
 </div>
 <script>
-/* Pencarian global + panel notifikasi.
-   Dulu: cari hanya menyaring elemen [data-cari] di halaman itu, jadi di
-   halaman tanpa tabel (Pengaturan, Target, Laporan) mengetik tidak melakukan
-   apa pun — terlihat rusak. Sekarang bertanya ke /cari sehingga hasilnya
-   nyata di semua halaman. */
+/* Panel notifikasi + penutupnya.
+   Pencarian global DIHAPUS 12 Des 2026 atas permintaan klien: kotaknya di
+   topbar beserta ⌘K, dropdown hasil, dan endpoint /cari. Disaring di sini
+   (bukan hanya menyembunyikan markup) supaya tidak ada listener yang
+   menempel di elemen yang sudah tidak ada. */
 (function () {
-  const cari = document.getElementById('cari-global');
-  const panel = document.getElementById('hasil-cari');
-  let timer = null, aktif = -1, butir = [];
-
-  function tutup() {
-    if (!panel) return;
-    panel.hidden = true;
-    cari.setAttribute('aria-expanded', 'false');
-    aktif = -1;
-  }
-
-  function gambar(hasil, pesan) {
-    butir = hasil || [];
-    if (!butir.length) {
-      panel.replaceChildren(Object.assign(document.createElement('div'),
-        {className: 'hasil-kosong', textContent: pesan || 'Tidak ada yang cocok.'}));
-      panel.hidden = false;
-      cari.setAttribute('aria-expanded', 'true');
-      return;
-    }
-    panel.innerHTML = butir.map((x, i) =>
-      '<a class="hasil-butir" role="option" href="' + x.tautan + '" data-i="' + i + '">'
-      + '<span class="hasil-jenis ' + x.jenis + '"></span>'
-      + '<span class="hasil-teks"><span class="hasil-judul"></span>'
-      + '<span class="hasil-ket"></span></span>'
-      + '<span class="hasil-panah" aria-hidden="true">\u203a</span></a>').join('');
-    // isi teks lewat textContent: nama dosen tidak boleh jadi HTML
-    panel.querySelectorAll('.hasil-butir').forEach((el, i) => {
-      el.querySelector('.hasil-jenis').textContent = butir[i].jenis;
-      el.querySelector('.hasil-judul').textContent = butir[i].judul;
-      el.querySelector('.hasil-ket').textContent = butir[i].ket;
-    });
-    const kaki = document.createElement('div');
-    kaki.className = 'hasil-kaki';
-    kaki.textContent = butir.length + ' hasil';
-    panel.appendChild(kaki);
-    panel.hidden = false;
-    cari.setAttribute('aria-expanded', 'true');
-  }
-
-  function sorot(i) {
-    const semua = panel.querySelectorAll('.hasil-butir');
-    semua.forEach(el => el.classList.remove('aktif'));
-    if (i < 0 || i >= semua.length) { aktif = -1; return; }
-    aktif = i;
-    semua[i].classList.add('aktif');
-    semua[i].scrollIntoView({block: 'nearest'});
-  }
-
-  if (cari) {
-    cari.addEventListener('input', () => {
-      clearTimeout(timer);
-      const q = cari.value.trim();
-      // saring baris tabel di halaman ini juga, kalau ada
-      const lq = q.toLowerCase();
-      document.querySelectorAll('[data-cari]').forEach(el => {
-        el.style.display = !lq || el.dataset.cari.toLowerCase().includes(lq) ? '' : 'none';
-      });
-      if (q.length < 2) { tutup(); return; }
-      timer = setTimeout(() => {
-        fetch('/cari?q=' + encodeURIComponent(q))
-          .then(r => r.json())
-          .then(d => gambar(d.hasil, d.pesan))
-          .catch(tutup);
-      }, 180);
-    });
-
-    cari.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault(); sorot(Math.min(aktif + 1, butir.length - 1));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault(); sorot(Math.max(aktif - 1, 0));
-      } else if (e.key === 'Enter') {
-        const pilih = aktif >= 0 ? panel.querySelectorAll('.hasil-butir')[aktif] : null;
-        if (pilih) { e.preventDefault(); window.location.href = pilih.getAttribute('href'); }
-      } else if (e.key === 'Escape') {
-        tutup(); cari.blur();
-      }
-    });
-  }
-
-  // klik di luar menutup panel cari & notifikasi
+  // klik di luar menutup panel notifikasi
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.cari')) tutup();
     if (!e.target.closest('.notif')) {
       document.querySelectorAll('.notif[open]').forEach(d => d.removeAttribute('open'));
-    }
-  });
-
-  // ⌘K / Ctrl+K memfokuskan kotak cari
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && cari) {
-      e.preventDefault(); cari.focus(); cari.select();
     }
   });
 })();

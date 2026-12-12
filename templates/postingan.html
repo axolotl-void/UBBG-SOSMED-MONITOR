@@ -56,7 +56,7 @@
 /* aktif: status tag memakai aksen tema */
 .pilih-tag.on{
   background:var(--aksen);border-color:transparent;color:#fff;
-  box-shadow:0 8px 18px -11px #3f5d63cc;
+  box-shadow:0 8px 18px -11px #1e3a8acc;
 }
 
 /* dosen tetap dropdown, tapi menempel ke kanan dan otomatis menerapkan */
@@ -71,7 +71,7 @@
   max-width:190px;
 }
 .saring-dosen select:focus{outline:none;border-color:var(--aksen);
-  box-shadow:0 0 0 3px #3f5d6322}
+  box-shadow:0 0 0 3px #1e3a8a22}
 
 .saring-hapus{
   display:inline-flex;align-items:center;gap:5px;
@@ -115,13 +115,13 @@
   <div class="saring-baris">
     <span class="saring-label">Platform</span>
     <div class="tombol-grup" role="group" aria-label="Saring platform">
-      <a href="{{ url_saring(platform=None, tag=f_tag, dosen=f_dosen) }}"
+      <a href="{{ url_saring(platform=None, tag=f_tag, dosen=f_dosen, akun=f_akun) }}"
          class="pilih-plat{{ ' on' if not f_platform else '' }}"
          {% if not f_platform %}aria-current="true"{% endif %}>
         {{ ikon('platform', 15) }} <span>Semua</span>
       </a>
       {% for p in daftar_platform %}
-      <a href="{{ url_saring(platform=p, tag=f_tag, dosen=f_dosen) }}"
+      <a href="{{ url_saring(platform=p, tag=f_tag, dosen=f_dosen, akun=f_akun) }}"
          class="pilih-plat plat-{{ p|lower }}{{ ' on' if f_platform == p else '' }}"
          {% if f_platform == p %}aria-current="true"{% endif %}>
         {{ ikon(p|lower, 15) }} <span>{{ p|capitalize }}</span>
@@ -133,33 +133,32 @@
   <div class="saring-baris">
     <span class="saring-label">Status tag</span>
     <div class="tombol-grup" role="group" aria-label="Saring status hashtag">
-      <a href="{{ url_saring(platform=f_platform, tag=None, dosen=f_dosen) }}"
+      <a href="{{ url_saring(platform=f_platform, tag=None, dosen=f_dosen, akun=f_akun) }}"
          class="pilih-tag{{ ' on' if not f_tag else '' }}"
          {% if not f_tag %}aria-current="true"{% endif %}>Semua</a>
-      <a href="{{ url_saring(platform=f_platform, tag='ya', dosen=f_dosen) }}"
+      <a href="{{ url_saring(platform=f_platform, tag='ya', dosen=f_dosen, akun=f_akun) }}"
          class="pilih-tag{{ ' on' if f_tag == 'ya' else '' }}"
          {% if f_tag == 'ya' %}aria-current="true"{% endif %}>Punya hashtag</a>
-      <a href="{{ url_saring(platform=f_platform, tag='tidak', dosen=f_dosen) }}"
+      <a href="{{ url_saring(platform=f_platform, tag='tidak', dosen=f_dosen, akun=f_akun) }}"
          class="pilih-tag{{ ' on' if f_tag == 'tidak' else '' }}"
          {% if f_tag == 'tidak' %}aria-current="true"{% endif %}>Belum ada</a>
     </div>
 
-    {# Dosen tetap dropdown: jumlahnya puluhan, tombol akan membanjiri layar.
-       onchange submit = satu klik juga. #}
+    {# Pencarian AKUN (12 Des): nama ATAU username, mencakup dosen DAN prodi.
+       Dulu hanya dropdown "Dosen", sehingga akun prodi (ILKOM UBBG dst) tidak
+       bisa disaring padahal postingannya ada di daftar. Form GET biasa supaya
+       tetap bekerja tanpa JavaScript. #}
     <form method="get" action="/postingan" class="saring-dosen">
       {% if f_platform %}<input type="hidden" name="platform" value="{{ f_platform }}">{% endif %}
       {% if f_tag %}<input type="hidden" name="tag" value="{{ f_tag }}">{% endif %}
-      <label for="f-dosen">Dosen</label>
-      <select id="f-dosen" name="dosen" onchange="this.form.submit()">
-        <option value="">Semua dosen</option>
-        {% for n in daftar_dosen %}
-        <option value="{{ n }}" {% if n == f_dosen %}selected{% endif %}>{{ n }}</option>
-        {% endfor %}
-      </select>
-      <noscript><button type="submit" class="tombol kecil">Pilih</button></noscript>
+      {% if f_dosen %}<input type="hidden" name="dosen" value="{{ f_dosen }}">{% endif %}
+      <label for="f-akun">Cari akun</label>
+      <input id="f-akun" name="akun" type="search" value="{{ f_akun or '' }}"
+             placeholder="nama atau @username…" autocomplete="off">
+      <button type="submit" class="tombol kecil">{{ ikon('cari', 13) }} Cari</button>
     </form>
 
-    {% if f_dosen or f_platform or f_tag %}
+    {% if f_dosen or f_platform or f_tag or f_akun %}
     <a class="saring-hapus" href="/postingan" title="Hapus semua saringan">
       {{ ikon('tutup', 13) }} Hapus saringan
     </a>
@@ -168,7 +167,18 @@
 </div>
 
 {# ---------- daftar ---------- #}
-{% if grup_hari %}
+{% if not grup_hari %}
+<div class="kaca">
+  <div class="panel-kepala"><h2>Tidak ada hasil</h2></div>
+  <p class="mut" style="margin:0">
+    {% if f_akun %}Tidak ada postingan dari akun yang cocok dengan
+      “{{ f_akun }}”. Coba nama lain atau kosongkan pencarian.
+    {% else %}Belum ada postingan yang cocok dengan saringan ini.
+    {% endif %}
+    <a href="/postingan">Hapus semua saringan</a>
+  </p>
+</div>
+{% elif grup_hari %}
   {% for hari, daftar in grup_hari %}
   <div class="kaca">
     <div class="panel-kepala">

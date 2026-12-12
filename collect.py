@@ -105,6 +105,19 @@ def schema(c):
     create table if not exists akun(
         id integer primary key, nama text, platform text, username text,
         terverifikasi int default 0, unique(platform, username));
+    -- jenis = 'dosen' | 'prodi' | 'pembanding'.
+    -- Kenapa kolom, bukan disimpulkan dari nama: "ILKOM UBBG" ada di IG DAN
+    -- TikTok dengan `nama` persis sama, sementara "Ully Muzakir" (dosen) juga
+    -- punya dua akun. Tanpa penanda eksplisit, kartu "akun dosen" vs "akun
+    -- prodi" hanya bisa ditebak — dan tebakan itu yang dilaporkan ke prodi.
+    -- Baris lama otomatis 'dosen' lewat default, lalu dikoreksi satu kali oleh
+    -- `_jenis_dari_config()` saat start (lihat app.py).
+    """)
+    # Tambah kolom pada DB lama (create table if not exists tidak mengubahnya).
+    kol = {r[1] for r in c.execute("pragma table_info(akun)")}
+    if "jenis" not in kol:
+        c.execute("alter table akun add column jenis text default 'dosen'")
+    c.executescript("""
     create table if not exists post(
         platform text, post_id text, akun_id int, posted_at text, caption text,
         tipe text, relevan int default 0, relevan_manual int, tags text,

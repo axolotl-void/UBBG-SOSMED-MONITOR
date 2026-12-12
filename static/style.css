@@ -2,7 +2,7 @@
    UBBG Sosmed Monitor — tema netral grafit (sebelumnya lavender/violet).
 
    Palet: latar abu-biru netral #e8eaf0, sidebar grafit #202021, kartu kaca
-   putih 85%, aksen grafit #3f5d63, radius 20px.
+   putih 85%, aksen grafit #1e3a8a, radius 20px.
 
    Kenapa diganti: warna ungu/violet sudah jadi penanda visual "AI generated"
    dan dipakai di mana-mana. Sekarang netral grafit dengan semburat biru tipis
@@ -13,8 +13,19 @@
   --lav:#e8eaf0;
   --lav-2:#f2f4fb;
   --navy:#202021;
-  --aksen:#3f5d63;   /* grafit-teal: netral tapi berkarakter */
-  --aksen-d:#2f474c;
+  /* Identitas UBBG: biru #1e3a8a + oranye #f97316 (sama dengan ICoSTH).
+     --aksen dipakai untuk aksen TEKS/ikon di atas latar terang, jadi harus
+     lolos kontras: oranye #f97316 hanya 2,9:1 di putih (gagal WCAG AA),
+     karena itu aksen teks memakai oranye yang digelapkan #c2410c (4,8:1).
+     Oranye terang #f97316 tetap dipakai untuk gradien dan isian dekoratif. */
+  --biru-ubbg:#1e3a8a;
+  --biru-ubbg-d:#16295f;
+  --oranye:#f97316;
+  --oranye-tua:#c2410c;      /* oranye untuk teks di atas putih */
+  --aksen:#c2410c;
+  --aksen-d:#9a3412;
+  --grad-ubbg:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 34%,#7a3ba8 62%,#ea580c 100%);
+  --grad-ubbg-lembut:linear-gradient(120deg,#1e3a8a 0%,#2b4fa8 55%,#f97316 100%);
   --biru:#3B82F6;
   --biru-muda:#60a5fa;   /* ujung terang garis aksen rail */
   --hijau:#22C55E;
@@ -68,7 +79,7 @@ a:hover{text-decoration:underline}
    pengguna harus menebak fungsi tiap tombol lewat tooltip. Sidebar berlabel
    menghilangkan tebak-tebakan itu — nama menu selalu terbaca. */
 .rail{
-  width:240px;flex:none;background:var(--navy);border-radius:24px;
+  width:240px;flex:none;background:var(--grad-ubbg);border-radius:24px;
   display:flex;flex-direction:column;align-items:stretch;gap:6px;
   padding:18px 14px 16px;box-shadow:0 18px 44px -20px rgba(28,27,69,.55);
   position:sticky;top:18px;height:calc(100vh - 36px);
@@ -169,7 +180,7 @@ a:hover{text-decoration:underline}
   width:30px;height:30px;border-radius:9px;flex:none;
   display:grid;place-content:center;
   font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#fff;
-  background:linear-gradient(145deg,#5b7f86,#3f5d63);
+  background:linear-gradient(145deg,#5b7f86,#1e3a8a);
   box-shadow:inset 0 -2px 5px #00000030;
 }
 .kartu-dev .dev-isi{min-width:0;flex:1;display:flex;flex-direction:column}
@@ -274,10 +285,14 @@ a:hover{text-decoration:underline}
 .kaca.gelap .nilai{color:#fff}
 
 /* ---------- kartu statistik ---------- */
-.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px;
+.stat-grid{display:grid;gap:14px;
+  /* 4 kolom tetap di desktop: 7 kartu jadi 4+3, bukan 5+2 yang menyisakan
+     lubang besar di kanan bawah. auto-fit dengan minmax(215px) menghasilkan
+     5 kolom di 1440px dan baris kedua cuma terisi 2. */
+  grid-template-columns:repeat(4,minmax(0,1fr));
   grid-auto-rows:1fr}  /* semua kartu satu tinggi, bukan per-baris */
 .stat{
-  --k:#3f5d63;
+  --k:#1e3a8a;
   position:relative;overflow:hidden;
   /* flex kolom: supaya meter bisa didorong ke kaki kartu dengan margin-top:auto */
   display:flex;flex-direction:column;
@@ -358,7 +373,18 @@ a:hover{text-decoration:underline}
 .sub-snap{color:#94a3b8;white-space:nowrap}
 .meter-catatan{
   margin-top:4px;font-size:10px;line-height:1.35;color:var(--mut);
-  letter-spacing:.01em;overflow-wrap:anywhere;
+  letter-spacing:.01em;overflow-wrap:anywhere}
+/* Catatan kartu TIDAK boleh dipotong: teksnya menjelaskan sumber angka
+   ("dihitung dari tanggal posting, bukan tanggal scan"). Dulu ellipsis
+   memotong tepat di bagian yang menjelaskan, sehingga kartu tampak bulat
+   tapi tidak bisa dipertanggungjawabkan. */
+.meter-catatan{white-space:normal;overflow:visible}
+/* Di layar sempit catatan dibatasi 2 baris dengan clamp (bukan ellipsis satu
+   baris): 3 kartu sekaligus memotong keterangan sumber angkanya, dan
+   keterangan itu yang membuat angka bisa dipertanggungjawabkan. */
+@media (max-width:760px){
+  .meter-catatan{display:-webkit-box;-webkit-box-orient:vertical;
+    -webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 }
 .stat .meter-label{overflow-wrap:anywhere;min-width:0}
 
@@ -476,7 +502,7 @@ a:hover{text-decoration:underline}
   padding:4.5px 0}
 .legenda .baris + .baris{border-top:1px solid #eceef5}
 .legenda .titik{width:8px;height:8px;border-radius:3px;flex:none}
-.legenda .nm{flex:1;color:#3f4041;text-transform:capitalize}
+.legenda .nm{flex:1;color:#243456;text-transform:capitalize}
 .legenda .vl{font-weight:700;font-variant-numeric:tabular-nums}
 .legenda .pc{color:var(--mut);font-size:11px;width:34px;text-align:right}
 
@@ -510,7 +536,7 @@ a:hover{text-decoration:underline}
 .logo-plat.kecil svg{width:14px;height:14px}
 .legenda-platform .nm{font-weight:600}
 .legenda-platform .vl{font-size:13px}
-.legenda-platform .pc{font-weight:600;color:#3f4041}
+.legenda-platform .pc{font-weight:600;color:#243456}
 
 /* ---------- grafik ---------- */
 .chart{width:100%;height:auto;display:block;overflow:visible}
@@ -744,6 +770,8 @@ footer a{color:var(--mut)}
 }
 
 @media (max-width:1100px){
+  /* 7 kartu di 3 kolom = 3+3+1, masih lebih rapi daripada 2+2+2+1 */
+  .stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .grid.tiga{grid-template-columns:1fr 1fr}
   .grid.tiga > .kaca:first-child{grid-column:1/-1}
 }
@@ -757,7 +785,7 @@ footer a{color:var(--mut)}
   .shell{padding:12px;gap:12px}
   .grid,.grid.sama,.grid.tiga{grid-template-columns:1fr}
   .kepala h1{font-size:23px}
-  .stat-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 /* ---------- HP: rail pindah ke bawah ---------- */
@@ -860,6 +888,10 @@ footer a{color:var(--mut)}
   .rail .bawah{display:none}
 
   .utama{padding:12px 12px 8px;gap:12px}
+  /* Tab bar bawah 68px menutupi kartu terakhir: tanpa padding ini, kartu
+     "Interaksi"/"Tayangan" tergeser ke bawah navigasi dan tidak bisa digulir
+     sampai terlihat. Ditambah safe-area untuk iPhone ber-notch. */
+  .utama{padding-bottom:calc(68px + env(safe-area-inset-bottom, 14px) + 14px)}
   /* ruang bawah = tinggi bottom bar + safe area, supaya kartu terakhir
      tidak tertutup navigasi (bug terlihat di screenshot HP) */
   footer{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
@@ -974,7 +1006,7 @@ footer a{color:var(--mut)}
   background:#f2f4fb;padding:1px 7px;border-radius:6px;
 }
 .ket-post{font-size:12px;color:#4c4c4e;line-height:1.5;margin-bottom:5px}
-.angka-post{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#3f4041}
+.angka-post{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#243456}
 .angka-post span{display:inline-flex;align-items:center;gap:4px}
 .angka-post svg{width:13px;height:13px;color:#8c8d91}
 .angka-post .mut{color:var(--mut)}
@@ -995,7 +1027,7 @@ footer a{color:var(--mut)}
 
 
 /* ===========================================================================
-   Topbar: panel notifikasi + hasil pencarian
+   Topbar: panel notifikasi
    Dua-duanya memakai <details>/div kecil supaya bekerja tanpa JS, dan posisinya
    absolut terhadap pemicunya — bukan fixed, supaya tidak melayang jauh saat
    halaman di-scroll.
@@ -1089,49 +1121,15 @@ footer a{color:var(--mut)}
 }
 .notif-kaki:hover{background:#f3f6f7;text-decoration:none}
 
-/* ---------- pencarian ---------- */
-.cari{position:relative}
-.hasil-cari{
-  position:absolute;left:0;right:0;top:calc(100% + 6px);
-  background:#fff;border:1px solid #e6e8ee;border-radius:12px;
-  box-shadow:0 16px 34px -16px rgba(20,22,30,.26);
-  z-index:80;overflow:hidden;max-height:340px;overflow-y:auto;
-}
-.hasil-butir{
-  display:flex;align-items:center;gap:9px;
-  padding:8px 11px;text-decoration:none;color:inherit;
-  border-bottom:1px solid #f6f7f9;
-}
-.hasil-butir:last-child{border-bottom:0}
-.hasil-butir:hover,.hasil-butir.aktif{background:#f5f9fa;text-decoration:none}
-.hasil-butir:focus-visible{outline:2px solid var(--aksen);outline-offset:-2px}
-.hasil-jenis{
-  font-size:8.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
-  padding:2px 6px;border-radius:5px;flex:none;
-  background:#eef1f5;color:#5b6470;
-}
-.hasil-jenis.dosen{background:#e7f0ec;color:#26603f}
-.hasil-jenis.tag{background:#fdf2e3;color:#8a5a12}
-.hasil-jenis.halaman{background:#e9edf7;color:#3c4a72}
-.hasil-teks{min-width:0;flex:1;display:flex;flex-direction:column}
-.hasil-judul{font-size:12px;font-weight:650;color:var(--tx);line-height:1.3;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hasil-ket{font-size:10.5px;color:var(--mut);line-height:1.35;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hasil-kosong{padding:14px 11px;font-size:11.5px;color:var(--mut);text-align:center}
-/* panah kanan: tanpa ini baris terlihat menggantung di panel lebar */
-.hasil-panah{color:#c4c9d2;font-size:14px;flex:none;margin-left:auto}
-/* kaki hasil: jumlah temuan, supaya user tahu ada berapa */
-.hasil-kaki{
-  padding:6px 11px;font-size:10px;font-weight:600;color:var(--mut);
-  background:#fafbfc;border-top:1px solid #f0f2f6;text-align:center;
-  letter-spacing:.02em;
-}
+/* ---------- pencarian: DIHAPUS 12 Des 2026 ----------
+   Kotak cari di topbar beserta ⌘K, dropdown hasil, dan endpoint /cari
+   dihapus atas permintaan klien. Aturan CSS-nya ikut dibuang supaya tidak
+   jadi sisa mati yang membuat orang mengira fiturnya masih ada.
+   Kalau nanti pencarian dikembalikan, ambil lagi dari riwayat git. */
 
 @media (max-width:760px){
   .notif-panel{position:fixed;left:10px;right:10px;width:auto;top:auto;
     margin-top:6px}
-  .hasil-cari{position:fixed;left:10px;right:10px;top:auto;margin-top:6px}
 }
 
 /* Rubrik kualitas di dalam rincian perhitungan (halaman Kinerja).
@@ -1139,7 +1137,7 @@ footer a{color:var(--mut)}
    dengan garis kiri, supaya jelas ini isian dan bukan angka hasil hitung. */
 .nilai-kualitas{
   margin-top:12px;padding:12px 14px;border-radius:12px;
-  background:#f4f6fa;border-left:3px solid #3f5d63;
+  background:#f4f6fa;border-left:3px solid #1e3a8a;
 }
 .baris-nilai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
 .baris-nilai .f{margin:0}
@@ -1148,15 +1146,15 @@ footer a{color:var(--mut)}
   background:#fff;font:inherit;font-size:13px;
 }
 .baris-nilai button{
-  margin:0;background:#3f5d63;color:#fff;border-color:#3f5d63;
+  margin:0;background:#1e3a8a;color:#fff;border-color:#1e3a8a;
 }
-.baris-nilai button:hover{background:#33494e;border-color:#33494e}
+.baris-nilai button:hover{background:#1a2f6e;border-color:#1a2f6e}
 
 /* Panel Ubah akun (Data Dosen). Tampil di atas tabel saat ?ubah=<id>.
    Latar lembut + garis kiri tegas: jelas ini mode sunting, bukan panel biasa. */
 .panel-ubah-akun{
   margin:0 0 14px;padding:14px 16px;border-radius:12px;
-  background:#f4f6fa;border-left:3px solid #3f5d63;
+  background:#f4f6fa;border-left:3px solid #1e3a8a;
   display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;
   align-items:end;
 }
@@ -1179,9 +1177,9 @@ footer a{color:var(--mut)}
   padding-left:12px;border-left:1px solid #d6d9e2;
 }
 .panel-ubah-akun .aksi-ubah button{
-  background:#3f5d63;color:#fff;border-color:#3f5d63;
+  background:#1e3a8a;color:#fff;border-color:#1e3a8a;
 }
-.panel-ubah-akun .aksi-ubah button:hover{background:#33494e}
+.panel-ubah-akun .aksi-ubah button:hover{background:#1a2f6e}
 @media (max-width:820px){
   .panel-ubah-akun{grid-template-columns:1fr}
 }

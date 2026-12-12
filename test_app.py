@@ -594,7 +594,7 @@ cek("status: hanya satu gaya panah (tanpa '→' di label aksi)",
     "{{ p.aksi }} →" not in _h)
 cek("status: legenda pakai grid supaya sejajar", 'class="artu"' in _h)
 cek("status: PRIVATE dan KOSONG beda warna",
-    'color:#a16207">PRIVATE' in _h and 'color:#424244">KOSONG' in _h)
+    'color:#a16207">PRIVATE' in _h and 'color:#3730a3">KOSONG' in _h)
 
 # ---------- summary: tiap butir perhatian wajib punya tautan ----------
 import summary as _sm

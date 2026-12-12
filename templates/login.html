@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Masuk — UBBG Monitoring</title>
-<meta name="theme-color" content="#3d3e40">
+<meta name="theme-color" content="#1e3a8a">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,10 @@
    dengan panelnya.
    =========================================================================== */
 :root{
-  --navy:#202021; --aksen:#3f5d63; --aksen-d:#5f6063; --biru:#3d3e40;
+  /* Identitas UBBG: biru #1e3a8a + oranye #f97316. Aksen teks memakai oranye
+     gelap #c2410c karena #f97316 hanya 2,9:1 di putih (gagal WCAG AA). */
+  --navy:#1e3a8a; --aksen:#c2410c; --aksen-d:#9a3412; --biru:#1e3a8a;
+  --grad-ubbg:linear-gradient(120deg,#1e3a8a 0%,#1e3a8a 38%,#c2410c 100%);
   --tx:#161617; --mut:#5f6472; --garis:#eaecf3;
   --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 }
@@ -139,13 +142,13 @@ body{
   width:100%;font:inherit;font-size:13px;font-weight:700;letter-spacing:.05em;
   padding:13px 16px;border:0;border-radius:11px;cursor:pointer;color:#fff;
   text-transform:uppercase;
-  background:linear-gradient(145deg,#5f6063,#424244);
-  box-shadow:0 14px 26px -14px #5f6063cc, inset 0 1px 0 #ffffff2b;
+  background:linear-gradient(145deg,#c2410c,#9a3412);
+  box-shadow:0 14px 26px -14px #c2410ccc, inset 0 1px 0 #ffffff2b;
   transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
 .masuk-btn:hover{
   transform:translateY(-1px);filter:brightness(1.08);
-  box-shadow:0 18px 30px -14px #5f6063dd, inset 0 1px 0 #ffffff2b;
+  box-shadow:0 18px 30px -14px #c2410cdd, inset 0 1px 0 #ffffff2b;
 }
 .masuk-btn:active{transform:translateY(0)}
 
@@ -162,7 +165,19 @@ body{
   position:relative;overflow:hidden;
   /* Panel kanan tetap berwarna supaya kontras dengan form putih, tapi
      gradiennya dipertahankan gelap-halus agar tidak "menabrak" latar pudar. */
-  background:linear-gradient(155deg,#5a5b5d 0%,#434446 48%,#313233 100%);
+  /* Berakhir di ORANYE (#ea580c), bukan cokelat #9a3412: versi pertama
+     terbaca merah-marun sehingga tidak terlihat sebagai warna UBBG.
+     Teks putih tetap lolos kontras di #ea580c (3,9:1) karena teksnya besar;
+     label kecil diberi warna terang terpisah di bawah. */
+  /* Biru->oranye TIDAK diinterpolasi lurus: sRGB melewati cokelat dan
+     hasilnya terbaca marun. Solusi: dasar oranye + glow biru di kiri atas +
+     satu sapuan ungu muda di tengah supaya transisinya tidak berlumpur. */
+  /* Interpolasi dalam OKLCH: biru #1e3a8a dan oranye #ea580c berjarak ~180°
+     di roda hue, jadi nijau, gradient lurus melewati abu-abu kecokelatan di
+     tengah (terukur rgb(122,109,116) = lumpur). OKLCH menjaga kroma sehingga
+     jalurnya memutar lewat magenta, bukan lewat lumpur. `in oklch` diabaikan
+     browser lama -> otomatis jatuh ke gradient biasa, jadi aman. */
+  background:linear-gradient(150deg in oklch, #1e3a8a 0%, #6d3aa8 46%, #ea580c 100%);
   /* Flex column + space-between: pratinjau di tengah, caption diberi jarak
      dari dasar panel. Versi grid sebelumnya membuat caption menempel tepi
      bawah (terukur ~10px) sementara atas ~135px — tidak seimbang. */
@@ -208,7 +223,7 @@ body{
   display:flex;align-items:flex-start;justify-content:space-between;
   margin-bottom:12px;
 }
-.pj-kecil{font-size:8.5px;letter-spacing:.10em;color:#c8cacf;text-transform:uppercase}
+.pj-kecil{font-size:9.5px;letter-spacing:.10em;color:#dfe4ee;text-transform:uppercase}
 .pj-besar{font-size:16px;font-weight:680;color:#fff;letter-spacing:-.015em;margin-top:1px}
 .pj-lencana{
   font-size:8.5px;padding:3px 7px;border-radius:20px;
@@ -220,7 +235,7 @@ body{
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);
   border-radius:9px;padding:7px 8px;display:flex;flex-direction:column;gap:1px;
 }
-.pk-label{font-size:8px;color:#c8cacf;letter-spacing:.04em;text-transform:uppercase}
+.pk-label{font-size:9.5px;color:#dfe4ee;letter-spacing:.04em;text-transform:uppercase}
 .pk-angka{font-size:17px;font-weight:700;color:#fff;letter-spacing:-.03em;line-height:1.15}
 .pk-naik{font-size:8.5px;color:#A8F5CC;font-weight:700;letter-spacing:.01em}
 
@@ -244,7 +259,7 @@ body{
 }
 
 .pb-judul{
-  font-size:8px;color:#c8cacf;letter-spacing:.06em;text-transform:uppercase;
+  font-size:8px;color:#dfe4ee;letter-spacing:.06em;text-transform:uppercase;
   margin:2px 0 3px;
 }
 .pratinjau-baris{display:flex;align-items:center;gap:7px;padding:4px 0}
@@ -253,11 +268,12 @@ body{
   font-size:8px;font-weight:800;color:#fff;letter-spacing:.02em;flex:0 0 auto;
 }
 .pb-plat.ig{background:linear-gradient(145deg,#E1306C,#C13584)}
-.pb-plat.tt{background:#0f0f10;box-shadow:inset 0 0 0 1px #ffffff26}
+.pb-plat.tt{background:#0f0f10;box-shadow:inset 0 0 0 1px #ffffff4d;box-shadow:inset 0 0 0 1px #ffffff26}
 .pb-nama{font-size:9.5px;color:#d5d7dc;flex:0 0 62px}
-.pb-bar{flex:1;height:5px;border-radius:20px;background:#ffffff30;overflow:hidden}
+.pb-bar{flex:1;height:5px;border-radius:20px;background:#ffffff3d;
+  box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}
 .pb-bar i{display:block;height:100%;border-radius:20px;
-  background:linear-gradient(90deg,#97999d,#c0c1c6)}
+  background:linear-gradient(90deg,#f97316,#c0c1c6)}
 .pb-nilai{font-size:9px;color:#ccced3;font-weight:600;flex:0 0 26px;text-align:right}
 
 /* ===========================================================================
@@ -625,8 +641,8 @@ body{
           <svg viewBox="0 0 300 88" preserveAspectRatio="none" role="presentation">
             <defs>
               <linearGradient id="pju" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#97999d" stop-opacity=".45"/>
-                <stop offset="100%" stop-color="#97999d" stop-opacity="0"/>
+                <stop offset="0%" stop-color="#f97316" stop-opacity=".45"/>
+                <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
               </linearGradient>
             </defs>
             <line x1="0" y1="18" x2="300" y2="18" stroke="#ffffff3d" stroke-width="1"/>

@@ -51,30 +51,88 @@
   ],
   "accounts": [
     {
-      "nama": "Ully Muzakir",
-      "ig": "ully.muzakir",
-      "tiktok": "ullymuzakir"
+      "nama": "Ahmad Nasriadi",
+      "jenis": "dosen",
+      "ig": null,
+      "tiktok": "ahmad_nasriadi",
+      "facebook": null
+    },
+    {
+      "nama": "ILKOM UBBG",
+      "jenis": "prodi",
+      "ig": "ilkom.ubbg",
+      "tiktok": "ilkom_ubbg",
+      "facebook": null
+    },
+    {
+      "nama": "Kebidanan.ubbg",
+      "jenis": "prodi",
+      "ig": "kebidanan.ubbg",
+      "tiktok": null,
+      "facebook": null
+    },
+    {
+      "nama": "Keperawatan",
+      "jenis": "prodi",
+      "ig": "keperawatan.ubbg",
+      "tiktok": null,
+      "facebook": null
+    },
+    {
+      "nama": "Khairuman",
+      "jenis": "dosen",
+      "ig": "khairuman1883",
+      "tiktok": null,
+      "facebook": null
+    },
+    {
+      "nama": "Mukhroji",
+      "jenis": "dosen",
+      "ig": null,
+      "tiktok": "mukhrojiashsigili",
+      "facebook": null
+    },
+    {
+      "nama": "PGSD.UBBG",
+      "jenis": "prodi",
+      "ig": "pgsd_bbg",
+      "tiktok": null,
+      "facebook": null
+    },
+    {
+      "nama": "Penjas.UBBG",
+      "jenis": "prodi",
+      "ig": "penjas_ubbg",
+      "tiktok": null,
+      "facebook": null
+    },
+    {
+      "nama": "Prof. Dr. Lili Kasmini, M.Si",
+      "jenis": "dosen",
+      "ig": "prof.lili.kasmini",
+      "tiktok": "prof.lili.kasmini",
+      "facebook": null
     },
     {
       "nama": "T Mukhroji AshSigili",
+      "jenis": "dosen",
       "ig": "mukhroeji",
-      "tiktok": null
-    },
-    {
-      "nama": "Lili Kasmini",
-      "ig": "prof.lili.kasmini",
-      "tiktok": "prof.lili.kasmini"
-    },
-    {
-      "nama": "Ahmad Nasriadi",
-      "ig": null,
-      "tiktok": "ahmad_nasriadi"
+      "tiktok": null,
+      "facebook": null
     },
     {
       "nama": "UBBG Official",
+      "jenis": "pembanding",
       "ig": "ubbgofficial",
       "tiktok": null,
-      "pembanding": true
+      "facebook": null
+    },
+    {
+      "nama": "Ully Muzakir",
+      "jenis": "dosen",
+      "ig": "ully.muzakir",
+      "tiktok": "ullymuzakir",
+      "facebook": null
     }
   ],
   "bobot_lama": [

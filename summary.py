@@ -9,7 +9,7 @@ import copy
 import json, os, re, sqlite3
 import db
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -163,6 +163,25 @@ def iso(dt):
         return None
 
 
+def jumlah_akun_jenis(jenis):
+    """Hitung akun per jenis ('dosen' | 'prodi' | 'pembanding').
+
+    Sumber = tabel `akun`, bukan config.json: akun yang ditambah lewat
+    /data-dosen harus ikut terhitung. Kalau DB belum punya kolom `jenis`
+    (instalasi sangat lama), kembalikan 0 alih-alih melempar — kartu dashboard
+    lebih baik tampil 0 daripada halaman 500.
+    """
+    try:
+        konek = db.buka_siap(DB)
+        try:
+            return konek.execute("select count(*) from akun where jenis=?",
+                                 (jenis,)).fetchone()[0]
+        finally:
+            konek.close()
+    except Exception:
+        return 0
+
+
 def summary():
     # Baca ulang config kalau file berubah. Tanpa ini, menyimpan bobot baru
     # hanya mengubah config.json sementara skor tetap dihitung dengan bobot
@@ -228,8 +247,11 @@ def summary():
     # sedangkan DB menyimpan "Ubbg Official". Dengan pencocokan persis, akun
     # pembanding lolos filter dan ikut dihitung sebagai dosen — terbukti
     # menyumbang 250 dari 260 interaksi di kartu KPI.
+    # `pembanding: true` (cara lama) ATAU `jenis: "pembanding"` (cara baru).
+    # Dua-duanya diterima supaya config lama tidak perlu ditulis ulang sekaligus.
     pembanding = {a["nama"].strip().lower()
-                  for a in CFG["accounts"] if a.get("pembanding")}
+                  for a in CFG["accounts"]
+                  if a.get("pembanding") or (a.get("jenis") or "").lower() == "pembanding"}
 
     def bukan_pembanding(p):
         return (p["nama"] or "").strip().lower() not in pembanding
@@ -252,6 +274,10 @@ def summary():
     per_semua_akun = [p for p in posts
                       if p["_dt"] and (p["_dt"].year, p["_dt"].month) == (th, mo)]
 
+    # Tanggal hari ini menurut WIB (UTC+7) — server memakai UTC, sehingga
+    # "hari ini" versi UTC bisa berarti kemarin bagi pengguna di Aceh.
+    hari_ini = (datetime.utcnow() + timedelta(hours=7)).strftime("%Y-%m-%d")
+
     kpi = {
         "dosen_terpantau": len({p["nama"] for p in rel_dosen}),
         "konten": len(rel_dosen),
@@ -262,6 +288,21 @@ def summary():
         # Dipakai di kartu pertama dashboard.
         "konten_semua_akun": len(per_semua_akun),
         "konten_semua_dosen": len(semua_periode),
+        # KONTEN HARI INI — dihitung dari tanggal posting asli (`posted_at`),
+        # bukan tanggal pengambilan. Artinya angkanya baru benar SETELAH
+        # collector berjalan; dengan cron mingguan kartu ini akan 0 hampir
+        # selalu, dan itu ditulis apa adanya di template (label "data per").
+        "konten_hari_ini": len([p for p in per_semua_akun
+                                if str(p.get("posted_at") or "")[:10] == hari_ini]),
+        "konten_hari_ini_dosen": len([p for p in semua_periode
+                                      if str(p.get("posted_at") or "")[:10] == hari_ini]),
+        # JUMLAH AKUN per jenis. Sumbernya tabel `akun` (yang benar-benar
+        # dipindai), bukan config — supaya akun yang ditambah lewat UI ikut
+        # terhitung. `jenis` baru ada sejak 12 Des; DB lama otomatis 'dosen'
+        # lalu dikoreksi _sinkron_jenis() di app.py.
+        "akun_dosen": jumlah_akun_jenis("dosen"),
+        "akun_prodi": jumlah_akun_jenis("prodi"),
+        "akun_pembanding": jumlah_akun_jenis("pembanding"),
         # Jumlah AKUN yang dipantau (IG dan TikTok dihitung terpisah).
         # Dulu kunci ini tidak ada, sehingga halaman login memakai
         # len(CFG["accounts"]) sebagai cadangan dan menampilkan angka config
@@ -337,10 +378,14 @@ def summary():
     # Akun pembanding (UBBG Official) tetap dikecualikan: dia bukan dosen yang
     # dinilai. Nama variabel sengaja `_user_banding` — memakai `pembanding`
     # akan menimpa set nama di atas dan membuat UBBG Official masuk peringkat.
-    _user_banding = {str(a.get("ig") or "").lower()
-                     for a in CFG.get("accounts", []) if a.get("pembanding")}
-    _user_banding |= {str(a.get("tiktok") or "").lower()
-                      for a in CFG.get("accounts", []) if a.get("pembanding")}
+    # `pembanding: true` (lama) ATAU `jenis: "pembanding"` (baru) — dua-duanya
+    # diterima supaya config lama tetap sah. Tanpa dukungan `jenis`, akun
+    # pembanding ikut terhitung sebagai dosen dan penyebut cakupan jadi 12
+    # padahal daftar peringkat berisi 11.
+    _pb = [a for a in CFG.get("accounts", [])
+           if a.get("pembanding") or (a.get("jenis") or "").lower() == "pembanding"]
+    _user_banding = {str(a.get(k) or "").lower()
+                     for a in _pb for k in ("ig", "tiktok", "facebook")}
     _user_banding.discard("")
     try:
         _c = db.buka_siap(DB)

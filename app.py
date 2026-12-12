@@ -40,6 +40,52 @@ app.config.update(
 # Akun layanan tertanam dibuat/diselaraskan saat start. Kalau kunci tidak
 # tersedia, tidak ada yang dibuat — pilihan yang sah untuk instalasi tanpa
 # pintu darurat.
+def _sinkron_jenis():
+    """Selaraskan kolom `akun.jenis` dengan config.json sekali saat start.
+
+    Kenapa perlu: config.json adalah sumber kebenaran untuk *klasifikasi*
+    (dosen/prodi/pembanding), sementara tabel `akun` adalah sumber kebenaran
+    untuk *daftar* akun yang dipindai. Dua hal itu bisa berpisah — akun prodi
+    dulu masuk DB lewat collector tanpa pernah tercatat di config, sehingga
+    tidak ada cara sah membedakan akun dosen dari akun prodi.
+
+    Baris yang tidak ada di config dibiarkan apa adanya: pengguna bisa
+    menambah akun lewat /data-dosen kapan saja, dan itu tidak boleh dihapus
+    oleh proses start.
+
+    Fungsi ini HANYA menyentuh kolom `jenis`. Dulu versi pertamanya ikut
+    menimpa `nama`, dan akibatnya nama di DB berubah jadi versi config —
+    memecah pengelompokan post per dosen dan membuat uji kualitas gagal
+    karena mencari nama yang sudah tidak ada. Nama adalah milik tabel `akun`
+    (diubah lewat /data-dosen), bukan milik config.
+    """
+    try:
+        konek = db.buka_siap(DB)
+    except Exception as e:
+        print(f"PERINGATAN: sinkron jenis akun dilewati: {e}", file=sys.stderr)
+        return
+    try:
+        for a in smod.CFG.get("accounts", []):
+            jenis = (a.get("jenis") or "dosen").strip().lower()
+            if jenis not in {"dosen", "prodi", "pembanding"}:
+                jenis = "dosen"
+            # Kunci di config.json adalah `ig`/`tiktok`/`facebook`, sedangkan
+            # kolom `akun.platform` memakai `instagram`. Memakai nama kolom
+            # sebagai kunci config membuat update tidak pernah cocok dan
+            # klasifikasi diam-diam tidak berubah.
+            for kunci, plat in (("ig", "instagram"), ("tiktok", "tiktok"),
+                                ("facebook", "facebook")):
+                u = (a.get(kunci) or "").strip().lower()
+                if not u:
+                    continue
+                konek.execute(
+                    "update akun set jenis=? where platform=? and username=?",
+                    (jenis, plat, u))
+        konek.commit()
+    finally:
+        konek.close()
+
+
 try:
     # Skema tabel pengguna dibuat TANPA syarat. Dulu ini hanya terjadi di
     # dalam pastikan_developer(), which returns early kalau kunci tidak ada —
@@ -47,6 +93,7 @@ try:
     # login pertama gagal 500.
     auth.siapkan()
     auth.pastikan_developer()
+    _sinkron_jenis()
 except Exception as _e:
     print(f"PERINGATAN: akun layanan gagal disiapkan: {_e}", file=sys.stderr)
 
@@ -773,11 +820,19 @@ def postingan():
     f_dosen = (request.args.get("dosen") or "").strip()
     f_platform = (request.args.get("platform") or "").strip().lower()
     f_tag = (request.args.get("tag") or "").strip()
+    # Pencarian AKUN (12 Des): ketik nama atau username, daftar menyempit.
+    # Dropdown "Dosen" saja tidak cukup — akun prodi (ILKOM UBBG dsb) tidak
+    # muncul di sana, padahal mereka juga punya postingan yang perlu dibuka.
+    f_akun = (request.args.get("akun") or "").strip().lower()
 
     tersaring = []
     for p in semua:
         if f_dosen and p["nama"] != f_dosen:
             continue
+        if f_akun:
+            teks = f"{p['nama'] or ''} {p.get('username') or ''}".lower()
+            if f_akun not in teks:
+                continue
         if f_platform and p["platform"] != f_platform:
             continue
         if f_tag == "ya" and not p["relevan"]:
@@ -813,6 +868,7 @@ def postingan():
         "postingan.html", **k,
         grup_hari=grup_hari,
         jumlah_tampil=len(tersaring),
+        f_akun=f_akun,
         daftar_dosen=sorted({p["nama"] for p in semua}),
         daftar_platform=sorted({p["platform"] for p in semua}),
         # URL saringan dirakit di sini, bukan di template. Menyusun "?" dan "&"
@@ -998,8 +1054,12 @@ def _data_dosen_post():
             flash(f"Username tidak valid: {ket}.", "gagal")
             konek.close()
             return redirect(url_for("data_dosen"))
-        konek.execute("insert or ignore into akun(nama,platform,username) values(?,?,?)",
-                      (request.form["nama"], platform, user))
+        jenis = (request.form.get("jenis") or "dosen").strip().lower()
+        if jenis not in {"dosen", "prodi", "pembanding"}:
+            jenis = "dosen"
+        konek.execute(
+            "insert or ignore into akun(nama,platform,username,jenis) values(?,?,?,?)",
+            (request.form["nama"], platform, user, jenis))
         pesan = f"Akun @{user} ditambahkan ({ket})."
         if konek.total_changes == 0:
             pesan = f"Akun @{user} sudah terdaftar di platform itu."
