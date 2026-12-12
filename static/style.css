@@ -326,7 +326,7 @@ a:hover{text-decoration:underline}
 .kaca.gelap .nilai{color:#fff}
 
 /* ---------- kartu statistik ---------- */
-.stat-grid{display:grid;gap:14px;
+.stat-grid{display:grid;gap:clamp(10px, .95vw, 14px);
   /* 4 kolom tetap di desktop: 7 kartu jadi 4+3, bukan 5+2 yang menyisakan
      lubang besar di kanan bawah. auto-fit dengan minmax(215px) menghasilkan
      5 kolom di 1440px dan baris kedua cuma terisi 2. */
@@ -344,8 +344,13 @@ a:hover{text-decoration:underline}
       color-mix(in srgb, var(--k) 14%, transparent) 0%, transparent 62%),
     linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);
   border:1px solid color-mix(in srgb, var(--k) 16%, #e5e7ed);
-  border-radius:20px;
-  padding:16px 17px 15px;
+  /* Semua ukuran dalam kartu memakai clamp() yang diskalakan dari lebar
+     viewport. Dulu semuanya nilai TETAP, jadi kartu berukuran sama persis di
+     1024px maupun 1920px — di laptop 13" (1366) hasilnya terasa terlalu
+     besar dan memakan tinggi layar. Sekarang kartu ikut mengecil di layar
+     sempit dan membesar (sampai batas) di layar lebar. */
+  border-radius:clamp(15px, 1.15vw, 20px);
+  padding:clamp(11px, 1vw, 16px) clamp(12px, 1.1vw, 17px) clamp(10px, .95vw, 15px);
   box-shadow:0 10px 26px -20px color-mix(in srgb, var(--k) 55%, #202021),
              var(--bayang);
   transition:transform .22s cubic-bezier(.2,.7,.3,1), box-shadow .22s ease,
@@ -367,7 +372,8 @@ a:hover{text-decoration:underline}
 }
 .stat .atas{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .stat .ikon{
-  width:38px;height:38px;border-radius:12px;display:grid;place-content:center;
+  width:clamp(30px, 2.5vw, 38px);height:clamp(30px, 2.5vw, 38px);
+  border-radius:clamp(9px, .85vw, 12px);display:grid;place-content:center;
   /* ikon diisi warna penuh + gradien gelap, bukan kotak pucat */
   background:linear-gradient(145deg, var(--k) 0%,
     color-mix(in srgb, var(--k) 62%, #161617) 100%);
@@ -375,13 +381,15 @@ a:hover{text-decoration:underline}
   box-shadow:0 8px 16px -9px color-mix(in srgb, var(--k) 85%, transparent),
              inset 0 1px 0 #ffffff45;
 }
-.stat .ikon svg{width:18px;height:18px;stroke-width:2}
-.stat .label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+.stat .ikon svg{width:clamp(15px, 1.25vw, 18px);height:clamp(15px, 1.25vw, 18px);
+  stroke-width:2}
+.stat .label{font-size:clamp(9.5px, .78vw, 11px);text-transform:uppercase;letter-spacing:.06em;
   color:var(--mut);font-weight:600;text-align:right;line-height:1.3}
-.stat .nilai{font-size:30px;font-weight:750;letter-spacing:-.035em;margin:9px 0 1px;
+.stat .nilai{font-size:clamp(23px, 2.05vw, 30px);font-weight:750;letter-spacing:-.035em;
+  margin:clamp(6px, .62vw, 9px) 0 1px;
   font-variant-numeric:tabular-nums;line-height:1.05;color:#171718}
 .stat .bawah{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;
-  margin-top:9px}
+  margin-top:clamp(6px, .62vw, 9px)}
 /* Teks WAJIB di atas sparkline. Elemen position:absolute ber-z-index selalu
    menang atas blok biasa, jadi tanpa ini garis grafik melintasi caption. */
 .stat .bawah > div{position:relative;z-index:2}
@@ -390,7 +398,7 @@ a:hover{text-decoration:underline}
      Versi "latar belakang" selalu bentrok: area paling pekat bertepatan
      dengan caption. Dengan strip, teks dan grafik punya ruang sendiri. */
   position:absolute;left:0;right:0;bottom:0;top:auto;
-  width:100%;height:34px;opacity:.55;pointer-events:none;z-index:0;
+  width:100%;height:clamp(26px, 2.4vw, 34px);opacity:.55;pointer-events:none;z-index:0;
   -webkit-mask-image:linear-gradient(to top, #000 55%, transparent 100%);
   mask-image:linear-gradient(to top, #000 55%, transparent 100%);
   transition:opacity .25s ease;
@@ -398,13 +406,13 @@ a:hover{text-decoration:underline}
 /* Semua kartu menyisakan ruang 36px di bawah caption: kartu bersparkline
    untuk grafiknya, kartu tanpa sparkline supaya meternya sejajar.
    Terukur sebelumnya: 0px vs 34px -> meter tidak rata antar kartu. */
-.stat .bawah{padding-bottom:36px}
+.stat .bawah{padding-bottom:clamp(24px, 2.5vw, 36px)}
 .stat:hover .spark{opacity:.75}
 
 /* ---------- meter progres di kaki kartu ----------
    Mengisi ruang kosong 49px di kartu yang tidak punya sparkline. Isinya
    nyata: progres terhadap target bulanan / cakupan dosen. */
-.stat .meter{margin-top:auto;padding-top:10px;position:relative;z-index:2}
+.stat .meter{margin-top:auto;padding-top:clamp(7px, .72vw, 10px);position:relative;z-index:2}
 .stat .meter-kepala{
   display:flex;align-items:baseline;justify-content:space-between;gap:8px;
   margin-bottom:5px;
