@@ -26,7 +26,7 @@
        kartu hero ia terbaca sebagai kotak kosong. Urutan ini dipilih supaya
        slot besar (sebar-1) dapat kartu paling padat.
        --dalam: 0,3 = jauh (nyaris tak bergerak), 1 = dekat (bergerak penuh). #}
-    {% for idx, dalam in [(5,0.55),(1,1.0),(2,0.85),(4,0.40),(6,0.95)] %}
+    {% for idx, dalam in [(0,0.55),(1,1.0),(2,0.85),(3,0.70),(4,0.40),(5,0.90),(6,0.95)] %}
     {% set k = kartu3d[idx] %}
     <figure class="sebar sebar-{{ loop.index0 }}" style="--dalam:{{ dalam }}">
       {# decoding WAJIB sync. Dengan async, Chrome sering belum menge-paint

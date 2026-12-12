@@ -531,11 +531,16 @@ body.tangkap-penuh .nav-atas{position:static}
 /* Posisi dalam FRAKSI 0..1 (bukan %): persen tidak bisa dibaca skrip
    sebagai angka, dan 100% di custom property tidak sama dengan lebar
    viewport — terukur 0,54 x 1398 padahal vw 1493. */
-.sebar-0{width:9%;  --x:.56; --y:.07; --rot:-3.5deg; --kabur:1.6px; --op:.90}
-.sebar-1{width:19%; --x:.62; --y:.08; --rot:2.2deg;  --kabur:0px;   --op:1}
-.sebar-2{width:14%; --x:.60; --y:.50; --rot:-2deg;   --kabur:0px;   --op:1}
-.sebar-3{width:11%; --x:.88; --y:.28; --rot:-1.6deg; --kabur:1.2px; --op:.85}
-.sebar-4{width:8%;  --x:.90; --y:.58; --rot:3deg;    --kabur:2.4px; --op:.70}
+/* Tujuh kartu, susunan kipas seperti prototipe: kartu tengah besar & tajam
+   sebagai fokus, kartu tepi mengecil dan blur. --x diukur pada RUANG KARTU
+   (tepi teks..tepi layar), bukan seluruh viewport. */
+.sebar-0{width:9%;  --x:.02; --y:.06; --rot:-3.5deg; --kabur:1.8px; --op:.88}
+.sebar-1{width:17%; --x:.36; --y:.04; --rot:2.0deg;  --kabur:0px;   --op:1}
+.sebar-2{width:12%; --x:.16; --y:.48; --rot:-2.0deg; --kabur:0px;   --op:1}
+.sebar-3{width:10%; --x:.55; --y:.50; --rot:1.4deg;  --kabur:1.0px; --op:.92}
+.sebar-4{width:8%;  --x:.76; --y:.16; --rot:-1.6deg; --kabur:1.4px; --op:.85}
+.sebar-5{width:11%; --x:.88; --y:.52; --rot:2.6deg;  --kabur:2.0px; --op:.72}
+.sebar-6{width:9%;  --x:1.00; --y:.30; --rot:-2.4deg; --kabur:2.6px; --op:.65}
 
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
@@ -544,3 +549,42 @@ body.tangkap-penuh .nav-atas{position:static}
   .sebaran{display:none}
 }
 
+
+
+/* ---------- keadaan BERBARIS ----------
+   Di barisan, semua kartu harus sama tinggi DAN sama lebar supaya terbaca
+   sebagai satu baris, bukan tangga. Ditangani CSS, bukan transform scale:
+   tinggi akhir dari scale selalu = tinggiCSS x scaleX x scaleY dan tiap
+   kartu punya rasio sumber berbeda (terukur 209..409 px padahal target 378).
+
+   Lebar dihitung skrip (--lebar-baris, satu nilai untuk semua); tinggi
+   dikunci aspect-ratio 3/4. Isi gambar object-fit:cover supaya poster
+   terisi penuh tanpa pita. */
+.sebar.berbaris{
+  width:var(--lebar-baris, 12%) !important;
+  aspect-ratio:3/4;
+  height:auto;
+}
+.sebar.berbaris img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:top center;
+}
+
+
+/* Ruang untuk barisan kartu (mekanik gather) di ATAS grid IG.
+   Barisan itu position:fixed dan parkir di y tertentu; tanpa padding atas
+   ia mendarat tepat di atas grid dan menutupinya (terukur baris 283 =
+   gridTop 283). Padding ini memberi satu layar ruang kosong di atas grid. */
+.pemicu-baris{
+  min-height:min(92vh, 760px);
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  padding-top:0;
+}
+.pemicu-baris .kartu-carousel,
+.pemicu-baris .kartu-grid{
+  margin-top:min(44vh, 400px);
+}

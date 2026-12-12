@@ -520,46 +520,43 @@
   /* Jarak antar kartu di barisan. Eve memakai gap tetap lalu mengecilkan
      kartu sampai muat; di sini kartu sudah punya lebar %, jadi baris
      dihitung dari lebar sebenarnya. */
+  /* Barisan: SATU lebar & satu tinggi untuk semua kartu.
+     Lebar dihitung dari ruang yang tersedia dibagi jumlah kartu, lalu
+     dikunci lewat --lebar-baris (CSS: .sebar.berbaris). Tinggi mengikuti
+     aspect-ratio 3/4 di CSS, jadi semua kartu sama persis tanpa scale. */
   function hitungBaris() {
     var vw = window.innerWidth, vh = window.innerHeight;
-    var lebar = kartu.map(function (c) { return c.el.offsetWidth; });
-    var tinggi = kartu.map(function (c) { return c.el.offsetHeight; });
-    var tinggiMaks = tinggi.reduce(function (a, b) { return Math.max(a, b); }, 1);
-    var maks = lebar.reduce(function (a, b) { return Math.max(a, b); }, 1);
-    var gap = Math.round(Math.max(8, maks * 0.06));
-    var total = lebar.reduce(function (a, b) { return a + b; }, 0) + gap * (kartu.length - 1);
+    var n = kartu.length;
+    var gap = Math.round(Math.max(10, vw * 0.012));
+    var tepi = Math.round(vw * 0.05);          /* margin kiri-kanan */
+    var totalGap = gap * (n - 1);
+    var lebarPx = Math.max(70, Math.floor((vw - tepi * 2 - totalGap) / n));
+    var tinggiPx = Math.round(lebarPx * 4 / 3);
+    var lebarPersen = (lebarPx / vw * 100).toFixed(3) + '%';
 
-    /* muatkan: kalau total > 88% lebar layar, sempitkan jarak dulu, baru
-       skalakan kartu (Eve: s = (avail-(cnt-1)*gap)/(cnt*CARD_W)) */
-    var avail = vw * 0.88;
-    var skala = 1;
-    if (total > avail) skala = avail / total;
+    /* pusat vertikal: di bawah kepala seksi, dan tidak menabrak seksi
+       berikutnya. Kalau ruang tidak cukup, kartu dikecilkan. */
+    var kepala = document.querySelector('.pemicu-baris .bagian-kepala');
+    var atasKepala = kepala ? kepala.getBoundingClientRect().top : vh * 0.15;
+    var bawahKepala = kepala ? kepala.getBoundingClientRect().bottom : vh * 0.25;
+    var ruang = vh - bawahKepala - 40;
+    if (tinggiPx > ruang) {
+      tinggiPx = Math.max(150, Math.round(ruang));
+      lebarPx = Math.round(tinggiPx * 3 / 4);
+      lebarPersen = (lebarPx / vw * 100).toFixed(3) + '%';
+      totalGap = gap * (n - 1);
+    }
+    var yBaris = bawahKepala + 40 + tinggiPx / 2;
 
-    /* Eve menyeragamkan tinggi kartu di barisan (semua CARD_W x CARD_H).
-       Di sini sumbernya beda rasio (1:1, 3:4, 4:5, 9:16), jadi kalau hanya
-       lebar yang disamakan hasilnya tangga: bawah rata tapi atas bergerigis
-       (terukur atas 455/136/281/352/530). Tinggi diseragamkan juga. */
-    /* FAKTOR PER KARTU, bukan satu faktor untuk semua: kartu yang lebih
-       pendek butuh pembesaran lebih besar supaya tingginya menyamai yang
-       lain. Satu faktor bersama hanya memperbesar semuanya dan tangga tetap. */
-    /* Tinggi kartu di barisan: 42% viewport, dan pusatnya digeser ke bawah
-       supaya tidak menutupi judul seksi. Terukur sebelumnya: judul 237-278
-       sedangkan kartu mulai 261 — beririsan 17px. */
-    var targetH = window.innerHeight * 0.42;
-    total *= skala;
-    gap *= skala;
+    /* total lebar baris setelah penyesuaian, lalu mulai dari kiri-tengah */
+    var totalBaris = lebarPx * n + totalGap;
+    var x = (vw - totalBaris) / 2;
 
-    /* y baris = pusat ruang kosong pada seksi pemicu, tapi karena kartu
-       fixed, kita taruh di 46% tinggi layar: sedikit di atas tengah supaya
-       tidak menutupi judul seksi. */
-    var yBaris = vh * 0.60;
-    var x = (vw - total) / 2;
     kartu.forEach(function (c, i) {
-      c.baris.x = x + lebar[i] * skala / 2;
+      c.el.style.setProperty('--lebar-baris', lebarPersen);
+      c.baris.x = x + lebarPx / 2;
       c.baris.y = yBaris;
-      c.skalaH = targetH / Math.max(tinggi[i], 1);
-      c.skalaBaris = skala;
-      x += lebar[i] * skala + gap;
+      x += lebarPx + gap;
     });
   }
 
@@ -639,6 +636,23 @@
     gather += (prog - gather) * Math.min(1, dt * 8);
     /* kunci di ujung: sisa 0,5% membuat barisan tetap miring */
     if (Math.abs(prog - gather) < 0.004) gather = prog;
+    /* Di tab latar setInterval di-throttle ~1 tik/detik, jadi gather bisa
+       berhenti di 0,96 dan TIDAK PERNAH menyentuh 1 — akibatnya rotasi sisa
+       dan napas tetap hidup, baris bergerigis (terukur top 225..293).
+       Kalau target sudah 1 dan sisa selisih di bawah 5%, langsung kunci. */
+    if (prog >= 0.999 && gather > 0.95) gather = 1;
+    if (prog <= 0.001 && gather < 0.05) gather = 0;
+
+    /* Posisi baris dihitung ulang selama gather masih bergerak: posisi kepala
+       seksi berubah terhadap viewport saat halaman digulir, dan hitungBaris()
+       yang dijalankan sekali saat load memakai posisi awal yang sudah basi. */
+    /* hitungBaris() memanggil getBoundingClientRect beberapa kali — kalau
+       dijalankan tiap frame (16ms), ia memaksa layout ulang terus dan justru
+       memperlambat konvergensi spring. Dibatasi ~10x/detik. */
+    if (gather > 0.02 && gather < 0.999 && now - (window.__barisTerakhir || 0) > 100) {
+      window.__barisTerakhir = now;
+      hitungBaris();
+    }
 
     /* Grid seksi 02 disembunyikan saat barisan sudah terbentuk — kalau tidak,
        dua tampilan kartu menumpuk di ruang yang sama (terukur: baris gather
@@ -646,22 +660,10 @@
        grid tetap di DOM supaya teksnya terbaca mesin pencari dan pembaca layar.
        Harus dihitung SETELAH gather diperbarui: sebelumnya diletakkan sebelum
        baris ini, sehingga selalu terbaca 0 dan grid tidak pernah disembunyikan. */
-    if (!kurangi) {
-      var sudahBaris = gather > 0.85;
-      if (sudahBaris !== sebaran.__gridSembunyi) {
-        sebaran.__gridSembunyi = sudahBaris;
-        var grid = document.querySelector('.kartu-grid');
-        if (grid) {
-          grid.style.transition = 'opacity .45s ease';
-          grid.style.opacity = sudahBaris ? '0' : '1';
-        }
-        var rel = document.querySelector('.kartu-carousel');
-        if (rel) {
-          rel.style.transition = 'opacity .45s ease';
-          rel.style.opacity = sudahBaris ? '0' : '1';
-        }
-      }
-    }
+    /* Grid poster sudah tidak ada: seksi 01 kini hanya berisi barisan kartu
+       itu sendiri. Kode penyembunyian grid dibuang supaya tidak ada rujukan
+       mati (querySelector mengembalikan null dan tidak berefek, tapi
+       menyisakan kode yang menyesatkan). */
     var e = gather * gather * (3 - 2 * gather);      /* smoothstep */
 
     /* satu langkah integrasi per 16ms nyata, bukan satu langkah per tik */
@@ -674,7 +676,11 @@
         var ny = c.bebas.y + (c.baris.y - c.bebas.y) * e;
 
         /* napas halus, dimatikan saat sudah berbaris (barisan harus rapi) */
-        var tenang = 1 - e;
+        /* tenang harus TEPAT 0 saat berbaris. e = gather²(3-2gather) mencapai
+           0,9997 saat gather 0,995 — sisa 0,0003 masih memberi napas ~0,007px,
+           tapi yang lebih penting: rot ikut memakai tenang, dan sisa rotasi
+           1° menambah tinggi bounding box. */
+        var tenang = e >= 0.999 ? 0 : 1 - e;
         var tx = nx + Math.sin(t * 0.35 * c.laju + c.fase) * 22 * tenang;
         var ty = ny + Math.cos(t * 0.28 * c.laju + c.fase) * 18 * tenang;
 
@@ -710,23 +716,35 @@
         }
 
         /* rotasi: statis saat bebas, rata saat berbaris */
-        var rx = Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
-        var ry = Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
-        var rot = c.rot * tenang;
+        var rx = e >= 0.999 ? 0 : Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
+        var ry = e >= 0.999 ? 0 : Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
+        /* rot = 0 SEMPURNA saat berbaris. `c.rot * tenang` menyisakan sisa
+         kecil (tenang tidak pernah tepat 0 kalau e = 0,9997), dan rotasi
+         1 derajat pada kartu 300px menambah tinggi bounding box ~5px —
+         cukup untuk membuat baris bergerigis. */
+      var rot = e >= 0.999 ? 0 : c.rot * tenang;
 
-        var skala = c.skalaBaris ? (1 + (c.skalaBaris - 1) * e) : 1;
-      /* saat berbaris, tinggi ikut diseragamkan supaya tidak jadi tangga */
-      var skalaY = 1 + ((c.skalaH || 1) - 1) * e;
+        /* TIDAK ada scale di sini. Menyeragamkan tinggi lewat scale selalu
+         gagal karena tinggi akhir = tinggiCSS x scaleX x scaleY, dan tiap
+         kartu punya rasio berbeda — terukur 209..409 padahal target 378.
+         Tinggi diseragamkan lewat CSS (kelas .berbaris -> height tetap +
+         img object-fit:cover), yang tidak bergantung pada transform. */
 
         c.el.style.transform =
           'translate3d(' + (c.pos.x - c.el.offsetWidth / 2).toFixed(2) + 'px,' +
           (c.pos.y - c.el.offsetHeight / 2).toFixed(2) + 'px,0)' +
           ' rotate(' + rot.toFixed(2) + 'deg)' +
           ' rotateX(' + rx.toFixed(2) + 'deg)' +
-          ' rotateY(' + ry.toFixed(2) + 'deg)' +
-          ' scale(' + skala.toFixed(3) + ',' + skalaY.toFixed(3) + ')';
+          ' rotateY(' + ry.toFixed(2) + 'deg)';
 
-        /* saat berbaris: hilangkan blur, opasitas penuh — baris harus terbaca */
+        /* kelas penanda baris: CSS yang mengunci lebar & tinggi seragam */
+      var mauBaris = e > 0.5;
+      if (mauBaris !== c.__berbaris) {
+        c.__berbaris = mauBaris;
+        c.el.classList.toggle('berbaris', mauBaris);
+      }
+
+      /* saat berbaris: hilangkan blur, opasitas penuh — baris harus terbaca */
         var kabur = c.kabur * tenang;
         c.el.style.setProperty('--kabur', kabur.toFixed(2) + 'px');
         c.el.style.opacity = (c.op + (1 - c.op) * e).toFixed(3);
