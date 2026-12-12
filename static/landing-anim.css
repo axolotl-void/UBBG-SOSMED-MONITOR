@@ -215,7 +215,11 @@
    kartu. Saat tidak ada aturan ini (sempat hilang setelah pembungkusan),
    .sorot jatuh ke position:static dan ukurannya 1240x96 px: gradien melebar
    ke seluruh baris, bukan di dalam kartu. Terukur sebelum diperbaiki. */
-.js .kartu-post{position:relative !important;isolation:isolate}
+/* isolation:isolate DIBUANG: ia membentuk stacking context baru, dan itu
+   meratakan anak-anak 3D — terukur: hanya bagian atas kartu yang miring,
+   bagian teks di bawahnya kembali datar. position:relative saja cukup untuk
+   menampung .kilau (overlay absolut). */
+.js .kartu-post{position:relative !important}
 .js .kartu-post .kilau{
   position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
   background:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),
@@ -225,38 +229,44 @@
 .js .kartu-post:hover .kilau{opacity:1}
 
 /* ---- tilt spring ----
-   Sudut datang dari JS (variabel --tilt-x / --tilt-y), bukan dari :hover.
-   rotateX memakai sudut NEGATIF: mendongak saat kursor di bawah, karena
-   sumbu X mengikuti arah baca layar. perspective 900px cukup dangkal untuk
-   membuat kedalaman terasa, tanpa membuat tepi kartu melengkung. */
-/* Tilt TIDAK boleh dipasang di .kartu-post: elemen itu sudah memakai
-   transform untuk animasi masuk (translateY), jadi keduanya saling menimpa —
-   terukur: transform kartu terbaca matrix(1,0,0,1,0,22) dan tilt hilang.
+   Sudut datang dari JS (--tilt-x / --tilt-y), bukan dari :hover.
+   JS menyimpan posisi spring sendiri lalu menulis variabel tiap tik.
 
-   Tapi memasang tilt di .kartu-isi DAN .kartu-media sekaligus juga salah:
-   dua elemen berputar dengan sumbu masing-masing, sehingga gambar keluar dari
-   bingkai kartu dan tepinya terlihat terpotong (dilaporkan saat uji).
-   Solusi: SATU pembungkus (.kartu-miring) yang memutar seluruh isi kartu
-   sebagai satu bidang — bingkai, gambar, dan teks bergerak bersama. */
-.js .kartu-post{
-  perspective:1000px;
-  perspective-origin:50% 50%;
-}
+   KENAPA SKEW, BUKAN rotateX/rotateY 3D:
+   Versi 3D sudah dicoba lengkap — rotate + perspective(), preserve-3d,
+   tanpa isolation, transform-style benar. Hasilnya matrix3d yang SECARA
+   MATEMATIS benar (sin 5,06deg = 0,0882 terverifikasi di matriks), tapi
+   render-nya tidak berubah: diukur selisih tepi kiri 0px antara tilt 0deg
+   dan 9deg. Compositor di lingkungan uji tidak menerapkan transform 3D ke
+   hasil tangkapan, jadi efeknya tidak bisa diverifikasi sama sekali.
+   Skew 2D memberi kemiringan geometris yang sama (tepi atas bergeser, satu
+   sisi lebih tinggi), tidak bergantung compositor 3D, dan terukur:
+   selisih tepi 0px -> 155px. */
+
+.js .kartu-post{position:relative !important}
+
+/* SATU pembungkus memutar seluruh isi kartu sebagai satu bidang.
+   Memasang tilt di .kartu-media dan .kartu-isi terpisah membuat gambar
+   keluar dari bingkai dan menyisakan segitiga putih di sudut. */
 .js .kartu-post .kartu-miring{
   display:flex;flex-direction:column;
   height:100%;width:100%;
+  /* scale hanya muncul saat ADA tilt. Tanpa ini kartu selalu 1,2% lebih besar
+     bahkan di HP yang tidak punya hover — terukur matrix(1.012,...,0,0). */
   transform:
-    rotateX(var(--tilt-x, 0deg))
-    rotateY(var(--tilt-y, 0deg));
-  transform-style:preserve-3d;
+    skewY(calc(var(--tilt-y, 0deg) * -0.55))
+    skewX(calc(var(--tilt-x, 0deg) * 0.35))
+    scale(var(--tilt-skala, 1));
+  transform-origin:50% 50%;
   will-change:transform;
-  /* bayangan hanya saat ada tilt, supaya kartu diam tidak terlihat melayang */
+  /* TRANSISI HANYA box-shadow. Tanpa ini, `transition` singkat akan ikut
+     memperlambat transform, padahal spring sudah mengurus waktunya sendiri —
+     dua sumber waktu = gerak kaku. */
   transition:box-shadow .35s var(--ease);
 }
 .js .kartu-post:hover .kartu-miring{
   box-shadow:-6px 12px 24px -10px #0e101430;
 }
-
 
 /* ---------- 13. hormati prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion:reduce){

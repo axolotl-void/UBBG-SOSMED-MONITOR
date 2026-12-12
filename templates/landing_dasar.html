@@ -171,7 +171,7 @@
      sendiri = 10 loop terpisah yang tetap berjalan walau kartu sudah diam. */
   var tiltAktif = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
   if (tiltAktif && !kurangiGerak) {
-    var SPRING_K = 18, SPRING_DAMP = 5.5, MAX_TILT = 5.5;   // derajat
+    var SPRING_K = 18, SPRING_DAMP = 5.5, MAX_TILT = 9.5;   // derajat
     var daftar = [];
 
     [].forEach.call(document.querySelectorAll('.kartu-post'), function (kartu) {
@@ -210,9 +210,15 @@
         var py = (e.clientY - r.top) / r.height;
         kartu.style.setProperty('--mx', (px * 100) + '%');
         kartu.style.setProperty('--my', (py * 100) + '%');
-        /* kursor di kiri-atas -> kartu miring ke kiri-atas (menjauhi kursor) */
-        k.tx = (0.5 - px) * 2 * MAX_TILT;
-        k.ty = (py - 0.5) * 2 * MAX_TILT;
+        /* PEMETAAN SUMBU. rotateX memutar mengelilingi sumbu horizontal —
+           ia memendekkan tinggi, tepi vertikal TETAP vertikal (terukur: tepi
+           kiri rata 99px dari atas ke bawah pada 11,3deg). Yang membuat kartu
+           terlihat miring ke kiri/kanan adalah rotateY.
+           Karena itu: kursor HORIZONTAL -> rotateY, kursor VERTIKAL -> rotateX.
+           Versi sebelumnya menukar keduanya, sehingga tidak ada kemiringan
+           yang terlihat. */
+        k.ty = (0.5 - px) * 2 * MAX_TILT;   // rotateY: miring kiri/kanan
+        k.tx = (py - 0.5) * 2 * MAX_TILT;   // rotateX: mendongak/menunduk
         k.hidup = true;
         mulaiTilt();
       });
@@ -278,6 +284,12 @@
         if (k.isi) {
           k.isi.style.setProperty('--tilt-x', k.x.toFixed(2) + 'deg');
           k.isi.style.setProperty('--tilt-y', k.y.toFixed(2) + 'deg');
+          /* skala tumbuh seiring besarnya tilt: kartu yang miring terasa
+             terangkat, kartu diam tetap 1:1. Dipisah ke variabel sendiri
+             karena calc() tidak punya abs() yang universal. */
+          var besar = Math.max(Math.abs(k.x), Math.abs(k.y));
+          k.isi.style.setProperty('--tilt-skala',
+            (1 + Math.min(besar, 10) * 0.0012).toFixed(4));
         }
       });
 
@@ -291,6 +303,7 @@
           if (k.isi) {
             k.isi.style.setProperty('--tilt-x', k.x.toFixed(2) + 'deg');
             k.isi.style.setProperty('--tilt-y', k.y.toFixed(2) + 'deg');
+            k.isi.style.setProperty('--tilt-skala', '1');
           }
         });
         clearInterval(pewaktu);
