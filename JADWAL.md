@@ -8,8 +8,22 @@ Skrip: `alat/collect_jadwal.sh` · Log: `log/collect.log` · Cron: `crontab -l`
 |---|---|---|---|
 | Instagram | 07:00, 14:00, 19:00 | 3× sehari | $1,64 |
 | TikTok | 19:00 Senin & Kamis | 2× seminggu | $0,25 |
+| Facebook | 19:00 | 1× sehari | ±$3,50 |
 
-Total: **±$1,89/minggu**, masuk kuota gratis $5/bulan.
+Total: **±$5,39/minggu** (±$23/bulan) — **di atas** kuota gratis $5/bulan.
+
+### Kenapa Facebook hanya 1× sehari
+
+Facebook $0,007/post (dengan filter tanggal) = **23× Instagram**. Kalau FB
+disamakan penuh dengan IG (3× sehari), 6 akun × 12 post = ~$0,50/jalan →
+**~$45/bulan**, kredit FREE habis dalam ~3 hari dan SEMUA scan berhenti.
+
+1× sehari = ~$0,50/hari → **~$15/bulan**. Ini pilihan klien (opsi C).
+
+Kalau kredit tetap kurang, urutan penurunan yang paling tidak merugikan:
+1. Turunkan `resultsLimit` FB (12 → 4 post): biaya FB jadi ~$5/bulan.
+2. Pindahkan FB ke 2× seminggu (Senin & Kamis, bareng TikTok): ~$4/bulan.
+3. Turunkan frekuensi IG 3× → 2× sehari: hemat ~$0,55/minggu.
 
 Pasang / perbarui:
 
