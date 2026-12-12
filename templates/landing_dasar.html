@@ -243,6 +243,52 @@
     }, { passive: true });
 
     gambar();
+
+    /* ---- Jalan otomatis ----
+       Bergeser tiap 5 detik. Berhenti permanen begitu pengguna menyentuh
+       carousel (jari atau klik panah/titik) — auto-play yang merebut kendali
+       terasa rusak, bukan hidup. Juga berhenti saat tab tidak terlihat atau
+       saat kursor berada di atas carousel (desktop).
+       Sengaja hanya aktif di layar <=760px, tempat carouselnya dipakai. */
+    var auto = null;
+    var berhenti = false;
+    window.__auto = { mulai: 0, alasan: '' };
+    var cocokHP = window.matchMedia('(max-width: 760px)');
+
+    function matikanAuto() {
+      berhenti = true;
+      if (auto) { clearInterval(auto); auto = null; }
+    }
+    function mulaiAuto() {
+      window.__auto.mulai++;
+      window.__auto.alasan = berhenti ? 'berhenti' : kurangiGerak ? 'redup' :
+        !cocokHP.matches ? 'bukan-hp' : n < 2 ? 'kartu-kurang' : 'jalan';
+      if (berhenti || kurangiGerak || !cocokHP.matches || n < 2) return;
+      if (auto) clearInterval(auto);
+      auto = setInterval(function () {
+        window.__auto.tik = (window.__auto.tik || 0) + 1;
+        ke(sekarang >= n - 1 ? 0 : sekarang + 1);
+      }, 5000);
+    }
+
+    /* Hanya sentuhan JARI dan klik pada kartu yang menghentikan auto-play.
+       'click' tidak dipakai: browser mengirim click sintetis saat halaman
+       dimuat di beberapa kondisi, dan itu langsung mematikan auto-play
+       sebelum ia sempat berjalan (terbukti saat uji: hitungan tetap 1/10
+       setelah 6,5 detik). */
+    ['pointerdown', 'touchstart'].forEach(function (ev) {
+      lintasan.addEventListener(ev, matikanAuto, { passive: true, once: true });
+    });
+    [].forEach.call(document.querySelectorAll('.kartu-panah, .kartu-titik span'),
+      function (el) { el.addEventListener('click', matikanAuto); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (auto) { clearInterval(auto); auto = null; } }
+      else mulaiAuto();
+    });
+    cocokHP.addEventListener('change', function () {
+      if (cocokHP.matches) mulaiAuto(); else matikanAuto();
+    });
+    mulaiAuto();
   }
 
   /* --- 4. parallax halus pada cahaya hero --- */

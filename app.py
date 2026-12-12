@@ -813,9 +813,59 @@ def landing():
             where p.thumb is not null and p.thumb <> ''
               and coalesce(a.jenis,'dosen') <> 'pembanding'
             order by (coalesce(m.likes,0) + coalesce(m.comments,0)*3
-                      + coalesce(m.views,0)*0.02) desc
-            limit 3
+                      + coalesce(m.views,0)*0.02) desc,
+                     -- seri dipecah oleh post_id supaya urutan DETERMINISTIK:
+                     -- tanpa ini, dua post dengan skor sama bisa bertukar
+                     -- tempat antar permintaan dan "rotasi harian" kehilangan
+                     -- titik acuannya.
+                     p.post_id
+            limit 200
         """).fetchall()
+        # ---- Rotasi harian ----
+        # Koleksi post ber-thumbnail bisa jauh lebih banyak dari 10 yang
+        # ditampilkan. Supaya isinya berganti tiap hari tanpa job tambahan,
+        # jendela 10 post digeser sejauh (hari-ke-N) x 10 sepanjang daftar
+        # yang sudah terurut. Deterministik (tanggal sebagai benih), jadi
+        # semua pengunjung di hari yang sama melihat susunan yang SAMA.
+        #
+        # Bila jumlah post <= 10, seluruh daftar dipakai — rotasi tidak
+        # berarti apa-apa dan halaman tidak boleh terlihat kosong.
+        JUMLAH_KARTU = 10
+        MAKS_PER_AKUN = 2
+        # Sebaran: satu akun tidak boleh mengisi seluruh baris pertama. Tanpa
+        # batas ini, urutan skor membuat 10 kartu teratas didominasi Khairuman
+        # (11 dari 29 post ber-thumbnail) — terbukti di uji: 5 kartu pertama
+        # semuanya akun yang sama, dan halaman terbaca seperti feed pribadi.
+        # Batas 2 per akun menjaga keragaman tanpa membuang urutan skor.
+        # Namun 2 post akun yang sama sering jatuh BERDAMPINGAN (terbukti:
+        # kartu 2-3 Khairuman, 6 dan 8 Keperawatan). Karena itu penyaringan
+        # dilakukan berputar antar akun: ambil satu post per akun secara
+        # bergiliran, baru naikkan kuota. Hasilnya post satu akun selalu
+        # dipisahkan post akun lain.
+        _per_akun = {}
+        for _r in baris:
+            _per_akun.setdefault(_r["nama"], []).append(_r)
+        _saring, _putaran = [], 0
+        while len(_saring) < len(baris) and _putaran < MAKS_PER_AKUN:
+            _ada = False
+            for _nama, _daftar in _per_akun.items():
+                if len(_daftar) > _putaran:
+                    _saring.append(_daftar[_putaran])
+                    _ada = True
+                    if len(_saring) >= JUMLAH_KARTU * 3:   # cukup untuk rotasi
+                        break
+            if not _ada:
+                break
+            _putaran += 1
+        baris = _saring
+
+        if len(baris) > JUMLAH_KARTU:
+            hari = datetime.date.today().timetuple().tm_yday           # 1..366
+            langkah = max(1, len(baris) // JUMLAH_KARTU)
+            geser = (hari * langkah) % len(baris)
+            baris = baris[geser:] + baris[:geser]
+        baris = baris[:JUMLAH_KARTU]
+
         LABEL = {"instagram": "Instagram", "tiktok": "TikTok", "facebook": "Facebook"}
         WARNA = {"instagram": "#c2410c", "tiktok": "#111827", "facebook": "#1877F2"}
         for r in baris:

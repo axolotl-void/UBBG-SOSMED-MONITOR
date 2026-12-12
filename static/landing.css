@@ -294,7 +294,9 @@ img{max-width:100%;display:block}
 /* ---------- kartu postingan ---------- */
 .kartu-nav{display:none}
 .kartu-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  /* 10 kartu: 5 kolom x 2 baris di desktop lebar, 3 kolom di tablet.
+     Dengan 3 kolom, 10 kartu menyisakan satu sel kosong di baris terakhir. */
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
   gap:1px;background:var(--garis);
   border:1px solid var(--garis);
 }
@@ -421,8 +423,11 @@ img{max-width:100%;display:block}
   .hero-bawah{margin-top:clamp(16px,2.2vw,26px)}
   .pita-satu{padding:16px 0 18px}
 }
+@media (max-width:1400px){
+  .kartu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media (max-width:1100px){
-  .kartu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kartu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .langkah{grid-template-columns:1fr}
 }
 @media (max-width:760px){

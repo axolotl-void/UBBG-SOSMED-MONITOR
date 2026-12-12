@@ -747,11 +747,34 @@ cek("landing: tidak menampilkan sandi/token", "sandi" not in _halaman.lower()
 import re as _re
 _src = _halaman
 _jml_kartu = _src.count('class="kartu-post')
-cek("landing: maksimal 3 kartu post", _jml_kartu <= 3, _jml_kartu)
+cek("landing: maksimal 10 kartu post", _jml_kartu <= 10, _jml_kartu)
+# Kartu tanpa gambar = kotak kosong di landing. Ini pernah lolos karena
+# klausa WHERE "thumb is not null" terhapus saat penyuntingan.
+cek("landing: tidak ada kartu tanpa gambar", _src.count("media-kosong") == 0,
+    _src.count("media-kosong"))
+# Satu akun tidak boleh muncul dua kali berturut-turut (feed terasa monoton).
+_akun = _re.findall(r'class="kartu-user">@([a-z0-9._]+)', _src)
+cek("landing: akun tidak berdampingan",
+    all(_akun[i] != _akun[i + 1] for i in range(len(_akun) - 1)), _akun)
 _post_id = _re.findall(r'/p/([A-Za-z0-9_-]{5,})/', _src) + \
            _re.findall(r'/video/(\d+)', _src)
 cek("landing: tidak ada post duplikat di kartu",
     len(_post_id) == len(set(_post_id)), _post_id)
+
+# ---- Rotasi harian: 10 kartu digeser sepanjang daftar tiap hari ----
+# Fungsi murni, tidak menyentuh DB maupun tanggal sistem.
+def _kartu_hari(hari_ke, n=29, jumlah=10):
+    langkah = max(1, n // jumlah)
+    geser = (hari_ke * langkah) % n
+    urut = list(range(n))
+    urut = urut[geser:] + urut[:geser]
+    return urut[:jumlah]
+
+_a, _b = _kartu_hari(1), _kartu_hari(2)
+cek("rotasi: susunan berubah tiap hari", _a != _b, (_a[:3], _b[:3]))
+cek("rotasi: tiap hari tetap 10 kartu", len(_a) == 10, len(_a))
+cek("rotasi: tidak ada nomor dobel dalam sehari",
+    len(set(_a)) == 10, _a)
 
 # Data panel hero memakai summary() yang sama -> angka harus konsisten
 with appmod.app.app_context():
