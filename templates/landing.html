@@ -89,41 +89,19 @@
   </div>
 </section>
 
-{# ---------- PANGGUNG KARTU 3D ----------
-   Mekanik dipindahkan dari prototipe papercards (agent Eve): kartu dikejar
-   pointer lewat spring, parallax dari koordinat z, rotasi mengikuti
-   kecepatan. Bedanya: di sini kartunya postingan asli UBBG, dan tidak ada
-   formasi "berkumpul jadi barisan" (itu khusus landing produk Eve).
+{# ---------- POSTINGAN: SATU seksi, SATU sistem kartu ----------
+   Sebelumnya ada DUA sistem di sini: kanvas 3D di seksi 01 dan kartu gather
+   di seksi 02. Keduanya menampilkan postingan yang sama, bertumpuk di layar
+   yang sama — itulah yang terlihat sebagai "menimpa".
 
-   Ditaruh SEBELUM grid kartu, bukan menggantikannya: panggung 3D bagus untuk
-   kesan pertama tapi buruk untuk membaca. Grid di bawahnya tetap jadi versi
-   yang bisa dipindai mata dan diklik. #}
-<section class="bagian panggung" id="kartu-3d">
-  <div class="bagian-kepala">
-    <h2><span class="nomor">01</span> Postingan yang kami pantau</h2>
-    {% if snapshot %}
-    <span class="cap-snap">data per {{ snapshot }}</span>
-    {% endif %}
-  </div>
-  <p class="panggung-ket">
-    <span class="adegan-garis" aria-hidden="true"></span>
-    Gerakkan kursor — kartu dikejar, bukan ditempel
-  </p>
-  <div class="panggung-kartu">
-    {# tojson dipakai supaya tanda kutip di JSON tidak bentrok dengan atribut.
-       Jangan pakai kutip tunggal di sekitar: isi JSON bisa memuat apostrof. #}
-    <canvas id="kartu3d" data-kartu="{{ kartu3d|tojson|forceescape }}" aria-hidden="true"></canvas>
-  </div>
-</section>
-
-{# ---------- GRID POSTINGAN ----------
-   class pemicu-baris: seksi INILAH yang menentukan kapan kartu berkumpul.
-   Skrip kartu membaca getBoundingClientRect seksi ini (rise*fall) supaya
-   barisan terbentuk tepat saat pengunjung tiba di sini, lalu bertahan
-   selama seksi digulir. #}
+   Sekarang satu saja: kartu-kartu yang bertebaran di hero akan berkumpul
+   jadi baris di seksi INI (mekanik gather dari papercards). Grid poster di
+   bawah jadi versi yang bisa dipindai & diklik; ia disembunyikan otomatis
+   saat barisan gather sudah terbentuk, supaya tidak ada dua tampilan
+   kartu di ruang yang sama. #}
 <section class="bagian pemicu-baris" id="postingan">
   <div class="bagian-kepala">
-    <h2><span class="nomor">02</span> Sepuluh postingan pilihan</h2>
+    <h2><span class="nomor">01</span> Sepuluh postingan pilihan</h2>
     {% if snapshot %}
     <span class="cap-snap">data per {{ snapshot }}</span>
     {% endif %}
@@ -190,7 +168,7 @@
 {% if peringkat %}
 <section class="bagian bagian-peringkat">
   <div class="bagian-kepala">
-    <h2><span class="nomor">03</span> Peringkat {{ periode }}</h2>
+    <h2><span class="nomor">02</span> Peringkat {{ periode }}</h2>
     <a class="tautan-kedua" href="/login">Lihat lengkap →</a>
   </div>
   <ol class="daftar-peringkat">
@@ -220,7 +198,7 @@
 {# ---------- CARA KERJA ---------- #}
 <section class="bagian" id="cara">
   <div class="bagian-kepala">
-    <h2><span class="nomor">04</span> Bagaimana angkanya dihitung</h2>
+    <h2><span class="nomor">03</span> Bagaimana angkanya dihitung</h2>
   </div>
   <ol class="langkah">
     {% for l in langkah %}

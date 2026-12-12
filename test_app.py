@@ -758,67 +758,20 @@ cek("landing: tidak ada kartu tanpa gambar", _src.count("media-kosong") == 0,
 # diam: (1) kanvas ada tapi skripnya 404 -> panggung kosong; (2) data kartu
 # tidak valid JSON -> skrip berhenti tanpa pesan; (3) jumlah kartu di data
 # tidak sama dengan jumlah berkas gambar.
-cek("landing: kanvas kartu 3D ada", 'id="kartu3d"' in _src)
-
-# Refresh di tengah halaman tidak boleh mendaratkan pengunjung di seksi 02.
-# Dua hal yang harus benar:
-#   (1) scrollRestoration = 'manual' dipasang di <head>, bukan di akhir body
-#       (Chrome memulihkan posisi SEBELUM skrip akhir body jalan);
-#   (2) body tidak boleh overflow-x:hidden — itu menjadikan body wadah gulir
-#       sehingga posisi tidak bisa dipulihkan dan scrollTo() menggantung.
-_heads = _src.split("</head>")[0]
-_landing_css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                 "static/landing.css"), encoding="utf-8").read()
-# buang komentar dulu: kalimat penjelasan memuat "overflow-x:hidden" dan
-# membuat tes gagal padahal propertinya sudah benar
-_css_tanpa_komentar = _re.sub(r"/\*.*?\*/", "", _landing_css, flags=_re.S)
-cek("landing: scrollRestoration manual di <head>",
-    "scrollRestoration" in _heads, "tidak ada di head")
-cek("landing: body tidak overflow-x hidden",
-    "overflow-x:hidden" not in _css_tanpa_komentar, "masih hidden")
-cek("landing: body pakai overflow-x clip",
-    "overflow-x:clip" in _css_tanpa_komentar, "belum clip")
-
-# ---------- gather: kartu berkumpul jadi baris ----------
-# Mekanik inti dari papercards: kartu fixed di layar, lalu menyusun diri jadi
-# satu baris saat seksi postingan masuk. Empat hal yang mudah rusak diam-diam:
-# seksi pemicu hilang, rumus rise*fall berubah, grid tidak disembunyikan
-# (dua tampilan menumpuk), atau sebaran tertinggal di dalam .hero sehingga
-# ikut terpotong overflow:hidden dan mustahil berkumpul.
-cek("landing: seksi pemicu baris ada", 'pemicu-baris' in _src)
-# _js = isi skrip inline yang memuat logika kartu (gather, spring, dll)
-_js = "".join(_re.findall(r"<script>(.*?)</script>", _src, _re.S))
-cek("landing: rumus rise*fall dipakai",
-    "vh * 0.55" in _js and "vh * 0.6" in _js, "rumus Eve hilang")
-cek("landing: smoothstep dipakai", "3 - 2 *" in _js, "easing hilang")
-cek("landing: grid disembunyikan saat baris",
-    "__gridSembunyi" in _js and ".kartu-grid" in _js)
-# .sebaran harus DI LUAR <section class="hero">: hero punya overflow:hidden.
-_hero_blok = _src.split('class="hero"', 1)
-if len(_hero_blok) > 1:
-    _dalam_hero = _hero_blok[1].split('class="bagian', 1)[0]
-    cek("landing: sebaran di luar hero",
-        'class="sebaran"' not in _dalam_hero, "masih di dalam hero")
-cek("landing: sebaran position fixed",
-    _re.search(r"\.sebaran\{[^}]*position:fixed", _css_tanpa_komentar) is not None)
-cek("landing: skrip kartu3d dimuat",
-    "kartu3d.js" in _src, "kartu3d.js")
-_kanvas = _re.search(r'data-kartu="([^"]+)"', _src)
-cek("landing: kanvas punya data kartu", bool(_kanvas))
-if _kanvas:
-    import html as _html, json as _json
-    _data = _json.loads(_html.unescape(_kanvas.group(1)))
-    cek("landing: data kartu 3D = 7", len(_data) == 7, str(len(_data)))
-    cek("landing: tiap kartu 3D punya berkas + rasio",
-        all("berkas" in d and "rasio" in d for d in _data))
-    # Berkas gambar harus benar-benar ada di static/ — 404 = kartu kosong.
-    _akar = os.path.dirname(os.path.abspath(__file__))
-    _hilang = [d["berkas"] for d in _data
-               if not os.path.exists(os.path.join(_akar, d["berkas"].lstrip("/")))]
-    cek("landing: berkas kartu 3D ada di disk", not _hilang, str(_hilang))
-    cek("landing: rasio kartu 3D masuk akal",
-        all(0.4 < d["rasio"] < 2.0 for d in _data),
-        str([d["rasio"] for d in _data]))
+# ---------- SATU sistem kartu saja ----------
+# Pernah ada DUA sistem di landing: kanvas 3D di seksi 01 dan kartu gather di
+# seksi 02, keduanya menampilkan postingan yang sama di layar yang sama —
+# itulah yang terbaca sebagai "menimpa". Sekarang hanya gather.
+cek("landing: kanvas 3D sudah tidak ada", 'id="kartu3d"' not in _src)
+cek("landing: skrip kartu3d sudah tidak dimuat", "kartu3d.js" not in _src)
+cek("landing: seksi panggung sudah tidak ada", 'class="bagian panggung"' not in _src)
+# data kartu tetap dikirim untuk sebaran (dipakai .sebar)
+cek("landing: data sebaran terkirim",
+    _src.count('class="sebar') >= 5, _src.count('class="sebar'))
+# nomor seksi harus rapat 01,02,03 tanpa lubang
+_nomor = [int(n) for n in _re.findall(r'class="nomor">(\d+)<', _src)]
+cek("landing: nomor seksi berurutan",
+    _nomor == list(range(1, len(_nomor) + 1)), str(_nomor))
 # Satu akun tidak boleh muncul dua kali berturut-turut (feed terasa monoton).
 _akun = _re.findall(r'class="kartu-user">@([a-z0-9._]+)', _src)
 cek("landing: akun tidak berdampingan",

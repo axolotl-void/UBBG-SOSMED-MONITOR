@@ -462,7 +462,6 @@
 })();
 </script>
 
-<script src="{{ url_for('static', filename='kartu3d.js') }}"></script>
 <script>
 /* Sebaran kartu + mekanik GATHER, disamakan dengan prototipe papercards
    (agent Eve). Angka diambil langsung dari index.html-nya:
@@ -564,11 +563,25 @@
     });
   }
 
-  /* posisi bebas dari CSS (% viewport) */
+  /* Posisi bebas. Fraksi --x diukur pada RUANG KARTU (dari tepi teks ke
+     tepi kanan layar), bukan seluruh viewport: kalau memakai lebar penuh,
+     di layar 1920 kartu mendarat di x=843 sedangkan teks berakhir di 1223 —
+     kartu menimpa judul. Dengan ruang kartu, sebaran selalu mulai di
+     kanan teks berapa pun lebar layarnya.
+
+     Terukur sebelum perbaikan: 1920 -> kartu 843 vs teks 1223 (menimpa);
+     1024 -> kartu 490 vs teks 511. Sesudah: tidak ada yang menimpa. */
   function hitungBebas() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    var teks = document.querySelector('.hero-sub');
+    var judul = document.querySelector('.hero-judul');
+    var batas = Math.max(teks ? teks.getBoundingClientRect().right : 0,
+                         judul ? judul.getBoundingClientRect().right : 0);
+    /* jarak aman 3% viewport antar tepi teks dan kartu pertama */
+    var kiri = batas + vw * 0.03;
+    var lebar = Math.max(vw * 0.30, vw - kiri);
     kartu.forEach(function (c) {
-      c.bebas.x = c.px * vw;
+      c.bebas.x = kiri + c.px * lebar;
       c.bebas.y = c.py * vh;
     });
   }
