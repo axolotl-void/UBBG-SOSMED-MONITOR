@@ -11,15 +11,6 @@
    Akun medsos dikelola di halaman Data Dosen.
    =========================================================================== */
 
-.petunjuk{
-  display:flex;align-items:flex-start;gap:10px;
-  padding:12px 14px;border-radius:13px;margin-bottom:16px;
-  background:#f3f5fb;border:1px solid #e4e6ec;
-  font-size:12px;line-height:1.5;color:#4b4c4e;
-}
-.petunjuk svg{flex:none;margin-top:1px;color:var(--aksen)}
-.petunjuk b{color:#2c2c2e}
-
 /* ---------- baris akun ---------- */
 .akun-list{display:flex;flex-direction:column;gap:8px}
 
@@ -183,15 +174,6 @@
   </div>
 </div>
 
-<div class="petunjuk">
-  {{ ikon('peringatan', 16) }}
-  <div>
-    <b>Ini akun login aplikasi, bukan akun media sosial dosen.</b>
-    Akun Instagram/TikTok/Facebook dosen dikelola di
-    <a href="/data-dosen" style="color:var(--aksen-d);font-weight:650">Data Dosen</a>.
-    Sandi disimpan sebagai hash — tidak bisa dibaca siapa pun, termasuk admin.
-  </div>
-</div>
 
 <div class="grid sama">
   {# ================= TAMBAH AKUN ================= #}
