@@ -99,14 +99,20 @@
   /* reduced-motion: lompat langsung ke nilai akhir. Sebelumnya blok ini
      dilewati seluruhnya, sehingga angkanya tertinggal "0" — lebih buruk
      daripada tidak beranimasi sama sekali. */
-  if (kurangiGerak && angka.length) {
+  /* Tab tidak aktif saat halaman dimuat (document.hidden): rAF tidak akan
+     pernah menyala, jadi animasi angka BERHENTI DI TENGAH dan yang terbaca
+     nilai palsu (terukur: 9 dari 14, 28 dari 45, 346 dari 555). Lebih baik
+     langsung tulis nilai akhir — animasi bukan tujuan, angka benar yang
+     tujuan. Jaring pengaman 2,4 detik di bawah tetap ada untuk kasus tab
+     disembunyikan SESUDAH animasi mulai. */
+  if ((kurangiGerak || document.hidden) && angka.length) {
     angka.forEach(function (el) {
       var t = parseInt(el.dataset.hitung, 10);
       el.textContent = isFinite(t) ? formatAngka(t) : '—';
     });
   }
 
-  if (!kurangiGerak && angka.length) {
+  if (!kurangiGerak && !document.hidden && angka.length) {
     angka.forEach(function (el, i) {
       var target = parseInt(el.dataset.hitung, 10);
       if (!isFinite(target) || target <= 0) { el.textContent = '0'; return; }
@@ -133,11 +139,39 @@
     });
   }
 
+  /* --- 2b. garis bagian menggambar diri ---
+     .bagian tidak diberi kelas .anim (isinya diamati terpisah), jadi perlu
+     diamati sendiri supaya ::before-nya tumbuh saat masuk viewport. */
+  var bagian = [].slice.call(document.querySelectorAll('.bagian'));
+  if (bagian.length) {
+    if (kurangiGerak || !('IntersectionObserver' in window)) {
+      bagian.forEach(function (e) { e.classList.add('tampil'); });
+    } else {
+      var ioBagian = new IntersectionObserver(function (masuk) {
+        masuk.forEach(function (m) {
+          if (!m.isIntersecting) return;
+          m.target.classList.add('tampil');
+          ioBagian.unobserve(m.target);
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+      bagian.forEach(function (e) { ioBagian.observe(e); });
+      // jaring pengaman, alasan sama dengan reveal: tab latar mematikan IO
+      setTimeout(function () {
+        bagian.forEach(function (e) { e.classList.add('tampil'); });
+      }, 1800);
+    }
+  }
+
   /* --- 3. kartu postingan: sorot mengikuti kursor ---
      Hanya di perangkat ber-pointer presisi. Di layar sentuh efek ini tidak
      ada gunanya dan membuat gulir terasa berat. */
   if (window.matchMedia('(hover:hover) and (pointer:fine)').matches && !kurangiGerak) {
     [].forEach.call(document.querySelectorAll('.kartu-post'), function (kartu) {
+      if (!kartu.querySelector('.sorot')) {
+        var s = document.createElement('div');
+        s.className = 'sorot';
+        kartu.appendChild(s);
+      }
       kartu.addEventListener('pointermove', function (e) {
         var r = kartu.getBoundingClientRect();
         kartu.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');

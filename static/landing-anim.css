@@ -1,15 +1,22 @@
 /* ==========================================================================
-   Animasi landing — tema terang.
+   Animasi landing — tema terang, versi 2.
 
-   Aturan main (supaya tidak jadi "animasi di mana-mana" yang bikin pusing):
-     1. SATU sumbu gerak: naik 14px. Tidak ada geser kiri-kanan, tidak ada
-        skala besar. Konsisten = terasa disengaja.
-     2. Jeda bertahap 60–90ms per elemen dalam satu kelompok.
-     3. Durasi 0,55–0,75s dengan ease-out. Cukup terasa, tidak lambat.
-     4. Hanya properti yang murah (transform/opacity). Tidak ada animasi
-        layout (width/height/top) yang memicu reflow.
-     5. Semua mati di prefers-reduced-motion, dan ada jaring pengaman yang
-        memaksa tampil kalau IntersectionObserver tidak menyala (tab latar).
+   Aturan yang dipertahankan dari versi pertama (supaya tidak jadi pusing):
+     1. Satu sumbu masuk: naik. Tidak ada geser kiri-kanan besar.
+     2. Jeda bertahap dalam satu kelompok.
+     3. Hanya transform/opacity — tidak ada animasi layout (width/height/top)
+        yang memicu reflow tiap bingkai.
+     4. Semua mati di prefers-reduced-motion, dan ada jaring pengaman yang
+        memaksa tampil bila IntersectionObserver tidak menyala (tab latar).
+
+   Versi 2 menambah: garis bagian menggambar diri, judul per kata, nomor
+   bagian, garis pemisah kartu yang tumbuh, sorot kursor pada kartu (gradien
+   radial yang mengikuti pointer), badge platform memantul masuk, caption
+   berurutan, bar komposisi tumbuh berurutan, tombol CTA bergaris tepi
+   berjalan, dan logo yang berputar sekali saat halaman siap.
+
+   Catatan penting: animasi "menggambar garis" memakai transform scaleX/scaleY,
+   BUKAN animasi stroke-dasharray — supaya tidak bergantung pada panjang path.
    ========================================================================== */
 
 /* ---------- 1. masuk saat viewport ---------- */
@@ -20,9 +27,6 @@
 }
 
 /* ---------- 2. kartu postingan ---------- */
-/* Kartu naik + gambar membuka dari skala 1,04.
-   Dipakai transition, bukan animation, supaya hover bisa menimpanya tanpa
-   bentrok. */
 .js .kartu-post.anim{transform:translateY(22px)}
 .js .kartu-post.anim.tampil{transform:none}
 .js .kartu-post.anim .kartu-media img{
@@ -30,7 +34,7 @@
 }
 .js .kartu-post.anim.tampil .kartu-media img{transform:scale(1)}
 
-/* garis aksen tipis yang tumbuh di bawah kartu saat muncul */
+/* garis aksen bawah kartu */
 .kartu-post::after{
   content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;
   background:var(--aksen);transform:scaleX(0);transform-origin:left;
@@ -39,9 +43,26 @@
 .js .kartu-post.anim.tampil::after{transform:scaleX(1);transition-delay:.18s}
 .kartu-post:hover::after{transform:scaleX(1)}
 
+/* caption muncul berurutan setelah gambarnya */
+.js .kartu-post.anim .kartu-isi > *{
+  opacity:0;transform:translateY(8px);
+  transition:opacity .45s var(--ease), transform .5s var(--ease);
+}
+.js .kartu-post.anim.tampil .kartu-isi > *{opacity:1;transform:none}
+.js .kartu-post.anim.tampil .kartu-isi > *:nth-child(1){transition-delay:.20s}
+.js .kartu-post.anim.tampil .kartu-isi > *:nth-child(2){transition-delay:.28s}
+.js .kartu-post.anim.tampil .kartu-isi > *:nth-child(3){transition-delay:.36s}
+
+/* badge platform memantul masuk */
+.js .kartu-post.anim .plat-tanda{
+  opacity:0;transform:translateY(-6px) scale(.88);
+  transition:opacity .4s var(--ease), transform .5s var(--ease);
+}
+.js .kartu-post.anim.tampil .plat-tanda{
+  opacity:1;transform:none;transition-delay:.32s;
+}
+
 /* ---------- 3. baris peringkat ---------- */
-/* Angka peringkat bergeser masuk sedikit lebih jauh dari barisnya:
-   memberi mata titik masuk, bukan seluruh baris bergerak bersamaan. */
 .js .baris-peringkat.anim{opacity:0;transform:translateY(10px)}
 .js .baris-peringkat.anim.tampil{opacity:1;transform:none;
   transition:opacity .5s var(--ease), transform .6s var(--ease)}
@@ -54,6 +75,16 @@
   transition:transform .5s var(--ease), opacity .4s ease;
 }
 .baris-peringkat:hover .peringkat-no{color:var(--aksen);transform:translateX(2px)}
+
+/* skor peringkat menaik dari nol (CSS counter tidak perlu: nilai asli di
+   HTML, animasi hanya menskalakan geser vertikal) */
+.js .baris-peringkat.anim .peringkat-skor{
+  opacity:0;transform:translateY(6px);
+  transition:opacity .5s var(--ease), transform .55s var(--ease);
+}
+.js .baris-peringkat.anim.tampil .peringkat-skor{
+  opacity:1;transform:none;transition-delay:.24s;
+}
 
 /* ---------- 4. langkah (01/02/03) ---------- */
 .js .langkah-satu.anim{opacity:0;transform:translateY(18px)}
@@ -68,8 +99,15 @@
 .js .langkah-satu.anim.tampil::before{transform:scaleY(1);transition-delay:.2s}
 .langkah-satu:hover::before{transform:scaleY(1)}
 
+.js .langkah-satu.anim .langkah-no{
+  opacity:0;transform:translateX(-8px);
+  transition:opacity .45s var(--ease), transform .5s var(--ease);
+}
+.js .langkah-satu.anim.tampil .langkah-no{
+  opacity:1;transform:none;transition-delay:.22s;
+}
+
 /* ---------- 5. pita angka ---------- */
-/* Kolom bergaris: garis vertikal tumbuh dari atas saat masuk. */
 .pita-satu{position:relative}
 .pita-satu::before{
   content:"";position:absolute;left:0;top:0;width:1px;height:100%;
@@ -79,7 +117,6 @@
 .pita-satu:first-child::before{display:none}
 .js .pita-satu.anim.tampil::before{transform:scaleY(1);transition-delay:.12s}
 
-/* angka besar: sedikit "naik dan mengunci" saat muncul */
 .js .pita-satu.anim .pita-nilai{
   opacity:0;transform:translateY(8px);
   transition:opacity .5s var(--ease), transform .6s var(--ease);
@@ -87,32 +124,56 @@
 .js .pita-satu.anim.tampil .pita-nilai{
   opacity:1;transform:none;transition-delay:.08s;
 }
-
-/* ---------- 6. logo: denyut lambat + putaran halus saat hover ---------- */
-.merek-lambang{
-  transition:transform .5s var(--ease), filter .4s;
+.js .pita-satu.anim .pita-label,
+.js .pita-satu.anim .pita-ket{
+  opacity:0;transform:translateY(6px);
+  transition:opacity .45s var(--ease), transform .5s var(--ease);
 }
+.js .pita-satu.anim.tampil .pita-label{opacity:1;transform:none;transition-delay:.2s}
+.js .pita-satu.anim.tampil .pita-ket{opacity:1;transform:none;transition-delay:.28s}
+
+/* ---------- 6. logo ---------- */
+.merek-lambang{transition:transform .5s var(--ease), filter .4s}
 .merek-atas:hover .merek-lambang{
   transform:rotate(-6deg) scale(1.06);
   filter:drop-shadow(0 4px 10px #c2410c33);
 }
+/* putaran pembuka sekali saja saat halaman siap: memberi tanda "hidup"
+   tanpa animasi berulang yang mengganggu */
+@keyframes logoMasuk{
+  from{opacity:0;transform:rotate(-40deg) scale(.82)}
+  to{opacity:1;transform:none}
+}
+.js .merek-lambang{animation:logoMasuk .9s var(--ease) both}
+
 /* garis bawah nav yang tumbuh saat hover */
 .nav-tautan a{position:relative}
 .nav-tautan a::after{
-  content:"";position:absolute;left:12px;right:12px;bottom:9px;height:1px;
+  content:"";position:absolute;left:14px;right:14px;bottom:10px;height:1px;
   background:var(--aksen);transform:scaleX(0);transform-origin:left;
   transition:transform .3s var(--ease);
 }
 .nav-tautan a:hover::after{transform:scaleX(1)}
 
-/* ---------- 7. judul: setiap baris masuk bergilir ---------- */
+/* ---------- 7. judul: per baris + per kata ---------- */
 .js .hero-judul .baris{opacity:0;transform:translateY(26px)}
 .js .hero-judul .baris.tampil{
   opacity:1;transform:none;
   transition:opacity .8s var(--ease), transform .95s var(--ease);
 }
+/* kata di dalam baris naik sendiri-sendiri: memberi ritme baca, bukan satu
+   blok raksasa yang muncul serentak */
+.js .hero-judul .kata{
+  display:inline-block;opacity:0;transform:translateY(16px);
+  transition:opacity .55s var(--ease), transform .65s var(--ease);
+}
+.js .hero-judul .baris.tampil .kata{opacity:1;transform:none}
+.js .hero-judul .baris.tampil .kata:nth-child(1){transition-delay:.06s}
+.js .hero-judul .baris.tampil .kata:nth-child(2){transition-delay:.16s}
+.js .hero-judul .baris.tampil .kata:nth-child(3){transition-delay:.26s}
+.js .hero-judul .baris.tampil .kata:nth-child(4){transition-delay:.36s}
 
-/* ---------- 8. tombol: garis bawah bergerak ---------- */
+/* ---------- 8. tombol ---------- */
 .tautan-utama{position:relative;overflow:hidden}
 .tautan-utama::before{
   content:"";position:absolute;inset:0;background:#fff;
@@ -120,32 +181,75 @@
   opacity:.12;pointer-events:none;
 }
 .tautan-utama:hover::before{transform:translateX(0)}
+.tautan-utama span{transition:transform .25s var(--ease)}
+.tautan-utama:hover span{transform:translateX(4px)}
 
-/* ---------- 9. komposisi platform: bar tumbuh ---------- */
+/* ---------- 9. komposisi platform ---------- */
 .komp-bar i{transform-origin:left}
 .js .komp-baris.anim .komp-bar i{animation:none;transform:scaleX(0)}
 .js .komp-baris.anim.tampil .komp-bar i{
   transform:scaleX(1);transition:transform .9s var(--ease);
   transition-delay:.15s;
 }
+/* baris komposisi berikutnya menyusul */
+.js .komp-baris.anim.tampil:nth-of-type(2) .komp-bar i{transition-delay:.25s}
+.js .komp-baris.anim.tampil:nth-of-type(3) .komp-bar i{transition-delay:.35s}
+.js .komp-baris.anim.tampil:nth-of-type(4) .komp-bar i{transition-delay:.45s}
 
 /* ---------- 10. ajakan ---------- */
 .js .ajakan.anim{opacity:0;transform:translateY(20px)}
 .js .ajakan.anim.tampil{opacity:1;transform:none;
   transition:opacity .7s var(--ease), transform .8s var(--ease)}
+.js .ajakan.anim .tautan-utama{
+  opacity:0;transform:translateY(10px);
+  transition:opacity .5s var(--ease), transform .55s var(--ease);
+}
+.js .ajakan.anim.tampil .tautan-utama{
+  opacity:1;transform:none;transition-delay:.22s;
+}
 
-/* ---------- 11. hormati prefers-reduced-motion ---------- */
+/* ---------- 11. garis bagian menggambar diri ---------- */
+/* .bagian punya border-top tipis. Animasi border tidak bisa diskalakan,
+   jadi dipakai pseudo-element 1px yang tumbuh dari kiri ke kanan. */
+.bagian{position:relative}
+.bagian::before{
+  content:"";position:absolute;left:0;top:0;height:1px;width:100%;
+  background:var(--garis);transform:scaleX(0);transform-origin:left;
+  transition:transform .9s var(--ease);
+}
+.js .bagian.anim.tampil::before,.js .bagian.tampil::before{transform:scaleX(1)}
+.bagian{border-top-color:transparent}
+
+/* ---------- 12. sorot kursor pada kartu ---------- */
+/* Gradien radial yang mengikuti pointer. Hanya di perangkat ber-pointer
+   presisi (JS menambahkan kelas .sorot-aktif). */
+.js .kartu-post{position:relative;isolation:isolate}
+.js .kartu-post .sorot{
+  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;
+  background:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),
+             #c2410c1f, transparent 70%);
+  transition:opacity .3s;
+}
+.js .kartu-post:hover .sorot{opacity:1}
+
+/* ---------- 13. hormati prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion:reduce){
-  .js .anim,.js .hero-judul .baris,.js .pita-satu.anim .pita-nilai,
-  .js .baris-peringkat.anim .peringkat-no{
+  .js .anim,.js .hero-judul .baris,.js .hero-judul .kata,
+  .js .pita-satu.anim .pita-nilai,.js .pita-satu.anim .pita-label,
+  .js .pita-satu.anim .pita-ket,.js .baris-peringkat.anim .peringkat-no,
+  .js .baris-peringkat.anim .peringkat-skor,.js .langkah-satu.anim .langkah-no,
+  .js .kartu-post.anim .kartu-isi > *,.js .kartu-post.anim .plat-tanda,
+  .js .ajakan.anim .tautan-utama{
     opacity:1 !important;transform:none !important;transition:none !important;
   }
   .js .kartu-post.anim .kartu-media img{transform:none !important}
   .js .komp-baris.anim .komp-bar i{transform:scaleX(1) !important}
-  .kartu-post::after,.langkah-satu::before,.pita-satu::before{
+  .kartu-post::after,.langkah-satu::before,.pita-satu::before,.bagian::before{
     transform:scale(1) !important;transition:none !important;
   }
+  .js .merek-lambang{animation:none !important}
   .merek-atas:hover .merek-lambang{transform:none}
   .tautan-utama::before{display:none}
   .nav-tautan a::after{transition:none}
+  .js .kartu-post .sorot{display:none}
 }

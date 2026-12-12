@@ -80,22 +80,22 @@ img{max-width:100%;display:block}
 .merek-lambang{width:28px;height:28px;display:grid;place-content:center;flex:none}
 .merek-lambang img{width:100%;height:100%;object-fit:contain}
 .merek-teks{display:flex;align-items:baseline;gap:6px;line-height:1}
-.merek-teks b{font-size:13px;font-weight:700;letter-spacing:-.01em}
+.merek-teks b{font-size:15px;font-weight:700;letter-spacing:-.01em}
 .merek-teks small{
-  font-size:10px;font-weight:500;letter-spacing:.08em;
+  font-size:11.5px;font-weight:500;letter-spacing:.08em;
   text-transform:uppercase;color:var(--redup-2);
 }
 .nav-tautan{display:flex;gap:2px;margin-left:auto}
 .nav-tautan a{
   display:inline-flex;align-items:center;min-height:44px;
-  text-decoration:none;font-size:12.5px;font-weight:500;color:var(--redup);
-  padding:0 12px;transition:color .18s;
+  text-decoration:none;font-size:14px;font-weight:500;color:var(--redup);
+  padding:0 14px;transition:color .18s;
 }
 .nav-tautan a:hover{color:var(--tinta)}
 .nav-masuk{
   display:inline-flex;align-items:center;justify-content:center;
   min-height:40px;text-decoration:none;flex:none;
-  font-size:12.5px;font-weight:600;padding:0 18px;
+  font-size:14px;font-weight:600;padding:0 20px;
   background:var(--aksen);color:#fff;
   transition:background .18s;
 }
@@ -157,9 +157,9 @@ img{max-width:100%;display:block}
   position:absolute;top:clamp(150px,21vh,210px);
   right:max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2));
   z-index:3;margin:0;text-align:right;
-  font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+  font-size:12.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;
   color:var(--redup);display:flex;align-items:flex-start;gap:8px;
-  justify-content:flex-end;max-width:280px;line-height:1.7;
+  justify-content:flex-end;max-width:320px;line-height:1.65;
 }
 .adegan-garis{width:22px;height:1px;background:var(--aksen);flex:none;margin-top:7px}
 
@@ -168,7 +168,7 @@ img{max-width:100%;display:block}
 .adegan-label,.adegan-hari{
   position:absolute;left:0;top:0;z-index:4;pointer-events:none;
   opacity:0;transition:opacity .3s;
-  font-size:10px;font-weight:600;letter-spacing:.06em;
+  font-size:11.5px;font-weight:600;letter-spacing:.06em;
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 .adegan-label{
@@ -179,7 +179,7 @@ img{max-width:100%;display:block}
 
 .hero-atas{
   display:inline-flex;align-items:center;gap:8px;margin:0 0 26px;
-  font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
+  font-size:12.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
   color:var(--redup);
 }
 .titik-hidup{
@@ -220,14 +220,14 @@ img{max-width:100%;display:block}
 .hero-bawah .hero-sub{max-width:100%}
 .hero-sub{
   margin:0;max-width:46ch;color:var(--redup);
-  font-size:clamp(13.5px,1.2vw,15.5px);line-height:1.65;
+  font-size:clamp(15px,1.35vw,17.5px);line-height:1.7;
 }
 .hero-aksi{display:flex;align-items:center;gap:22px;flex:none;flex-wrap:wrap}
 
 .tautan-utama{
   display:inline-flex;align-items:center;gap:9px;min-height:46px;
   padding:0 22px;background:var(--aksen);color:#fff;
-  font-size:13.5px;font-weight:650;text-decoration:none;
+  font-size:15px;font-weight:650;text-decoration:none;
   transition:background .18s, transform .2s var(--ease);
 }
 .tautan-utama span{transition:transform .2s var(--ease)}
@@ -235,7 +235,7 @@ img{max-width:100%;display:block}
 .tautan-utama:hover span{transform:translateX(3px)}
 .tautan-kedua{
   display:inline-flex;align-items:center;min-height:46px;
-  font-size:13px;font-weight:500;color:var(--redup);
+  font-size:14.5px;font-weight:500;color:var(--redup);
   text-decoration:none;border-bottom:1px solid var(--garis);
   transition:color .18s, border-color .18s;
 }
@@ -260,10 +260,10 @@ img{max-width:100%;display:block}
   color:var(--tinta);
 }
 .pita-label{
-  display:block;margin-top:9px;font-size:10.5px;font-weight:600;
+  display:block;margin-top:11px;font-size:12.5px;font-weight:600;
   letter-spacing:.11em;text-transform:uppercase;color:var(--redup);
 }
-.pita-ket{display:block;margin-top:4px;font-size:11px;color:var(--redup)}
+.pita-ket{display:block;margin-top:5px;font-size:13px;color:var(--redup)}
 
 /* ---------- bagian umum ---------- */
 .bagian{
@@ -278,16 +278,16 @@ img{max-width:100%;display:block}
   gap:20px;flex-wrap:wrap;margin-bottom:clamp(24px,3.4vw,40px);
 }
 .bagian-kepala h2{
-  margin:0;font-size:clamp(22px,2.7vw,34px);font-weight:700;
+  margin:0;font-size:clamp(25px,3vw,38px);font-weight:700;
   letter-spacing:-.03em;line-height:1.1;
   display:flex;align-items:baseline;gap:12px;color:var(--tinta);
 }
 .nomor{
-  font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--aksen);
+  font-size:12.5px;font-weight:600;letter-spacing:.1em;color:var(--aksen);
   font-variant-numeric:tabular-nums;
 }
 .cap-snap{
-  font-size:11px;color:var(--redup-2);letter-spacing:.02em;
+  font-size:12.5px;color:var(--redup-2);letter-spacing:.02em;
   font-variant-numeric:tabular-nums;
 }
 
@@ -308,6 +308,9 @@ img{max-width:100%;display:block}
   background:var(--kertas-3);text-decoration:none;
 }
 .kartu-media img{
+  /* contain dulu: poster 4:5 tampil utuh, TAPI video 9:16 jadi pita tipis
+     dengan bar hitam besar di dalam kotak 1:1. cover memotong tepi poster,
+     jadi dipakai contain + latar gelap supaya bar tidak terlihat "rusak". */
   width:100%;height:100%;object-fit:contain;
   transition:transform .7s var(--ease);
 }
@@ -324,17 +327,17 @@ img{max-width:100%;display:block}
 .plat-facebook{background:#1877f2;color:#fff}
 .kartu-isi{display:flex;flex-direction:column;gap:9px;padding:16px 16px 18px;flex:1}
 .kartu-akun{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
-.kartu-akun b{font-size:13px;font-weight:650;letter-spacing:-.01em;
+.kartu-akun b{font-size:15px;font-weight:650;letter-spacing:-.01em;
   color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:20ch}
-.kartu-user{font-size:11px;color:var(--redup-2)}
+.kartu-user{font-size:12.5px;color:var(--redup-2)}
 .kartu-caption{
-  margin:0;font-size:12.5px;line-height:1.6;color:var(--redup);
+  margin:0;font-size:14px;line-height:1.65;color:var(--redup);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;
 }
 .kartu-metrik{
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   margin-top:auto;padding-top:12px;border-top:1px solid var(--garis-2);
-  font-size:11px;color:var(--redup-2);font-variant-numeric:tabular-nums;
+  font-size:12.5px;color:var(--redup);font-variant-numeric:tabular-nums;
 }
 .kartu-tgl{margin-left:auto}
 
@@ -353,24 +356,24 @@ img{max-width:100%;display:block}
   transition:background .2s;
 }
 .baris-peringkat:hover{background:#0e101408}
-.peringkat-no{font-size:11px;font-weight:600;color:var(--redup-2);
+.peringkat-no{font-size:12.5px;font-weight:600;color:var(--redup-2);
   font-variant-numeric:tabular-nums}
 .peringkat-nama{font-size:clamp(14px,1.5vw,19px);font-weight:600;
   letter-spacing:-.015em;color:var(--tinta);min-width:0;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap}
-.peringkat-ket{font-size:11.5px;color:var(--redup-2);
+.peringkat-ket{font-size:13px;color:var(--redup-2);
   font-variant-numeric:tabular-nums}
 .peringkat-skor{font-size:clamp(16px,1.8vw,22px);font-weight:700;
   color:var(--aksen);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 
 .komposisi{margin-top:26px;display:flex;flex-direction:column;gap:9px;max-width:560px}
-.komp-baris{display:flex;align-items:center;gap:12px;font-size:11px}
-.komp-nama{width:66px;flex:none;color:var(--redup)}
+.komp-baris{display:flex;align-items:center;gap:12px;font-size:12.5px}
+.komp-nama{width:76px;flex:none;color:var(--redup)}
 .komp-bar{flex:1;height:3px;background:#0e101414;overflow:hidden}
 .komp-bar i{display:block;height:100%;min-width:4px;
   transform-origin:left;animation:tumbuhBar .8s var(--ease) both;animation-delay:.4s}
 @keyframes tumbuhBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.komp-angka{width:34px;text-align:right;color:var(--tinta);flex:none;
+.komp-angka{width:40px;text-align:right;color:var(--tinta);flex:none;
   font-variant-numeric:tabular-nums}
 .komp-baris.kosong{opacity:.45}
 .komp-baris.kosong .komp-bar i{min-width:0;width:0 !important}
@@ -383,12 +386,12 @@ img{max-width:100%;display:block}
 }
 .langkah-satu{background:var(--kertas-2);padding:26px 22px 28px}
 .langkah-no{
-  display:block;font-size:10.5px;font-weight:700;letter-spacing:.11em;
+  display:block;font-size:12px;font-weight:700;letter-spacing:.11em;
   color:var(--aksen);margin-bottom:14px;font-variant-numeric:tabular-nums;
 }
-.langkah-satu h3{margin:0 0 9px;font-size:15px;font-weight:650;
+.langkah-satu h3{margin:0 0 10px;font-size:17px;font-weight:650;
   letter-spacing:-.015em;color:var(--tinta)}
-.langkah-satu p{margin:0;font-size:12.5px;line-height:1.65;color:#4a4f5a}
+.langkah-satu p{margin:0;font-size:14.5px;line-height:1.7;color:#4a4f5a}
 
 /* ---------- ajakan ---------- */
 .ajakan{
@@ -405,13 +408,13 @@ img{max-width:100%;display:block}
   letter-spacing:-.035em;line-height:1.05;color:var(--tinta)}
 /* di atas kertas-3 (#f1efeb) --redup hanya 5,2:1; paragraf dinaikkan ke
    tinta-redup supaya tidak terbaca "pudar" seperti tombol nonaktif */
-.ajakan p{margin:0;color:#3f444d;font-size:13.5px;line-height:1.6;max-width:52ch}
+.ajakan p{margin:0;color:#3f444d;font-size:15px;line-height:1.7;max-width:52ch}
 
 /* ---------- kaki ---------- */
 .kaki{
   border-top:1px solid var(--garis-2);
   padding:26px max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2)) 44px;
-  font-size:11.5px;line-height:1.75;color:var(--redup-2);
+  font-size:13px;line-height:1.8;color:var(--redup);
 }
 .kaki-isi{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .kaki-kanan{text-align:right;max-width:54ch}
@@ -420,6 +423,16 @@ img{max-width:100%;display:block}
 /* ==========================================================================
    RESPONSIF
    ========================================================================== */
+
+/* Layar pendek (laptop 1280x800, 1024x768): font naik 20% membuat pita angka
+   mendarat tepat di lipatan. Rapatkan judul & padding atas supaya label
+   statistik tetap terlihat tanpa gulir. */
+@media (max-height:880px) and (min-width:761px){
+  .hero{padding-top:clamp(20px,3vh,34px)}
+  .hero-judul{font-size:clamp(36px,6.3vw,88px)}
+  .hero-bawah{margin-top:clamp(16px,2.2vw,26px)}
+  .pita-satu{padding:16px 0 18px}
+}
 @media (max-width:1100px){
   .kartu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .langkah{grid-template-columns:1fr}
@@ -458,3 +471,14 @@ img{max-width:100%;display:block}
   .komp-bar i{animation:none}
   .kartu-media img,.kartu-post,.tautan-utama{transition:none}
 }
+
+/* Kelas bantuan untuk tangkapan layar penuh: nav sticky muncul berulang di
+   setiap segmen gulir saat gambar digabung. Tidak dipakai di halaman biasa. */
+body.tangkap-penuh .nav-atas{position:static}
+
+.kartu-media.media-gagal{background:#16181d}
+
+/* Video/reel 9:16 di kotak 1:1 menghasilkan bar hitam besar.
+   object-fit:cover mengisi kotak; tepi poster terpotong sedikit, itu
+   pertukaran yang lebih baik daripada pita hitam. */
+.kartu-media img.media-tinggi{object-fit:cover}

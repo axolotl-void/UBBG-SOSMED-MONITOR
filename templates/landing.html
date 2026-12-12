@@ -35,10 +35,12 @@
       FSTIK · Ilmu Komputer · UBBG
     </p>
 
+    {# Kata dibungkus <span class="kata"> supaya bisa naik sendiri-sendiri.
+       Animasi per baris saja membuat judul muncul sebagai satu blok raksasa. #}
     <h1 class="hero-judul">
-      <span class="baris anim" style="--tunda:.10s">Kinerja</span>
-      <span class="baris anim" style="--tunda:.16s">medsos dosen</span>
-      <span class="baris anim sorot" style="--tunda:.22s">terukur.</span>
+      <span class="baris anim" style="--tunda:.10s"><span class="kata">Kinerja</span></span>
+      <span class="baris anim" style="--tunda:.16s"><span class="kata">medsos</span> <span class="kata">dosen</span></span>
+      <span class="baris anim sorot" style="--tunda:.22s"><span class="kata">terukur.</span></span>
     </h1>
 
     <div class="hero-bawah">
@@ -81,12 +83,13 @@
   {% if kartu %}
   <div class="kartu-grid">
     {% for p in kartu %}
-    <article class="kartu-post anim" style="--tunda:{{ 0.05 + loop.index0 * 0.09 }}s">
+    <article class="kartu-post anim" data-sorot="1" style="--tunda:{{ 0.05 + loop.index0 * 0.09 }}s">
       <a class="kartu-media" href="{{ p.link }}" target="_blank" rel="noopener noreferrer"
          aria-label="Buka postingan {{ p.nama }} di {{ p.platform }}">
         {% if p.thumb %}
         <img src="{{ p.thumb }}" alt="{{ p.thumb_alt or p.caption[:120] }}"
-             loading="eager" decoding="async"
+             class="{% if p.tipe in ('Reel','Video','reel','video') %}media-tinggi{% endif %}"
+             loading="eager" decoding="sync" fetchpriority="high"
              onerror="this.closest('.kartu-media').classList.add('media-gagal')">
         {% else %}
         <span class="media-kosong">{{ ikon(p.platform, 30) }}</span>
