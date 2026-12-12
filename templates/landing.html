@@ -1,153 +1,107 @@
 {# ==========================================================================
    Landing page publik — halaman pertama sebelum login.
 
-   Kenapa terpisah dari login.html: halaman ini ditujukan untuk PENGUNJUNG
-   (calon mahasiswa, pimpinan, tamu), bukan pengguna. Login tetap ada, tapi
-   sebagai aksi sekunder di kanan atas — bukan gerbang yang menghadang.
-
-   Tiga kartu postingan memakai data ASLI dari tabel `post`: caption, akun,
-   metrik, dan thumbnail media dari scraper. Kalau datanya belum ada, kartu
-   tidak dipaksakan tampil dengan gambar tempelan — bagian itu disembunyikan
-   dan halaman tetap utuh.
+   Arah desain (revisi 12 Des): BUKAN template SaaS.
+   - Latar: adegan 3D WebGL dari data asli (adegan3d.js), bukan gradient blur.
+   - Tipografi: satu headline sangat besar, rata kiri, tanpa kartu kaca.
+   - Warna: near-black + satu aksen oranye. Tanpa radius besar di mana-mana.
+   - Tiga kartu postingan tetap ada, tapi disusun sebagai "papan bukti"
+     ber-grid rapat, bukan kartu mengambang dengan bayangan.
    ========================================================================== #}
 {% extends 'landing_dasar.html' %}
 {% from '_ikon.html' import ikon %}
-{% block judul %}Pemantauan Kinerja Media Sosial Dosen{% endblock %}
+{% block judul %}Kinerja Medsos Dosen, Terukur{% endblock %}
 
 {% block isi %}
 {# ---------- HERO ---------- #}
 <section class="hero">
-  <div class="hero-cahaya" aria-hidden="true"></div>
-  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="adegan" aria-hidden="true"{% if jejak %} data-label="1"{% endif %}>
+    <canvas id="adegan3d"
+            data-data='{{ jejak|tojson }}'></canvas>
+    <div class="adegan-tirai"></div>
+    {# Keterangan adegan: tanpa ini balok 3D hanya hiasan. Dengan ini
+       pengunjung tahu PERSIS apa yang dilihatnya. #}
+    {# Keterangan ditempel di sisi grafik (bukan pojok halaman) supaya
+       terbaca sebagai KUNCI grafik, bukan catatan kaki. #}
+    <p class="adegan-ket">
+      <span class="adegan-garis" aria-hidden="true"></span>
+      <span>tiap balok = satu hari<br>tinggi = interaksi</span>
+    </p>
+  </div>
 
   <div class="hero-isi">
-   <div class="hero-kiri">
-    <span class="hero-lencana muncul" style="--tunda:.05s">
+    <p class="hero-atas anim" style="--tunda:.04s">
       <span class="titik-hidup"></span>
-      FSTIK · Ilmu Komputer · Universitas Bina Bangsa Getsempena
-    </span>
-
-    <h1 class="hero-judul">
-      <span class="baris"><span class="kata muncul" style="--tunda:.12s">Kinerja</span>
-        <span class="kata muncul" style="--tunda:.18s">medsos</span></span>
-      <span class="baris"><span class="kata sorot muncul" style="--tunda:.24s">dosen,</span>
-        <span class="kata muncul" style="--tunda:.30s">terukur.</span></span>
-    </h1>
-
-    <p class="hero-sub muncul" style="--tunda:.38s">
-      Bukan tebakan. Setiap post dosen dan program studi di Instagram, TikTok,
-      dan Facebook diambil langsung dari platformnya, lalu dinilai dengan bobot
-      yang bisa diperiksa siapa pun.
+      FSTIK · Ilmu Komputer · UBBG
     </p>
 
-    <div class="hero-aksi muncul" style="--tunda:.46s">
-      <a class="tombol besar aksen" href="/login">
-        {{ ikon('masuk', 17) }} Masuk dashboard
-      </a>
-      <a class="tombol besar ghost" href="#postingan">
-        Lihat postingan terbaru
-      </a>
-    </div>
+    <h1 class="hero-judul">
+      <span class="baris anim" style="--tunda:.10s">Kinerja</span>
+      <span class="baris anim" style="--tunda:.16s">medsos dosen</span>
+      <span class="baris anim sorot" style="--tunda:.22s">terukur.</span>
+    </h1>
 
-    <dl class="hero-angka">
-      {% for a in angka %}
-      <div class="angka-satu muncul" style="--tunda:{{ 0.54 + loop.index0 * 0.08 }}s">
-        <dt>{{ a.label }}</dt>
-        <dd data-hitung="{{ a.nilai }}">0</dd>
-        <span class="angka-ket">{{ a.ket }}</span>
+    <div class="hero-bawah">
+      <p class="hero-sub anim" style="--tunda:.30s">
+        Setiap post dosen dan program studi di Instagram, TikTok, dan Facebook
+        diambil langsung dari platformnya, lalu dinilai dengan bobot yang bisa
+        diperiksa siapa pun. Bukan tebakan.
+      </p>
+      <div class="hero-aksi anim" style="--tunda:.36s">
+        <a class="tautan-utama" href="/login">
+          Masuk dashboard <span aria-hidden="true">→</span>
+        </a>
+        <a class="tautan-kedua" href="#postingan">Lihat postingan</a>
       </div>
-      {% endfor %}
-    </dl>
-   </div>
+    </div>
+  </div>
 
-   {# Panel kanan: RINGKASAN NYATA, bukan hiasan. Isinya peringkat tiga teratas
-      dan komposisi konten per platform — semuanya dari summary() yang sama
-      dengan dashboard. Kalau datanya kosong, panel tidak dipaksakan. #}
-   {% if peringkat %}
-   <aside class="hero-panel muncul" style="--tunda:.42s" aria-label="Ringkasan kinerja">
-     <div class="panel-kepala-l">
-       <span class="panel-nama">Peringkat bulan ini</span>
-       <span class="panel-periode">{{ periode }}</span>
-     </div>
-     <ol class="panel-daftar">
-       {% for p in peringkat %}
-       <li class="panel-baris" style="--i:{{ loop.index0 }}">
-         <span class="panel-no">{{ loop.index }}</span>
-         <span class="inisial kecil" style="background:{{ p.warna }}">{{ p.nama|inisial }}</span>
-         <span class="panel-orang">
-           <b>{{ p.nama }}</b>
-           <span class="panel-ket">{{ p.post }} post · {{ p.relevan }} berhashtag</span>
-         </span>
-         <span class="panel-skor">{{ p.skor }}</span>
-       </li>
-       {% endfor %}
-     </ol>
-     {% if komposisi %}
-     <div class="panel-komposisi">
-       {% for c in komposisi %}
-       <div class="komp-baris{{ ' kosong' if not c.post }}">
-         <span class="komp-nama">{{ c.nama }}</span>
-         <span class="komp-bar"><i style="width:{{ c.persen }}%;background:{{ c.warna }}"></i></span>
-         <span class="komp-angka">{{ c.persen }}%</span>
-       </div>
-       {% endfor %}
-     </div>
-     {% endif %}
-     <a class="panel-tautan" href="/login">Lihat peringkat lengkap →</a>
-   </aside>
-   {% endif %}
+  {# Pita angka: bukan kartu, hanya garis + angka besar. Lebih jujur dan
+     tidak menambah kotak kaca di atas latar 3D. #}
+  <div class="pita-angka anim" style="--tunda:.44s">
+    {% for a in angka %}
+    <div class="pita-satu anim">
+      <span class="pita-nilai" data-hitung="{{ a.nilai }}">0</span>
+      <span class="pita-label">{{ a.label }}</span>
+      <span class="pita-ket">{{ a.ket }}</span>
+    </div>
+    {% endfor %}
   </div>
 </section>
 
 {# ---------- TIGA POSTINGAN ---------- #}
 <section class="bagian" id="postingan">
   <div class="bagian-kepala">
-    <div>
-      <span class="eyebrow">Dari lapangan</span>
-      <h2>Tiga postingan terbaru</h2>
-      <p class="bagian-sub">Diambil langsung dari akun dosen dan program studi.
-        Angka di bawah adalah data asli saat pemindaian terakhir, bukan contoh.</p>
-    </div>
+    <h2><span class="nomor">01</span> Tiga postingan terakhir</h2>
     {% if snapshot %}
-    <span class="cap-snap">{{ ikon('jam', 13) }} data per {{ snapshot }}</span>
+    <span class="cap-snap">data per {{ snapshot }}</span>
     {% endif %}
   </div>
 
   {% if kartu %}
-  <div class="kartu-grid" id="kartu-grid">
+  <div class="kartu-grid">
     {% for p in kartu %}
-    <article class="kartu-post muncul naik" style="--tunda:{{ 0.08 + loop.index0 * 0.12 }}s">
+    <article class="kartu-post anim" style="--tunda:{{ 0.05 + loop.index0 * 0.09 }}s">
       <a class="kartu-media" href="{{ p.link }}" target="_blank" rel="noopener noreferrer"
          aria-label="Buka postingan {{ p.nama }} di {{ p.platform }}">
         {% if p.thumb %}
         <img src="{{ p.thumb }}" alt="{{ p.thumb_alt or p.caption[:120] }}"
-             loading="lazy" decoding="async"
-             onerror="this.closest('.kartu-media').classList.add('tanpa-gambar')">
+             loading="lazy" decoding="async">
         {% else %}
-        <span class="media-kosong">{{ ikon(p.platform, 34) }}</span>
+        <span class="media-kosong">{{ ikon(p.platform, 30) }}</span>
         {% endif %}
-        <span class="plat-lencana plat-{{ p.platform }}">
-          {{ ikon(p.platform, 13) }} {{ p.platform_label }}
-        </span>
-        {% if p.tipe == 'Video' %}<span class="tombol-main" aria-hidden="true">▶</span>{% endif %}
+        <span class="plat-tanda plat-{{ p.platform }}">{{ p.platform_label }}</span>
       </a>
-
       <div class="kartu-isi">
         <div class="kartu-akun">
-          <span class="inisial" style="background:{{ p.warna }}">{{ p.nama|inisial }}</span>
-          <div>
-            <b>{{ p.nama }}</b>
-            <span class="kartu-user">@{{ p.username }}</span>
-          </div>
+          <b>{{ p.nama }}</b>
+          <span class="kartu-user">@{{ p.username }}</span>
         </div>
         <p class="kartu-caption">{{ p.caption }}</p>
         <div class="kartu-metrik">
-          {% if p.likes is not none %}
-          <span>{{ ikon('hati', 14) }} {{ p.likes|rupiah }}</span>{% endif %}
-          {% if p.comments is not none %}
-          <span>{{ ikon('komentar', 14) }} {{ p.comments|rupiah }}</span>{% endif %}
-          {% if p.views is not none %}
-          <span>{{ ikon('mata', 14) }} {{ p.views|rupiah }}</span>{% endif %}
+          {% if p.likes is not none %}<span>{{ p.likes|rupiah }} suka</span>{% endif %}
+          {% if p.comments is not none %}<span>{{ p.comments|rupiah }} komentar</span>{% endif %}
+          {% if p.views is not none %}<span>{{ p.views|rupiah }} tayangan</span>{% endif %}
           <span class="kartu-tgl">{{ p.tanggal }}</span>
         </div>
       </div>
@@ -157,23 +111,51 @@
   {% else %}
   <div class="kosong-kartu">
     <b>Belum ada post yang bisa ditampilkan.</b>
-    <span>Landing page akan terisi otomatis begitu collector menyimpan
-      postingan ber-thumbnail dari akun yang dipantau.</span>
+    <span>Bagian ini terisi otomatis begitu collector menyimpan postingan
+      ber-thumbnail dari akun yang dipantau.</span>
   </div>
   {% endif %}
 </section>
 
-{# ---------- CARA KERJA ---------- #}
-<section class="bagian cara" id="cara">
+{# ---------- PERINGKAT (bukan kartu kaca, tapi daftar bergaris) ---------- #}
+{% if peringkat %}
+<section class="bagian bagian-peringkat">
   <div class="bagian-kepala">
-    <div>
-      <span class="eyebrow">Supaya bisa dipertanggungjawabkan</span>
-      <h2>Bagaimana angkanya dihitung</h2>
+    <h2><span class="nomor">02</span> Peringkat {{ periode }}</h2>
+    <a class="tautan-kedua" href="/login">Lihat lengkap →</a>
+  </div>
+  <ol class="daftar-peringkat">
+    {% for p in peringkat %}
+    <li class="baris-peringkat anim" style="--tunda:{{ 0.04 + loop.index0 * 0.07 }}s">
+      <span class="peringkat-no">{{ '%02d'|format(loop.index) }}</span>
+      <span class="peringkat-nama">{{ p.nama }}</span>
+      <span class="peringkat-ket">{{ p.post }} post · {{ p.relevan }} berhashtag</span>
+      <span class="peringkat-skor">{{ p.skor }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if komposisi %}
+  <div class="komposisi">
+    {% for c in komposisi %}
+    <div class="komp-baris anim{{ ' kosong' if not c.post }}">
+      <span class="komp-nama">{{ c.nama }}</span>
+      <span class="komp-bar"><i style="width:{{ c.persen }}%;background:{{ c.warna }}"></i></span>
+      <span class="komp-angka">{{ c.persen }}%</span>
     </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ---------- CARA KERJA ---------- #}
+<section class="bagian" id="cara">
+  <div class="bagian-kepala">
+    <h2><span class="nomor">03</span> Bagaimana angkanya dihitung</h2>
   </div>
   <ol class="langkah">
     {% for l in langkah %}
-    <li class="langkah-satu muncul" style="--tunda:{{ 0.06 + loop.index0 * 0.1 }}s">
+    <li class="langkah-satu anim" style="--tunda:{{ 0.04 + loop.index0 * 0.08 }}s">
       <span class="langkah-no">{{ '%02d'|format(loop.index) }}</span>
       <h3>{{ l.judul }}</h3>
       <p>{{ l.isi }}</p>
@@ -183,14 +165,10 @@
 </section>
 
 {# ---------- AJAKAN ---------- #}
-<section class="ajakan muncul">
-  <div class="ajakan-isi">
-    <h2>Punya akses prodi?</h2>
-    <p>Dashboard penuh berisi peringkat dosen, rincian perhitungan skor,
-      status pengumpulan, dan ekspor laporan.</p>
-  </div>
-  <a class="tombol besar aksen" href="/login">
-    {{ ikon('masuk', 17) }} Masuk dashboard
-  </a>
+<section class="ajakan anim">
+  <h2>Punya akses prodi?</h2>
+  <p>Dashboard penuh berisi peringkat dosen, rincian perhitungan skor,
+    status pengumpulan, dan ekspor laporan.</p>
+  <a class="tautan-utama" href="/login">Masuk dashboard <span aria-hidden="true">→</span></a>
 </section>
 {% endblock %}

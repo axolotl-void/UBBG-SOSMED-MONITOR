@@ -891,9 +891,34 @@ def landing():
             "warna": WARNA_PLAT.get(p["nama"], "#94a3b8"),
         })
 
+    # Data untuk adegan 3D latar: satu balok per hari, tingginya = interaksi
+    # hari itu. Dikirim sebagai JSON kecil (~300 byte) di atribut data-*,
+    # BUKAN lewat endpoint terpisah — satu permintaan lebih sedikit dan
+    # kanvas bisa langsung menggambar tanpa menunggu fetch.
+    jejak = []
+    try:
+        konek = db.buka_siap(DB)
+        baris = konek.execute("""
+            select substr(p.posted_at,1,10) as tgl,
+                   sum(coalesce(m.likes,0) + coalesce(m.comments,0)*3
+                       + coalesce(m.views,0)*0.02) as v
+            from post p
+            left join metrik m on m.post_id = p.post_id and m.platform = p.platform
+                 and m.captured_at = (select max(m2.captured_at) from metrik m2
+                                      where m2.post_id = p.post_id
+                                        and m2.platform = p.platform)
+            where p.posted_at is not null and p.posted_at <> ''
+            group by substr(p.posted_at,1,10)
+            order by 1
+        """).fetchall()
+        jejak = [{"t": r[0], "v": round(float(r[1] or 0), 1)} for r in baris]
+        konek.close()
+    except Exception:
+        jejak = []
+
     return render_template(
         "landing.html", kartu=kartu, angka=angka, langkah=langkah,
-        peringkat=peringkat, komposisi=komposisi,
+        peringkat=peringkat, komposisi=komposisi, jejak=jejak,
         periode=(d.get("periode") or ""),
         snapshot=(d.get("snapshot") or None))
 
