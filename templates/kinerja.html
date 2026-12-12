@@ -83,6 +83,12 @@ details.rincian summary{
 }
 details.rincian summary::-webkit-details-marker{display:none}
 details.rincian summary:hover{text-decoration:underline}
+/* Isi rincian DISEMBUNYIKAN eksplisit saat <details> tertutup.
+   Chrome 159 di mesin uji tidak menyembunyikannya sendiri: terukur
+   .rincian-isi tetap setinggi 498px walau details tidak punya atribut open,
+   sehingga tabel rincian ikut tergambar dan menutupi area tab bar di HP.
+   Ditulis eksplisit supaya perilakunya tidak bergantung pada UA stylesheet. */
+details.rincian:not([open]) > .rincian-isi{display:none}
 
 /* tabel dalam tabel: latar beda supaya jelas ini rincian */
 .rincian-isi{

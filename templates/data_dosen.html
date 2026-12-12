@@ -137,8 +137,11 @@
   flex-wrap:wrap}
 .saring-plat-akun .tombol-grup{display:flex;gap:6px;flex-wrap:wrap}
 .saring-plat-akun .pilih-plat{display:inline-flex;align-items:center;gap:6px;
-  padding:6px 11px;border-radius:99px;border:1.5px solid #e2e4ea;background:#f9fbff;
-  color:#5d5e60;font-size:12px;font-weight:650;text-decoration:none;transition:all .18s ease}
+  /* min-height 40px: target sentuh. Dulu 30px di HP — terlalu kecil. */
+  min-height:40px;padding:6px 11px;border-radius:99px;
+  border:1.5px solid #e2e4ea;background:#f9fbff;
+  color:#5d5e60;font-size:clamp(11px, .84vw, 12px);font-weight:650;
+  text-decoration:none;transition:all .18s ease}
 .saring-plat-akun .pilih-plat:hover{border-color:#cecfd5;background:#fff}
 .saring-plat-akun .pilih-plat svg{width:15px;height:15px}
 .saring-plat-akun .jml{background:#eceef5;color:#5b6470;border-radius:99px;
@@ -151,7 +154,7 @@
 .saring-plat-akun .pilih-plat.on.plat-tiktok{background:#0f0f10}
 .saring-plat-akun .pilih-plat.on.plat-facebook{background:#1877F2}
 @media (max-width:760px){
-  .saring-plat-akun .pilih-plat{font-size:11px;padding:5px 9px}
+  .saring-plat-akun .pilih-plat{font-size:11px;padding:5px 9px;min-height:40px}
 }
 </style>
 {% endblock %}

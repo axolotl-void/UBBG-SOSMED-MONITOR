@@ -251,7 +251,8 @@ a:hover{text-decoration:underline}
 .rail a.kartu-dev.aktif{background:#ffffff26}
 .rail a.kartu-dev:hover{background:#ffffff1c}
 
-.utama{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.utama{flex:1;min-width:0;display:flex;flex-direction:column;
+  gap:clamp(11px, 1.05vw, 16px)}
 
 /* ---------- topbar ---------- */
 .topbar{
@@ -305,18 +306,26 @@ a:hover{text-decoration:underline}
 .kepala{display:flex;justify-content:space-between;align-items:flex-end;
   gap:16px;flex-wrap:wrap;padding:2px 4px}
 .kepala h1{
-  margin:0;font-size:27px;font-weight:700;letter-spacing:-.025em;line-height:1.15;
+  margin:0;font-size:clamp(21px, 1.72vw, 27px);font-weight:700;
+  letter-spacing:-.025em;line-height:1.15;
 }
 .kepala h1 em{font-family:var(--serif);font-style:italic;font-weight:400;
   color:var(--aksen);letter-spacing:0}
-.kepala .sub{color:var(--mut);font-size:12.5px;margin-top:5px}
+.kepala .sub{color:var(--mut);font-size:clamp(11px, .88vw, 12.5px);margin-top:5px}
 .kepala .aksi{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 
 /* ---------- kartu kaca ---------- */
 .kaca{
   background:var(--kaca);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border:1px solid var(--garis);border-radius:var(--r-kartu);
-  box-shadow:var(--bayang);padding:18px 20px;
+  border:1px solid var(--garis);
+  /* Semua ukuran komponen diskalakan dari lebar viewport dengan clamp().
+     Dulu nilainya TETAP, sehingga panel, tombol, tabel, dan judul berukuran
+     persis sama di 1024px dan 1920px — di laptop 13" semuanya terasa besar
+     dan memakan ruang. clamp() memberi nilai minimum, pertumbuhan
+     proporsional, dan batas atas. */
+  border-radius:clamp(15px, 1.15vw, 20px);
+  box-shadow:var(--bayang);
+  padding:clamp(13px, 1.15vw, 18px) clamp(14px, 1.28vw, 20px);
 }
 .kaca.gelap{
   background:linear-gradient(155deg,#28292a,#1b1b1c);
@@ -511,7 +520,8 @@ a:hover{text-decoration:underline}
 .pil-angka svg{width:11px;height:11px;stroke-width:2.6}
 
 /* ---------- grid panel ---------- */
-.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:stretch}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;
+  gap:clamp(10px, .95vw, 14px);align-items:stretch}
 /* align-items:stretch memaksa tinggi semua kartu sama. Kalau isi salah satu
    kartu lebih pendek, muncul lubang kosong besar di bawahnya. */
 .grid.rata-atas{align-items:start}
@@ -525,9 +535,10 @@ a:hover{text-decoration:underline}
 .panel-kepala{display:flex;align-items:center;justify-content:space-between;
   gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .panel-kepala h2{
-  margin:0;font-size:13.5px;font-weight:650;letter-spacing:-.01em;color:var(--tx);
+  margin:0;font-size:clamp(12px, .96vw, 13.5px);font-weight:650;
+  letter-spacing:-.01em;color:var(--tx);
 }
-.panel-kepala .ket{font-size:11.5px;color:var(--mut)}
+.panel-kepala .ket{font-size:clamp(10.5px, .84vw, 11.5px);color:var(--mut)}
 .tab-mini{display:flex;gap:2px;background:#f0f2f9;border-radius:var(--r-pil);padding:3px}
 .tab-mini span{
   font-size:11px;font-weight:600;color:var(--mut);padding:4px 11px;
@@ -635,15 +646,17 @@ a:hover{text-decoration:underline}
   .petunjuk-geser{display:flex;align-items:center;gap:6px;margin:0 2px 8px;
     font-size:10px;font-weight:650;color:#5b6470;letter-spacing:.02em}
 }
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+table{width:100%;border-collapse:separate;border-spacing:0;
+  font-size:clamp(11.5px, .88vw, 12.5px)}
 th{
-  font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);
-  font-weight:700;text-align:right;padding:0 10px 9px;white-space:nowrap;
+  font-size:clamp(9.5px, .76vw, 10.5px);text-transform:uppercase;letter-spacing:.06em;
+  color:var(--mut);font-weight:700;text-align:right;
+  padding:0 clamp(7px, .72vw, 10px) clamp(7px, .66vw, 9px);white-space:nowrap;
   border-bottom:1px solid #eaecf3;
 }
 th:first-child,td:first-child{text-align:left}
-td{padding:11px 10px;text-align:right;border-bottom:1px solid #f0f2f9;
-  vertical-align:middle}
+td{padding:clamp(8px, .8vw, 11px) clamp(7px, .72vw, 10px);text-align:right;
+  border-bottom:1px solid #f0f2f9;vertical-align:middle}
 tbody tr{transition:background .15s ease}
 tbody tr:hover{background:#f8faff}
 tbody tr:last-child td{border-bottom:0}
@@ -746,9 +759,20 @@ input:focus,select:focus,textarea:focus{
   outline-offset:3px;
 }
 button,.tombol{
-  font:inherit;font-size:12.5px;font-weight:650;padding:9px 17px;border-radius:var(--r-pil);
+  font:inherit;font-size:clamp(11.5px, .88vw, 12.5px);font-weight:650;
+  /* min-height 42px = target sentuh yang nyaman (pedoman 44px; 42 dipakai
+     karena padding vertikal tetap memberi area klik penuh). Sebelumnya
+     tombol kecil setinggi 29-31px dan sulit ditekan di HP. */
+  min-height:42px;padding:clamp(7px, .7vw, 9px) clamp(12px, 1.15vw, 17px);
+  border-radius:var(--r-pil);
   border:0;background:var(--navy);color:#fff;cursor:pointer;
-  transition:.18s cubic-bezier(.2,.7,.3,1);display:inline-flex;align-items:center;gap:6px;
+  transition:.18s cubic-bezier(.2,.7,.3,1);display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;
+}
+/* tombol kecil tetap kecil SECARA VISUAL tapi area kliknya tidak menyusut */
+button.kecil,.tombol.kecil,button.ghost.kecil{
+  min-height:36px;padding:clamp(5px, .5vw, 7px) clamp(9px, .85vw, 12px);
+  font-size:clamp(10.5px, .8vw, 11.5px);
 }
 button:hover,.tombol:hover{transform:translateY(-2px);
   box-shadow:0 10px 20px -10px rgba(28,27,69,.6);text-decoration:none}
@@ -773,11 +797,15 @@ a.ghost.kecil{
   padding:8px 12px;line-height:1;font-size:11px;
 }
 form.inline{display:inline}
-.huruf{font-size:10.5px;color:var(--mut);margin-top:5px}
+.huruf{font-size:clamp(9.5px, .76vw, 10.5px);color:var(--mut);margin-top:5px}
 
 /* ---------- detail rincian ---------- */
 details.rincian summary{
-  cursor:pointer;list-style:none;font-size:11px;font-weight:650;color:var(--aksen-d);
+  cursor:pointer;list-style:none;
+  /* 26px terlalu kecil untuk ditekan di HP (pedoman 44px, minimum praktis
+     40px). Padding vertikal ditambah tanpa mengubah ukuran teks. */
+  min-height:40px;padding:7px 0;
+  font-size:clamp(10.5px, .8vw, 11px);font-weight:650;color:var(--aksen-d);
   display:inline-flex;align-items:center;gap:4px;
 }
 details.rincian summary::-webkit-details-marker{display:none}
@@ -1208,7 +1236,10 @@ footer a{color:var(--mut)}
   z-index:80;
   display:flex;flex-direction:column;
   border-radius:14px;overflow:hidden;
-  max-height:min(70vh, 460px);
+  /* 70vh pada layar 450px = 315px, masih muat. Tapi posisinya absolut di
+     bawah lonceng, jadi batas atas perlu dijaga: max-height tidak boleh
+     lebih dari sisa ruang di bawah topbar. */
+  max-height:min(70vh, 460px, calc(100vh - 130px));
 }
 .notif-kepala{
   display:flex;align-items:center;justify-content:space-between;
@@ -1276,8 +1307,14 @@ footer a{color:var(--mut)}
    Kalau nanti pencarian dikembalikan, ambil lagi dari riwayat git. */
 
 @media (max-width:760px){
+  /* Panel notifikasi di HP: jangan sampai menutupi tab bar bawah (58px +
+     safe-area). Dulu `bottom` tidak diatur sama sekali sehingga panel
+     setinggi 448px menjulur melewati tab bar dan menghalangi menu.
+     max-height dibatasi sisa ruang di atas tab bar. */
   .notif-panel{position:fixed;left:10px;right:10px;width:auto;top:auto;
-    margin-top:6px}
+    bottom:calc(66px + env(safe-area-inset-bottom));
+    max-height:calc(100vh - 120px - env(safe-area-inset-bottom));
+    margin-top:0}
 }
 
 /* Rubrik kualitas di dalam rincian perhitungan (halaman Kinerja).

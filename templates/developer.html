@@ -100,6 +100,8 @@
 .tok-kepala{
   display:flex;align-items:center;gap:9px;cursor:pointer;
   list-style:none;user-select:none;
+  /* 32px terlalu kecil untuk ditekan; 40px adalah minimum praktis. */
+  min-height:40px;
 }
 .tok-kepala::-webkit-details-marker{display:none}
 .tok-kepala .gembok{
