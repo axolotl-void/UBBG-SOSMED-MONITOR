@@ -752,6 +752,31 @@ cek("landing: maksimal 10 kartu post", _jml_kartu <= 10, _jml_kartu)
 # klausa WHERE "thumb is not null" terhapus saat penyuntingan.
 cek("landing: tidak ada kartu tanpa gambar", _src.count("media-kosong") == 0,
     _src.count("media-kosong"))
+
+# ---------- panggung kartu 3D (port dari papercards) ----------
+# Kanvas 3D menggantikan grid di layar >=1280. Tiga hal yang mudah rusak diam-
+# diam: (1) kanvas ada tapi skripnya 404 -> panggung kosong; (2) data kartu
+# tidak valid JSON -> skrip berhenti tanpa pesan; (3) jumlah kartu di data
+# tidak sama dengan jumlah berkas gambar.
+cek("landing: kanvas kartu 3D ada", 'id="kartu3d"' in _src)
+cek("landing: skrip kartu3d dimuat",
+    "kartu3d.js" in _src, "kartu3d.js")
+_kanvas = _re.search(r'data-kartu="([^"]+)"', _src)
+cek("landing: kanvas punya data kartu", bool(_kanvas))
+if _kanvas:
+    import html as _html, json as _json
+    _data = _json.loads(_html.unescape(_kanvas.group(1)))
+    cek("landing: data kartu 3D = 7", len(_data) == 7, str(len(_data)))
+    cek("landing: tiap kartu 3D punya berkas + rasio",
+        all("berkas" in d and "rasio" in d for d in _data))
+    # Berkas gambar harus benar-benar ada di static/ — 404 = kartu kosong.
+    _akar = os.path.dirname(os.path.abspath(__file__))
+    _hilang = [d["berkas"] for d in _data
+               if not os.path.exists(os.path.join(_akar, d["berkas"].lstrip("/")))]
+    cek("landing: berkas kartu 3D ada di disk", not _hilang, str(_hilang))
+    cek("landing: rasio kartu 3D masuk akal",
+        all(0.4 < d["rasio"] < 2.0 for d in _data),
+        str([d["rasio"] for d in _data]))
 # Satu akun tidak boleh muncul dua kali berturut-turut (feed terasa monoton).
 _akun = _re.findall(r'class="kartu-user">@([a-z0-9._]+)', _src)
 cek("landing: akun tidak berdampingan",

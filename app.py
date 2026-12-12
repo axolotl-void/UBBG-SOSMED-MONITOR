@@ -966,8 +966,27 @@ def landing():
     except Exception:
         jejak = []
 
+    # ---- Data untuk panggung kartu 3D ----
+    # Berkas di static/kartu-sosmed sudah punya rasio asli masing-masing
+    # (3x 9:16, 2x 3:4, 1x 4:5, 1x 1:1). Rasionya dibaca dari berkas, bukan
+    # dari DB, karena di situlah kebenarannya.
+    kartu3d = []
+    for i in range(1, 8):
+        nama = "kartu-sosmed/kartu-%d.jpg" % i
+        jalur = os.path.join(HERE, "static", nama)
+        if not os.path.exists(jalur):
+            continue
+        rasio = 0.7
+        try:
+            from PIL import Image as _Im
+            with _Im.open(jalur) as _im:
+                rasio = round(_im.width / _im.height, 4)
+        except Exception:
+            pass
+        kartu3d.append({"berkas": "/static/" + nama, "rasio": rasio})
+
     return render_template(
-        "landing.html", kartu=kartu, angka=angka, langkah=langkah,
+        "landing.html", kartu=kartu, kartu3d=kartu3d, angka=angka, langkah=langkah,
         peringkat=peringkat, komposisi=komposisi, jejak=jejak,
         periode=(d.get("periode") or ""),
         snapshot=(d.get("snapshot") or None))
