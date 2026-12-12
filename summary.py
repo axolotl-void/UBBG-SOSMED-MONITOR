@@ -226,7 +226,11 @@ def summary():
         p["_dt"] = iso(p["posted_at"])
         # URL asli postingan. Divalidasi ketat: post_id hanya huruf/angka/-/_
         # supaya tidak bisa dipakai menyusupkan URL lain ke dalam atribut href.
-        p["link_post"] = link_post(p["platform"], p["username"], p["post_id"])
+        # Link dari DB didahulukan. Untuk Facebook, aktor mengembalikan URL
+        # kanonis berisi `pfbid...` yang TIDAK bisa direkonstruksi dari
+        # postId — jadi kalau ada, pakai apa adanya.
+        p["link_post"] = (p.get("link") or "") or link_post(
+            p["platform"], p["username"], p["post_id"])
 
     log = [dict(r) for r in c.execute(
         "select * from kolektor_log where waktu=(select max(waktu) from kolektor_log)")]
@@ -458,7 +462,12 @@ def summary():
     platform = []
     for k in ("instagram", "tiktok", "facebook"):
         d = per_plat.get(k, {"post": 0, "likes": 0, "comments": 0, "views": 0, "shares": 0})
-        platform.append({"nama": k, "tersedia": k != "facebook", **d})
+        # `tersedia` bukan lagi "facebook selalu tidak tersedia". Facebook
+        # DIDUKUNG sejak collector FB ditambahkan (apify/facebook-posts-scraper,
+        # halaman publik saja). Penanda sekarang berarti: platform ini punya
+        # post di periode ini. Dengan begitu halaman berhenti menulis
+        # "belum tersedia" padahal datanya ada.
+        platform.append({"nama": k, "tersedia": d["post"] > 0, **d})
 
     # ---------- per dosen + skor ----------
     def _kosong():

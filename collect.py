@@ -118,9 +118,15 @@ def schema(c):
     if "jenis" not in kol:
         c.execute("alter table akun add column jenis text default 'dosen'")
     c.executescript("""
+    -- `link`: URL postingan kanonis. Diisi collector Facebook karena aktor
+    -- mengembalikan `url` yang sudah jadi (bentuk /permalink.php atau
+    -- /{page}/posts/{id}); untuk IG/TikTok link dibentuk dari post_id.
+    -- Disimpan apa adanya supaya link FB tetap benar walau bentuk URL-nya
+    -- berubah (pfbid) dan tidak bisa direkonstruksi dari ID saja.
     create table if not exists post(
         platform text, post_id text, akun_id int, posted_at text, caption text,
         tipe text, relevan int default 0, relevan_manual int, tags text,
+        link text,
         primary key(platform, post_id));
     create table if not exists metrik(
         platform text, post_id text, captured_at text,
@@ -143,6 +149,13 @@ def schema(c):
         periode text, nama text, butir_lolos int, dinilai_oleh text, waktu text,
         primary key(periode, nama));
     """)
+    # Migrasi DB lama: kolom `link` ditambahkan setelah tabel post ada.
+    # create table if not exists TIDAK menambah kolom ke tabel yang sudah ada,
+    # jadi tanpa blok ini DB produksi akan error "no such column: link" pada
+    # insert Facebook pertama.
+    kol_post = {r[1] for r in c.execute("pragma table_info(post)")}
+    if "link" not in kol_post:
+        c.execute("alter table post add column link text")
 
 
 def kualitas_isi(periode, nama, butir_lolos, oleh="admin"):
@@ -175,7 +188,8 @@ def main():
     # menghabiskan kredit 17x lebih cepat daripada IG.
     import argparse
     p = argparse.ArgumentParser(description="Ambil data sosmed dosen via Apify.")
-    p.add_argument("--platform", choices=["instagram", "tiktok", "semua"],
+    p.add_argument("--platform",
+                   choices=["instagram", "tiktok", "facebook", "semua"],
                    default="semua",
                    help="batasi ke satu platform (default: semua)")
     p.add_argument("--post", type=int, default=None,
@@ -209,6 +223,7 @@ def main():
 
     ambil_ig = args.platform in ("instagram", "semua")
     ambil_tt = args.platform in ("tiktok", "semua")
+    ambil_fb = args.platform in ("facebook", "semua")
     limit_post = args.post or C.get("post_per_akun") or 12
 
     # SUMBER KEBENARAN = tabel `akun` di DB, BUKAN config.json.
@@ -216,7 +231,7 @@ def main():
     # sementara halaman Data Dosen menulis ke tabel `akun`. Akibatnya akun yang
     # ditambahkan lewat UI tidak pernah dipindai — dan itu tidak kelihatan,
     # karena collector tetap jalan tanpa error.
-    ig, tt = [], []
+    ig, tt, fb = [], [], []
     for r in c.execute("select nama, platform, username from akun "
                        "order by nama, platform"):
         nama, platform, username = r
@@ -226,6 +241,8 @@ def main():
             ig.append((nama, username))
         elif platform == "tiktok" and ambil_tt:
             tt.append((nama, username))
+        elif platform == "facebook" and ambil_fb:
+            fb.append((nama, username))
 
     # Kalau tabel akun kosong, baru pakai config.json sebagai benih awal.
     # Ini menjaga instalasi baru tetap bisa jalan sebelum ada akun di UI.
@@ -238,7 +255,7 @@ def main():
 
     nimda = {}
     print(f"platform={args.platform} post/akun={limit_post} "
-          f"akun_ig={len(ig)} akun_tt={len(tt)}"
+          f"akun_ig={len(ig)} akun_tt={len(tt)} akun_fb={len(fb)}"
           f"{' (benih dari config.json)' if benih else ' (dari DB)'}")
 
     # --cek: berhenti di sini. Semua perhitungan rencana sudah selesai, jadi
@@ -248,18 +265,26 @@ def main():
     if args.cek:
         # tarif terukur (lihat README): IG per post, TikTok per item
         TARIF_IG, TARIF_TT = 0.000217, 0.00373
+        # Facebook: $0,005/post + $0,002/post untuk filter tanggal.
+        TARIF_FB = 0.007 if mulai else 0.005
         biaya = (len(ig) * limit_post * TARIF_IG
-                 + len(tt) * limit_post * TARIF_TT)
+                 + len(tt) * limit_post * TARIF_TT
+                 + len(fb) * limit_post * TARIF_FB)
         print(f"CEK SAJA (tidak memanggil API)")
         print(f"  instagram: {len(ig)} akun x {limit_post} post "
               f"= ${len(ig) * limit_post * TARIF_IG:.4f}")
         print(f"  tiktok   : {len(tt)} akun x {limit_post} item "
               f"= ${len(tt) * limit_post * TARIF_TT:.4f}")
+        print(f"  facebook : {len(fb)} akun x {limit_post} post "
+              f"= ${len(fb) * limit_post * TARIF_FB:.4f}"
+              f"{' (termasuk filter tanggal)' if mulai else ''}")
         print(f"  perkiraan: ${biaya:.4f} per jalan")
         for nama, u in ig:
             print(f"    ig  {nama:28} @{u}")
         for nama, u in tt:
             print(f"    tt  {nama:28} @{u}")
+        for nama, u in fb:
+            print(f"    fb  {nama:28} {u}")
         c.close()
         return
 
@@ -331,6 +356,114 @@ def main():
             for nama, u in ig:
                 catat(c, "instagram", u, "gagal",
                       f"run API gagal untuk semua akun: {str(e)[:150]}", now)
+            c.commit()
+
+    # ---------- Facebook: 1 run untuk semua halaman ----------
+    # Aktor: apify/facebook-posts-scraper.
+    #   $0,005/post + $0,002/post kalau filter tanggal dipakai = $0,007/post.
+    #   Itu 23x Instagram ($0,000217) — jadi Facebook HANYA dipanggil kalau
+    #   memang ada akun FB, dan jumlah akunnya kecil.
+    # Batasan yang perlu diketahui (dari dokumentasi aktor):
+    #   - hanya HALAMAN PUBLIK; profil pribadi tidak bisa.
+    #   - startUrls menerima URL halaman. Username/ID numerik dibentuk jadi URL
+    #     di sini supaya DB tetap menyimpan bentuk ringkas.
+    if fb:
+        try:
+            urls, peta = [], {}
+            for nama, u in fb:
+                url = u if str(u).lower().startswith("http") else \
+                    f"https://www.facebook.com/{u}"
+                urls.append({"url": url})
+                peta[url.rstrip("/").lower()] = (nama, u)
+            isi = {"startUrls": urls, "resultsLimit": limit_post}
+            if mulai:
+                # filter tanggal memangkas biaya DAN mencegah post lama masuk.
+                isi["onlyPostsNewerThan"] = mulai
+            data = run("apify~facebook-posts-scraper", isi, token)
+
+            per_halaman = {}
+            for it in data or []:
+                if it.get("error"):
+                    continue
+                pid = it.get("postId")
+                if not pid:
+                    # tanpa id, link tidak bisa dibentuk -> jangan simpan
+                    # baris yang pasti mati (sama seperti TikTok).
+                    continue
+                asal = (it.get("inputUrl") or "").rstrip("/").lower()
+                nama, u = peta.get(asal, (None, None))
+                if not nama:
+                    # Aktor kadang mengembalikan URL yang dinormalkan berbeda
+                    # (mis. tanpa www). Cocokkan lewat nama halaman juga.
+                    pn = (it.get("pageName") or "").lower()
+                    for url2, (n2, u2) in peta.items():
+                        if pn and pn in url2:
+                            nama, u = n2, u2
+                            break
+                if not nama:
+                    continue
+                aid = upsert_akun(c, nama, "facebook", u)
+                d = per_halaman.setdefault(u, {"n": 0, "nama": nama})
+                tgl = waktu_iso(it.get("time"))
+                if terlalu_tua(tgl):
+                    dilewati_tua += 1
+                    continue
+                # Link: aktor memberi `url` kanonis. kalau tidak ada, bentuk
+                # sendiri dari postId + username (sudah diuji di LINK_POST).
+                link = it.get("url") or it.get("topLevelUrl")
+                hit = norm_tags(it.get("text"), tags)
+                # Tipe ditentukan dari SEMUA media, bukan elemen pertama.
+                # Elemen pertama sering null (album foto), sehingga
+                # `media[0].__typename == "Video"` tidak pernah benar dan
+                # semua post FB tercatat "Foto". Aktor memakai "__typename"
+                # = "Photo" | "Video" | "Reel".
+                # `or {}` WAJIB: album foto FB mengembalikan elemen media
+                # bernilai null (terbukti dari respons aktor: [None, Photo, ...]).
+                # Tanpa ini collector crash pada post album pertama.
+                jenis_media = {((m or {}).get("__typename") or "")
+                               for m in (it.get("media") or [])}
+                if "Video" in jenis_media or "Reel" in jenis_media:
+                    tipe = "Video"
+                elif "Photo" in jenis_media:
+                    tipe = "Foto"
+                else:
+                    tipe = "Tidak diketahui"
+                c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags,link)
+                             values(?,?,?,?,?,?,?,?,?)
+                             on conflict(platform,post_id) do update set
+                               akun_id=excluded.akun_id,
+                               posted_at=excluded.posted_at,
+                               caption=excluded.caption, tags=excluded.tags,
+                               relevan=max(post.relevan, excluded.relevan),
+                               link=coalesce(excluded.link, post.link)""",
+                          ("facebook", str(pid), aid, tgl, it.get("text") or "",
+                           tipe, 1 if hit else 0, ",".join(hit), link))
+                # `comment = None` BUKAN "0 komentar" — aktor tidak
+                # mengembalikan jumlah komentar untuk halaman publik. Simpan
+                # NULL supaya dashboard menampilkan "—", bukan angka palsu.
+                # Aturan yang sama sudah dipakai Instagram (like_disembunyikan).
+                c.execute("""insert or replace into metrik
+                             (platform,post_id,captured_at,likes,comments,views,shares,like_disembunyikan)
+                             values(?,?,?,?,?,?,?,0)""",
+                          ("facebook", str(pid), now,
+                           it.get("likes") if it.get("likes") is not None
+                           else it.get("reactionLikeCount"),
+                           it.get("comments"), it.get("viewsCount"),
+                           it.get("shares")))
+                d["n"] += 1
+            c.commit()
+            for nama, u in fb:
+                n = per_halaman.get(u, {}).get("n", 0)
+                if n:
+                    catat(c, "facebook", u, "ok", f"{n} post", now)
+                else:
+                    catat(c, "facebook", u, "kosong",
+                          "0 post sejak periode mulai (halaman private / belum "
+                          "posting / URL bukan halaman publik)", now)
+        except Exception as e:
+            for nama, u in fb:
+                catat(c, "facebook", u, "gagal",
+                      f"run API gagal: {str(e)[:150]}", now)
             c.commit()
 
     # ---------- TikTok: 1 run per akun (keterbatasan apidojo) ----------

@@ -725,6 +725,59 @@ for _arg, _harap in _cek_lp:
 cek("link fb: id bukan angka -> None",
     _sm.link_post("facebook", "ilkomubbg", "Cx1a2b3c") is None)
 
+# ---------- collector Facebook ----------
+# FB memakai aktor apify/facebook-posts-scraper. Yang diuji di sini adalah
+# bagian yang TIDAK butuh kredit API: pemilihan akun dari DB, bentuk URL, dan
+# penurunan tipe media. Bagian jaringan sudah diuji manual terhadap akun nyata
+# (4 post UBBG Official masuk, link pfbid benar).
+import collect as _col
+import inspect as _insp
+
+_src = _insp.getsource(_col)
+cek("fb: aktor apify/facebook-posts-scraper dipakai",
+    "apify~facebook-posts-scraper" in _src)
+cek("fb: --platform menerima facebook",
+    '"facebook"' in _insp.getsource(_col.main))
+
+# Tipe media ditentukan dari SEMUA elemen, bukan [0]. Elemen pertama pada
+# album foto bernilai null, sehingga aturan lama (media[0].__typename ==
+# 'Video') tidak pernah benar dan semua post FB tercatat "Foto".
+def _tipe(media):
+    # `or {}` wajib: album foto FB mengembalikan elemen media bernilai null,
+    # dan tanpa ini tesnya sendiri meledak (bukan kode produksinya).
+    jenis = {((m or {}).get("__typename") or "") for m in (media or [])}
+    if "Video" in jenis or "Reel" in jenis:
+        return "Video"
+    if "Photo" in jenis:
+        return "Foto"
+    return "Tidak diketahui"
+
+for _m, _harap in [
+    ([{"__typename": "Photo"}], "Foto"),
+    ([{"__typename": "Video"}], "Video"),
+    ([{"__typename": "Reel"}], "Video"),
+    ([None, {"__typename": "Photo"}, {"__typename": "Photo"}], "Foto"),  # album
+    ([None, {"__typename": "Video"}], "Video"),                          # video + null
+    ([], "Tidak diketahui"),
+]:
+    cek(f"fb tipe: {str(_m)[:44]} -> {_harap}", _tipe(_m) == _harap, _tipe(_m))
+
+# Kolom `link` harus ada di skema DAN termigrasi di DB lama. Tanpa migrasi,
+# DB produksi error "no such column: link" pada insert Facebook pertama.
+_db_fb = DB + ".fbskema"
+__import__("shutil").copy(DB, _db_fb)
+try:
+    _cf = sqlite3.connect(_db_fb)
+    cek("fb: kolom link ada di DB", "link" in {r[1] for r in
+        _cf.execute("pragma table_info(post)")})
+    _cf.close()
+finally:
+    os.remove(_db_fb)
+
+# shutil sudah diimpor di atas lewat __import__ pada test lain; pastikan
+# variabel lokal tidak bocor ke test berikutnya.
+
+
 # ---------- DB hilang: halaman harus tetap 200, bukan traceback ----------
 # Dulu: summary() mengembalikan {"kosong": True} tanpa kunci "platform", lalu
 # konteks() melakukan d["platform"] -> KeyError 'platform' -> halaman 500

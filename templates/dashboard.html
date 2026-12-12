@@ -148,10 +148,18 @@
         <div class="mut kecil">belum ada data</div>
         {% endfor %}
         {% for p in d.platform if not p.tersedia %}
+        {# "belum tersedia" HANYA kalau platformnya memang tidak didukung.
+           Untuk platform yang didukung tapi belum ada post DOSEN di periode
+           ini, tulis apa adanya — donut ini menghitung post dosen saja, jadi
+           nol di sini bukan berarti platformnya mati. #}
         <div class="baris plat" style="opacity:.6">
           <span class="logo-plat mati">{{ ikon(p.nama|lower, 17) }}</span>
           <span class="nm" style="text-transform:capitalize">{{ p.nama }}</span>
+          {% if p.nama|lower in ('instagram','tiktok','facebook') %}
+          <span class="vl mut kecil">belum ada post dosen</span>
+          {% else %}
           <span class="vl mut kecil">belum tersedia</span>
+          {% endif %}
         </div>
         {% endfor %}
       </div>
@@ -196,8 +204,11 @@
         </tbody>
       </table>
     </div>
-    <div class="huruf" style="margin-top:8px">Facebook belum tersedia: profil pribadi tidak
-      terbaca API, bahkan berbayar.{% if k.pembanding_post %}
+    {# Teks ini dulu berbunyi "Facebook belum tersedia". Sejak collector FB
+       ditambahkan pernyataan itu SALAH: Facebook didukung, batasnya hanya
+       halaman publik (profil pribadi tetap tidak terbaca). #}
+    <div class="huruf" style="margin-top:8px">Facebook didukung untuk
+      <b>halaman publik</b>; profil pribadi tidak terbaca API.{% if k.pembanding_post %}
       Akun resmi UBBG ({{ k.pembanding_post }} post, {{ k.pembanding_interaksi|rupiah }} interaksi)
       dipantau terpisah dan <b>tidak masuk penilaian dosen</b>.{% endif %}</div>
   </div>
