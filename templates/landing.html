@@ -81,6 +81,9 @@
   </div>
 
   {% if kartu %}
+  {# Pembungkus carousel: di HP kartu bergeser ke samping (snap), di desktop
+     tetap grid 3 kolom. Dots + panah hanya muncul di layar sentuh. #}
+  <div class="kartu-carousel">
   <div class="kartu-grid">
     {% for p in kartu %}
     <article class="kartu-post anim" data-sorot="1" style="--tunda:{{ 0.05 + loop.index0 * 0.09 }}s">
@@ -111,6 +114,19 @@
       </div>
     </article>
     {% endfor %}
+  </div>
+  {# Kendali carousel. Tombol panah dipakai sebagai kendali utama: pada
+     beberapa lingkungan (termasuk sesi otomasi) event 'scroll' pada elemen
+     bergulir tidak menyala, sehingga indikator yang bergantung padanya bisa
+     diam. Tombol memberi aksi eksplisit yang selalu bekerja. #}
+  <div class="kartu-nav">
+    <button class="kartu-panah" type="button" data-arah="-1"
+            aria-label="Postingan sebelumnya">←</button>
+    <div class="kartu-titik"></div>
+    <span class="kartu-hitung">1 / {{ kartu|length }}</span>
+    <button class="kartu-panah" type="button" data-arah="1"
+            aria-label="Postingan berikutnya">→</button>
+  </div>
   </div>
   {% else %}
   <div class="kosong-kartu">

@@ -292,6 +292,7 @@ img{max-width:100%;display:block}
 }
 
 /* ---------- kartu postingan ---------- */
+.kartu-nav{display:none}
 .kartu-grid{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:1px;background:var(--garis);
@@ -431,7 +432,56 @@ img{max-width:100%;display:block}
   .hero-bawah{flex-direction:column;align-items:flex-start;gap:22px;max-width:100%}
   .hero-aksi{width:100%}
   .tautan-utama{flex:1;justify-content:center}
-  .kartu-grid{grid-template-columns:1fr}
+  /* HP: 3 kartu menurun = 3 layar penuh gulir. Diganti carousel geser.
+     scroll-snap membuat kartu selalu berhenti rapi di tepi kiri, tanpa JS.
+     Kartu berikutnya mengintip 12% di kanan sebagai isyarat "masih ada". */
+  .kartu-carousel{
+    position:relative;
+    margin-right:calc(-1 * max(clamp(16px,4vw,40px), 16px));
+    /* tepi kanan dilembutkan: kartu berikutnya "memudar" masuk, jadi potongan
+       di tengah kata terbaca sebagai isyarat geser, bukan render rusak */
+    -webkit-mask-image:linear-gradient(to right, #000 84%, transparent 100%);
+    mask-image:linear-gradient(to right, #000 84%, transparent 100%);
+  }
+  .kartu-grid{
+    display:flex;gap:0;overflow-x:auto;overscroll-behavior-x:contain;
+    scroll-snap-type:x mandatory;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    border-right:0;
+  }
+  .kartu-grid::-webkit-scrollbar{display:none}
+  .kartu-post{
+    flex:0 0 88%;scroll-snap-align:start;
+    border-right:1px solid var(--garis);
+  }
+  .kartu-post:last-child{border-right:1px solid var(--garis)}
+  .kartu-nav{
+    display:flex;align-items:center;gap:14px;
+    padding:14px max(clamp(16px,4vw,40px), 16px) 0 0;
+  }
+  .kartu-nav .kartu-hitung{margin:0}
+  .kartu-nav .kartu-titik{margin-left:auto}
+  .kartu-panah{
+    width:44px;height:44px;flex:none;display:grid;place-content:center;
+    border:1px solid var(--garis);background:transparent;color:var(--tinta);
+    border-radius:50%;
+    font-size:15px;font-weight:600;line-height:1;cursor:pointer;
+    transition:background .2s, border-color .2s, opacity .2s, color .2s;
+  }
+  .kartu-panah:hover:not([disabled]){border-color:var(--aksen);color:var(--aksen)}
+  /* tombol mati harus jelas mati: 0,28 dengan latar transparan */
+  .kartu-panah[disabled]{opacity:.28;cursor:default}
+  .kartu-titik{display:flex;gap:6px}
+  .kartu-titik span{
+    width:6px;height:6px;border-radius:50%;background:var(--garis);
+    transition:background .25s, width .25s;
+  }
+  .kartu-titik span.aktif{background:var(--aksen);width:18px;border-radius:3px}
+  .kartu-hitung{
+    font-size:12px;color:var(--redup);
+    font-variant-numeric:tabular-nums;letter-spacing:.04em;
+  }
   /* Di HP adegan 3D disembunyikan: kanvas 390px dengan 11 balok hanya
      menghasilkan bising di belakang teks, dan biaya render tidak sepadan. */
   .adegan{display:none}

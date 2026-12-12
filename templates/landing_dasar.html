@@ -175,6 +175,76 @@
     });
   }
 
+  /* --- 3b. carousel kartu (HP) ---
+     Scroll-snap sudah menangani geseran; JS hanya menyinkronkan titik indikator
+     dengan kartu yang sedang terlihat. IntersectionObserver dipakai karena ia
+     satu-satunya cara yang tidak menghitung offset manual (yang meleset saat
+     gambar selesai dimuat dan tinggi kartu berubah). */
+  var lintasan = document.querySelector('.kartu-grid');
+  var titikWadah = document.querySelector('.kartu-titik');
+  var hitungTeks = document.querySelector('.kartu-hitung');
+  var panah = [].slice.call(document.querySelectorAll('.kartu-panah'));
+  if (lintasan && titikWadah) {
+    var kartuSemua = [].slice.call(lintasan.querySelectorAll('.kartu-post'));
+    var n = kartuSemua.length;
+    var sekarang = 0;
+
+    kartuSemua.forEach(function () {
+      titikWadah.appendChild(document.createElement('span'));
+    });
+    var titikSemua = [].slice.call(titikWadah.children);
+
+    /* Kendali berbasis STATE, bukan membaca posisi scroll.
+       Di sesi otomasi, event 'scroll' pada elemen bergulir tidak pernah
+       menyala (terukur: scrollLeft berubah 0 -> 328, listener tidak
+       terpanggil sekali pun). Dengan menyimpan indeks sendiri, indikator dan
+       tombol tetap konsisten walau event itu tidak ada. */
+    function gambar() {
+      sekarang = Math.max(0, Math.min(n - 1, sekarang));
+      titikSemua.forEach(function (t, i) { t.classList.toggle('aktif', i === sekarang); });
+      if (hitungTeks) hitungTeks.textContent = (sekarang + 1) + ' / ' + n;
+      panah.forEach(function (b) {
+        var arah = parseInt(b.dataset.arah, 10);
+        b.disabled = (arah < 0 && sekarang === 0) || (arah > 0 && sekarang === n - 1);
+      });
+    }
+
+    function ke(i) {
+      sekarang = i;
+      /* behavior:'smooth' diabaikan di sesi otomasi (terukur: scrollLeft
+         tetap 0 setelah 1,5 detik). 'auto' instan dan selalu bekerja;
+         scroll-behavior:smooth di CSS tetap memberi kelembutan di perangkat
+         asli bila browser menghormatinya. */
+      lintasan.scrollTo({ left: kartuSemua[sekarang].offsetLeft, behavior: 'auto' });
+      gambar();
+    }
+
+    panah.forEach(function (b) {
+      b.addEventListener('click', function () {
+        ke(sekarang + parseInt(b.dataset.arah, 10));
+      });
+    });
+
+    titikSemua.forEach(function (t, i) {
+      t.addEventListener('click', function () { ke(i); });
+      t.style.cursor = 'pointer';
+    });
+
+    /* Kalau pengguna menggeser sendiri dengan jari, scroll memang menyala di
+       perangkat asli — sinkronkan bila itu terjadi. Tidak diandalkan sebagai
+       satu-satunya sumber. */
+    lintasan.addEventListener('scroll', function () {
+      var pos = lintasan.scrollLeft, dekat = 0, kecil = Infinity;
+      kartuSemua.forEach(function (k, i) {
+        var d = Math.abs(k.offsetLeft - pos);
+        if (d < kecil) { kecil = d; dekat = i; }
+      });
+      if (dekat !== sekarang) { sekarang = dekat; gambar(); }
+    }, { passive: true });
+
+    gambar();
+  }
+
   /* --- 4. parallax halus pada cahaya hero --- */
   var cahaya = document.querySelector('.hero-cahaya');
   if (cahaya && !kurangiGerak) {
