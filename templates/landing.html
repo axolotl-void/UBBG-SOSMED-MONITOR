@@ -15,13 +15,11 @@
 
 {% block isi %}
 {# ---------- HERO ---------- #}
-<section class="hero">
-  {# Kartu bertebaran menggantikan chart 3D.
-     Komposisi dan penempatan mengikuti prototipe papercards (agent Eve):
-     kartu besar tajam di kanan-tengah sebagai fokus, kartu kecil di tepi
-     dengan blur (depth of field) dan sebagian terpotong bingkai. Kartu tidak
-     diberi bingkai kaca atau gradien — hanya bayangan lembut, seperti kertas
-     yang jatuh di atas meja. #}
+{# Sebaran kartu DI LUAR .hero dan position:fixed.
+   Sebabnya: kartu harus tetap di layar sambil halaman bergulir, lalu
+   berkumpul jadi baris — persis mekanik gather di prototipe papercards.
+   Kalau kartu tinggal di dalam .hero (overflow:hidden), ia ikut terpotong
+   begitu hero lewat dan tidak mungkin berkumpul. #}
   <div class="sebaran" aria-hidden="true">
     {# Lima kartu dari tujuh. Kartu ke-4 (berita "Mahasiswa Ilmu Komputer")
        sengaja dilewati: 56% permukaannya putih polos, sehingga di ukuran
@@ -40,6 +38,14 @@
     </figure>
     {% endfor %}
   </div>
+
+<section class="hero">
+  {# Kartu bertebaran menggantikan chart 3D.
+     Komposisi dan penempatan mengikuti prototipe papercards (agent Eve):
+     kartu besar tajam di kanan-tengah sebagai fokus, kartu kecil di tepi
+     dengan blur (depth of field) dan sebagian terpotong bingkai. Kartu tidak
+     diberi bingkai kaca atau gradien — hanya bayangan lembut, seperti kertas
+     yang jatuh di atas meja. #}
 
   <div class="hero-isi">
     <p class="hero-atas anim" style="--tunda:.04s">
@@ -110,8 +116,12 @@
   </div>
 </section>
 
-{# ---------- GRID POSTINGAN ---------- #}
-<section class="bagian" id="postingan">
+{# ---------- GRID POSTINGAN ----------
+   class pemicu-baris: seksi INILAH yang menentukan kapan kartu berkumpul.
+   Skrip kartu membaca getBoundingClientRect seksi ini (rise*fall) supaya
+   barisan terbentuk tepat saat pengunjung tiba di sini, lalu bertahan
+   selama seksi digulir. #}
+<section class="bagian pemicu-baris" id="postingan">
   <div class="bagian-kepala">
     <h2><span class="nomor">02</span> Sepuluh postingan pilihan</h2>
     {% if snapshot %}

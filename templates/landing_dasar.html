@@ -464,144 +464,260 @@
 
 <script src="{{ url_for('static', filename='kartu3d.js') }}"></script>
 <script>
-/* Sebaran kartu di hero — angka dan perilaku disamakan dengan prototipe
-   papercards (agent Eve), bukan ditebak:
+/* Sebaran kartu + mekanik GATHER, disamakan dengan prototipe papercards
+   (agent Eve). Angka diambil langsung dari index.html-nya:
 
-     K = 44, DAMP = 8          spring. omega = 6,63 rad/s, zeta = 0,60.
-                               Berbeda dari tilt kartu kecil di seksi 02 yang
-                               pakai K=18/DAMP=5,5; hero memakai angka Eve.
-     REPEL_R = 420 unit        radius tolak pointer. Eve memakai 720 di dunia
-                               3D-nya; hero ini bidang 2D, jadi radiusnya
-                               diskalakan ke ukuran kartu di sini.
-     push = min((1-d/R) * 2400 * dt, 180)
-                               dorongan terbatas: cukup untuk "tertiup",
-                               tidak pernah jadi teleport.
-     intro 1500ms              kartu masuk dari bawah, -700px.
-     napas: sin(t*.35*speed+phase)*22 (x), cos(t*.28*speed+phase)*18 (y)
-     rotasi dari KECEPATAN: rx = -vy*0.0005, ry = vx*0.0005 (dibatasi .5/.6)
-     parallax scroll: smooth += (y-smooth) * dt*7
+     lineProgress()  rise = clamp((vh - r.top) / (vh*0.55), 0, 1)
+                     fall = clamp(r.bottom / (vh*0.6), 0, 1)
+                     prog = rise * fall
+                     -> naik saat seksi masuk, DITAHAN 1 sepanjang seksi
+                        digulir, baru turun saat seksinya keluar.
+     gather          c.gather += (prog - c.gather) * min(1, dt*8)
+                     dikunci bila selisih < 0,004 (tanpa ini barisan miring)
+     easing          e = p*p*(3-2p)   smoothstep, bukan lerp linear
+     baris           posisi eksak + kunci bila jarak < 40 unit
+     K = 44, DAMP = 8, MAKS_V = 2400
+     repel           REPEL_R 420, push = min((1-d/R)*2400*dt, 180)
+     napas           sin(t*.35*laju+fase)*22, cos(t*.28*laju+fase)*18
+     rotasi          rx = -vy*0.0005, ry = vx*0.0005 (batas .5/.6)
 
-   Bedanya hanya satu: dulu kartu bergeser karena kursor saja. Sekarang
-   kursor MENOLAK kartu (repel), sama seperti Eve — kartu tidak menempel di
-   kursor, tapi tertiup menjauh saat kursor mendekat. */
+   Bedanya dengan Eve: kartu di sini elemen DOM 2D, bukan mesh three.js.
+   Karena itu satuannya piksel, dan "z" diganti opacity + blur. */
 (function () {
-  var hero = document.querySelector('.hero');
   var sebaran = document.querySelector('.sebaran');
-  if (!hero || !sebaran) return;
-
+  if (!sebaran) return;
   var els = [].slice.call(sebaran.querySelectorAll('.sebar'));
   if (!els.length) return;
 
+  var pemicu = document.querySelector('.pemicu-baris');   /* seksi 02 */
+  if (!pemicu) pemicu = document.getElementById('postingan');
+
   var kurangi = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- konstanta: sama dengan Eve ---------- */
-  var K = 44, DAMP = 8;
+  var K = 44, DAMP = 8, MAKS_V = 2400;
   var REPEL_R = 420, REPEL_F = 2400, PUSH_MAKS = 180;
-  var MAKS_V = 2400;
-  var INTRO_NAIK = 700;
   var JEDA = 16;
 
+  /* ---------- dua posisi: bebas (hero) dan baris ---------- */
   var kartu = els.map(function (el, i) {
-    var r = el.getBoundingClientRect();
-    var hr = hero.getBoundingClientRect();
-    /* posisi dasar relatif titik tengah hero */
-    var bx = r.left + r.width / 2 - (hr.left + hr.width / 2);
-    var by = r.top + r.height / 2 - (hr.top + hr.height / 2);
-    /* Kalau transform memuat posisi ABSOLUT, ia menambah di atas left/top
-       dari CSS dan kartu meleset jauh (terukur: x 935 padahal mestinya 795).
-       Jadi base = posisi CSS, dan transform hanya berisi SELISIH dari base. */
+    var cs = getComputedStyle(el);
     return {
-      el: el, w: r.width, h: r.height,
-      base: { x: bx, y: by, z: +getComputedStyle(el).getPropertyValue('--dalam') || 1 },
-      /* Mulai DI BAWAH posisi akhir, seperti Eve (mesh.position += (0,-1050,0)
-         di dunia 3D yang Y-nya ke atas = turun di layar). Spring yang sama
-         menariknya naik — jadi masuknya bukan animasi terpisah, tapi fase
-         awal dari spring yang sama. */
-      pos: { x: bx, y: by + INTRO_NAIK },
-      awal: { x: bx, y: by },
+      el: el,
+      /* sudah fraksi 0..1 di CSS, jangan dibagi 100 lagi */
+      px: parseFloat(cs.getPropertyValue('--x')) || 0.5,
+      py: parseFloat(cs.getPropertyValue('--y')) || 0.5,
+      rot: parseFloat(cs.getPropertyValue('--rot')) || 0,
+      kabur: parseFloat(cs.getPropertyValue('--kabur')) || 0,
+      op: parseFloat(cs.getPropertyValue('--op')) || 1,
+      pos: { x: 0, y: 0 },
+      baris: { x: 0, y: 0 },
+      bebas: { x: 0, y: 0 },
       vel: { x: 0, y: 0 },
-      fase: i * 1.7,                      /* Eve memakai idx * 1.7 */
-      laju: 0.6 + (i % 5) * 0.1,
-      putarDasar: +/rotate\(([-\d.]+)deg\)/.exec(getComputedStyle(el).transform + '')?.[1] || 0
+      fase: i * 1.7,
+      laju: 0.6 + (i % 5) * 0.1
     };
   });
 
-  /* rotasi statis dibaca ulang dari CSS: tiap kartu beda sudut */
-  var sudut = [-3.5, 2.2, -2, -1.6, 3];
-  kartu.forEach(function (c, i) { c.putar = sudut[i] || 0; });
+  /* Jarak antar kartu di barisan. Eve memakai gap tetap lalu mengecilkan
+     kartu sampai muat; di sini kartu sudah punya lebar %, jadi baris
+     dihitung dari lebar sebenarnya. */
+  function hitungBaris() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var lebar = kartu.map(function (c) { return c.el.offsetWidth; });
+    var tinggi = kartu.map(function (c) { return c.el.offsetHeight; });
+    var tinggiMaks = tinggi.reduce(function (a, b) { return Math.max(a, b); }, 1);
+    var maks = lebar.reduce(function (a, b) { return Math.max(a, b); }, 1);
+    var gap = Math.round(Math.max(8, maks * 0.06));
+    var total = lebar.reduce(function (a, b) { return a + b; }, 0) + gap * (kartu.length - 1);
 
-  var ptr = { x: 0, y: 0, aktif: false, sx: 0, sy: 0 };
-  hero.addEventListener('pointermove', function (e) {
-    var r = hero.getBoundingClientRect();
-    ptr.x = e.clientX - (r.left + r.width / 2);
-    ptr.y = e.clientY - (r.top + r.height / 2);
-    ptr.aktif = true;
-  }, { passive: true });
-  hero.addEventListener('pointerleave', function () { ptr.aktif = false; });
+    /* muatkan: kalau total > 88% lebar layar, sempitkan jarak dulu, baru
+       skalakan kartu (Eve: s = (avail-(cnt-1)*gap)/(cnt*CARD_W)) */
+    var avail = vw * 0.88;
+    var skala = 1;
+    if (total > avail) skala = avail / total;
 
-  var gulir = { y: 0, halus: 0 };
-  window.addEventListener('scroll', function () {
-    gulir.y = window.scrollY || 0;
+    /* Eve menyeragamkan tinggi kartu di barisan (semua CARD_W x CARD_H).
+       Di sini sumbernya beda rasio (1:1, 3:4, 4:5, 9:16), jadi kalau hanya
+       lebar yang disamakan hasilnya tangga: bawah rata tapi atas bergerigis
+       (terukur atas 455/136/281/352/530). Tinggi diseragamkan juga. */
+    /* FAKTOR PER KARTU, bukan satu faktor untuk semua: kartu yang lebih
+       pendek butuh pembesaran lebih besar supaya tingginya menyamai yang
+       lain. Satu faktor bersama hanya memperbesar semuanya dan tangga tetap. */
+    /* Tinggi kartu di barisan: 42% viewport, dan pusatnya digeser ke bawah
+       supaya tidak menutupi judul seksi. Terukur sebelumnya: judul 237-278
+       sedangkan kartu mulai 261 — beririsan 17px. */
+    var targetH = window.innerHeight * 0.42;
+    total *= skala;
+    gap *= skala;
+
+    /* y baris = pusat ruang kosong pada seksi pemicu, tapi karena kartu
+       fixed, kita taruh di 46% tinggi layar: sedikit di atas tengah supaya
+       tidak menutupi judul seksi. */
+    var yBaris = vh * 0.60;
+    var x = (vw - total) / 2;
+    kartu.forEach(function (c, i) {
+      c.baris.x = x + lebar[i] * skala / 2;
+      c.baris.y = yBaris;
+      c.skalaH = targetH / Math.max(tinggi[i], 1);
+      c.skalaBaris = skala;
+      x += lebar[i] * skala + gap;
+    });
+  }
+
+  /* posisi bebas dari CSS (% viewport) */
+  function hitungBebas() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    kartu.forEach(function (c) {
+      c.bebas.x = c.px * vw;
+      c.bebas.y = c.py * vh;
+    });
+  }
+
+  function ukur() {
+    hitungBebas();
+    hitungBaris();
+  }
+  ukur();
+  window.addEventListener('resize', function () { ukur(); }, { passive: true });
+
+  /* ---------- progres: rumus Eve, apa adanya ---------- */
+  function lineProgress() {
+    if (!pemicu) return 0;
+    var r = pemicu.getBoundingClientRect();
+    var vh = window.innerHeight;
+    var rise = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.55)));
+    var fall = Math.min(1, Math.max(0, r.bottom / (vh * 0.6)));
+    return rise * fall;
+  }
+
+  /* ---------- pointer ---------- */
+  var ptr = { x: 0, y: 0, aktif: false };
+  window.addEventListener('pointermove', function (e) {
+    ptr.x = e.clientX; ptr.y = e.clientY; ptr.aktif = true;
   }, { passive: true });
+  document.addEventListener('pointerleave', function () { ptr.aktif = false; });
+
+  /* mulai dari posisi bebas */
+  kartu.forEach(function (c) { c.pos.x = c.bebas.x; c.pos.y = c.bebas.y; });
 
   var lalu = performance.now();
+  var gather = 0;
 
-  /* setInterval, bukan rAF: rAF berhenti saat tab tidak terlihat dan di sesi
-     otomasi selalu tidak terlihat — kartu akan membeku di posisi awal. */
   setInterval(function () {
     var now = performance.now();
-    var dt = Math.min(0.05, (now - lalu) / 1000);
+    var dtNyata = (now - lalu) / 1000;
     lalu = now;
-
-    gulir.halus += (gulir.y - gulir.halus) * Math.min(1, dt * 7);
+    /* dt dibatasi 0,05 supaya integrasi spring tidak meledak. Tapi di tab
+       tersembunyi Chrome men-throttle setInterval sampai ~1 tik/detik:
+       dengan dt tetap 0,05, spring hanya maju 5% per detik dan kartu tampak
+       berhenti di tengah jalan. Karena itu waktu nyata dipecah jadi beberapa
+       langkah kecil, bukan dipotong. */
+    var langkah = Math.max(1, Math.min(20, Math.round(dtNyata / 0.016)));
+    var dt = dtNyata / langkah;
     var t = now / 1000;
 
-    for (var i = 0; i < kartu.length; i++) {
-      var c = kartu[i];
-      var p = c.pos, v = c.vel;
+    var prog = lineProgress();
 
-      /* napas + parallax scroll: kartu jauh bergerak lebih lambat */
-      var par = 1 + (1 - c.base.z) * 0.35;
-      var napasX = Math.sin(t * 0.35 * c.laju + c.fase) * 22;
-      var napasY = Math.cos(t * 0.28 * c.laju + c.fase) * 18;
-      var tx = c.base.x + napasX;
-      var ty = c.base.y + napasY - gulir.halus * 0.06 * par;
+    /* Saat barisan sudah terbentuk, grid kartu di seksi 02 disembunyikan:
+       kalau tidak, dua tampilan kartu menumpuk di ruang yang sama (terukur:
+       baris gather 226-584, grid 152-1029 — saling menimpa).
+       Barisan gather yang jadi isi visual seksi ini; grid tetap ada di DOM
+       supaya teksnya bisa dibaca mesin pencari dan pembaca layar. */
+    gather += (prog - gather) * Math.min(1, dt * 8);
+    /* kunci di ujung: sisa 0,5% membuat barisan tetap miring */
+    if (Math.abs(prog - gather) < 0.004) gather = prog;
 
-      /* pointer MENDORONG kartu menjauh (repel), tidak menarik */
-      if (ptr.aktif && !kurangi) {
-        var dx = p.x - ptr.x, dy = p.y - ptr.y;
-        var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
-        if (d2 < REPEL_R * REPEL_R) {
-          var d = Math.sqrt(d2);
-          var push = Math.min((1 - d / REPEL_R) * REPEL_F * dt, PUSH_MAKS);
-          v.x += (dx / d) * push;
-          v.y += (dy / d) * push;
+    /* Grid seksi 02 disembunyikan saat barisan sudah terbentuk — kalau tidak,
+       dua tampilan kartu menumpuk di ruang yang sama (terukur: baris gather
+       226-584, grid 152-1029). Barisan gather yang jadi isi visual seksi ini;
+       grid tetap di DOM supaya teksnya terbaca mesin pencari dan pembaca layar.
+       Harus dihitung SETELAH gather diperbarui: sebelumnya diletakkan sebelum
+       baris ini, sehingga selalu terbaca 0 dan grid tidak pernah disembunyikan. */
+    if (!kurangi) {
+      var sudahBaris = gather > 0.85;
+      if (sudahBaris !== sebaran.__gridSembunyi) {
+        sebaran.__gridSembunyi = sudahBaris;
+        var grid = document.querySelector('.kartu-grid');
+        if (grid) {
+          grid.style.transition = 'opacity .45s ease';
+          grid.style.opacity = sudahBaris ? '0' : '1';
+        }
+        var rel = document.querySelector('.kartu-carousel');
+        if (rel) {
+          rel.style.transition = 'opacity .45s ease';
+          rel.style.opacity = sudahBaris ? '0' : '1';
         }
       }
+    }
+    var e = gather * gather * (3 - 2 * gather);      /* smoothstep */
 
-      /* spring: kartu DIKEJAR target, selalu ketinggalan sedikit */
-      v.x += ((tx - p.x) * K - v.x * DAMP) * dt;
-      v.y += ((ty - p.y) * K - v.y * DAMP) * dt;
+    /* satu langkah integrasi per 16ms nyata, bukan satu langkah per tik */
+    for (var s2 = 0; s2 < langkah; s2++) {
+      for (var i = 0; i < kartu.length; i++) {
+        var c = kartu[i];
 
-      var v2 = v.x * v.x + v.y * v.y;
-      if (v2 > MAKS_V * MAKS_V) {
-        var f = MAKS_V / Math.sqrt(v2);
-        v.x *= f; v.y *= f;
+        /* target: lerp posisi bebas -> posisi baris, dengan easing smoothstep */
+        var nx = c.bebas.x + (c.baris.x - c.bebas.x) * e;
+        var ny = c.bebas.y + (c.baris.y - c.bebas.y) * e;
+
+        /* napas halus, dimatikan saat sudah berbaris (barisan harus rapi) */
+        var tenang = 1 - e;
+        var tx = nx + Math.sin(t * 0.35 * c.laju + c.fase) * 22 * tenang;
+        var ty = ny + Math.cos(t * 0.28 * c.laju + c.fase) * 18 * tenang;
+
+        /* repel pointer: hanya saat belum berbaris (Eve: e < 0.9) */
+        if (ptr.aktif && e < 0.9 && !kurangi) {
+          var dx = c.pos.x - ptr.x, dy = c.pos.y - ptr.y;
+          var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
+          if (d2 < REPEL_R * REPEL_R) {
+            var d = Math.sqrt(d2);
+            var push = Math.min((1 - d / REPEL_R) * REPEL_F * dt, PUSH_MAKS);
+            c.vel.x += (dx / d) * push;
+            c.vel.y += (dy / d) * push;
+          }
+        }
+
+        c.vel.x += ((tx - c.pos.x) * K - c.vel.x * DAMP) * dt;
+        c.vel.y += ((ty - c.pos.y) * K - c.vel.y * DAMP) * dt;
+
+        var v2 = c.vel.x * c.vel.x + c.vel.y * c.vel.y;
+        if (v2 > MAKS_V * MAKS_V) {
+          var f = MAKS_V / Math.sqrt(v2);
+          c.vel.x *= f; c.vel.y *= f;
+        }
+
+        c.pos.x += c.vel.x * dt;
+        c.pos.y += c.vel.y * dt;
+
+        /* kunci tepat di posisi baris begitu sudah dekat (Eve: 40 unit) */
+        if (e >= 0.999 && Math.abs(c.pos.x - c.baris.x) < 40 &&
+            Math.abs(c.pos.y - c.baris.y) < 40) {
+          c.pos.x = c.baris.x; c.pos.y = c.baris.y;
+          c.vel.x = 0; c.vel.y = 0;
+        }
+
+        /* rotasi: statis saat bebas, rata saat berbaris */
+        var rx = Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
+        var ry = Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
+        var rot = c.rot * tenang;
+
+        var skala = c.skalaBaris ? (1 + (c.skalaBaris - 1) * e) : 1;
+      /* saat berbaris, tinggi ikut diseragamkan supaya tidak jadi tangga */
+      var skalaY = 1 + ((c.skalaH || 1) - 1) * e;
+
+        c.el.style.transform =
+          'translate3d(' + (c.pos.x - c.el.offsetWidth / 2).toFixed(2) + 'px,' +
+          (c.pos.y - c.el.offsetHeight / 2).toFixed(2) + 'px,0)' +
+          ' rotate(' + rot.toFixed(2) + 'deg)' +
+          ' rotateX(' + rx.toFixed(2) + 'deg)' +
+          ' rotateY(' + ry.toFixed(2) + 'deg)' +
+          ' scale(' + skala.toFixed(3) + ',' + skalaY.toFixed(3) + ')';
+
+        /* saat berbaris: hilangkan blur, opasitas penuh — baris harus terbaca */
+        var kabur = c.kabur * tenang;
+        c.el.style.setProperty('--kabur', kabur.toFixed(2) + 'px');
+        c.el.style.opacity = (c.op + (1 - c.op) * e).toFixed(3);
       }
-
-      p.x += v.x * dt;
-      p.y += v.y * dt;
-
-      /* rotasi dari KECEPATAN, bukan dari sudut kursor */
-      var rx = Math.max(-0.5, Math.min(0.5, -v.y * 0.0005));
-      var ry = Math.max(-0.6, Math.min(0.6, v.x * 0.0005));
-
-      c.el.style.transform =
-        'translate3d(' + (p.x - c.awal.x).toFixed(2) + 'px,' +
-        (p.y - c.awal.y).toFixed(2) + 'px,0)' +
-        ' rotate(' + c.putar + 'deg)' +
-        ' rotateX(' + (rx * 18).toFixed(2) + 'deg)' +
-        ' rotateY(' + (ry * 18).toFixed(2) + 'deg)';
     }
   }, JEDA);
 })();

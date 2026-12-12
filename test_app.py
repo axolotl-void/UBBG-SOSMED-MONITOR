@@ -778,6 +778,29 @@ cek("landing: body tidak overflow-x hidden",
     "overflow-x:hidden" not in _css_tanpa_komentar, "masih hidden")
 cek("landing: body pakai overflow-x clip",
     "overflow-x:clip" in _css_tanpa_komentar, "belum clip")
+
+# ---------- gather: kartu berkumpul jadi baris ----------
+# Mekanik inti dari papercards: kartu fixed di layar, lalu menyusun diri jadi
+# satu baris saat seksi postingan masuk. Empat hal yang mudah rusak diam-diam:
+# seksi pemicu hilang, rumus rise*fall berubah, grid tidak disembunyikan
+# (dua tampilan menumpuk), atau sebaran tertinggal di dalam .hero sehingga
+# ikut terpotong overflow:hidden dan mustahil berkumpul.
+cek("landing: seksi pemicu baris ada", 'pemicu-baris' in _src)
+# _js = isi skrip inline yang memuat logika kartu (gather, spring, dll)
+_js = "".join(_re.findall(r"<script>(.*?)</script>", _src, _re.S))
+cek("landing: rumus rise*fall dipakai",
+    "vh * 0.55" in _js and "vh * 0.6" in _js, "rumus Eve hilang")
+cek("landing: smoothstep dipakai", "3 - 2 *" in _js, "easing hilang")
+cek("landing: grid disembunyikan saat baris",
+    "__gridSembunyi" in _js and ".kartu-grid" in _js)
+# .sebaran harus DI LUAR <section class="hero">: hero punya overflow:hidden.
+_hero_blok = _src.split('class="hero"', 1)
+if len(_hero_blok) > 1:
+    _dalam_hero = _hero_blok[1].split('class="bagian', 1)[0]
+    cek("landing: sebaran di luar hero",
+        'class="sebaran"' not in _dalam_hero, "masih di dalam hero")
+cek("landing: sebaran position fixed",
+    _re.search(r"\.sebaran\{[^}]*position:fixed", _css_tanpa_komentar) is not None)
 cek("landing: skrip kartu3d dimuat",
     "kartu3d.js" in _src, "kartu3d.js")
 _kanvas = _re.search(r'data-kartu="([^"]+)"', _src)

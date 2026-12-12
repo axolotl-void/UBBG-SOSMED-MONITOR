@@ -506,25 +506,34 @@ body.tangkap-penuh .nav-atas{position:static}
 
 
 /* ==========================================================================
-   SEBARAN KARTU DI HERO
-   Menggantikan chart 3D. Penempatan mengikuti prototipe papercards:
-   - kartu 2 (tengah-kanan) paling besar dan tajam = fokus
-   - kartu di tepi lebih kecil + blur 1,5-2,5px = depth of field
-   - kartu 3 dan 5 sengaja keluar bingkai (terpotong tepi), seperti Eve
-   Posisi memakai persen supaya ikut menyesuaikan tanpa media query tambahan.
+   SEBARAN KARTU — mekanik gather dari prototipe papercards (agent Eve)
+
+   Dua keadaan, satu sistem:
+     prog 0 = hero  : kartu bertebaran, rotasi & blur seperti ditangkap
+     prog 1 = baris : kartu berkumpul jadi satu baris rapi di tengah layar
+
+   prog berasal dari rise*fall seksi pemicu (lihat skrip): naik saat seksi
+   postingan masuk, lalu DITAHAN 1 sepanjang seksi itu digulir, baru turun
+   saat seksinya keluar. Jadi barisan sempat berhenti dan bisa dibaca.
+
+   Kartu position:fixed supaya tetap di layar sambil halaman bergulir —
+   inilah kenapa ia harus di luar .hero (yang punya overflow:hidden).
    ========================================================================== */
 .sebaran{
-  position:absolute;
+  position:fixed;
   inset:0;
   pointer-events:none;
-  /* dipotong di tepi hero: kartu yang keluar bingkai tidak boleh memicu
-     scroll horizontal. clip (bukan hidden) supaya position:sticky di
-     seksi lain tetap berfungsi. */
+  z-index:1;
+  /* dipotong di tepi layar: kartu yang keluar bingkai tidak boleh memicu
+     gulir horizontal */
   overflow:clip;
-  z-index:0;
 }
 .sebar{
   position:absolute;
+  /* dikunci ke pojok: transform jadi SATU-SATUNYA penentu posisi. Tanpa ini
+     kartu memakai posisi alaminya (kiri-atas aliran) lalu translate menambah
+     di atasnya — hasilnya meleset 300-700px. */
+  left:0; top:0;
   margin:0;
   border-radius:6px;
   overflow:hidden;
@@ -533,60 +542,30 @@ body.tangkap-penuh .nav-atas{position:static}
     0 1px 2px rgba(26,24,21,.10),
     0 8px 18px rgba(26,24,21,.10),
     0 22px 44px rgba(26,24,21,.09);
-  /* transform dipegang skrip (spring + repel + rotasi dari kecepatan).
-     Jangan tulis transform di sini: akan tertimpa tiap 16ms dan membuat
-     rotasi statis per kartu ikut hilang. Sudut statis diatur lewat
-     --putar yang dibaca skrip, bukan lewat CSS. */
+  /* transform dipegang skrip: posisi bebas -> posisi baris, plus rotasi
+     dari kecepatan. CSS tidak menulis transform sama sekali. */
   will-change:transform;
+  /* dipakai skrip untuk interpolasi */
+  --kabur:0px;
+  filter:blur(var(--kabur));
 }
 .sebar img{display:block;width:100%;height:auto}
 
-/* 5 kartu, meniru susunan Eve */
-.sebar-0{  /* kecil, kiri-atas, blur — latar */
-  width:9%;
-  top:7%; left:54%;
-  --putar:-3.5deg;
-  filter:blur(1.6px);
-  opacity:.9;
-}
-.sebar-1{  /* BESAR, tengah-kanan, tajam — fokus utama */
-  width:19%;
-  top:8%; left:62%;
-  --putar:2.2deg;
-  z-index:3;
-}
-.sebar-2{  /* sedang, bawah-tengah, tajam */
-  width:14%;
-  top:50%; left:55%;
-  --putar:-2deg;
-  z-index:2;
-}
-.sebar-3{  /* sedang, tepi kanan, terpotong bingkai */
-  width:11%;
-  top:28%; left:88%;
-  --putar:-1.6deg;
-  filter:blur(1.2px);
-  opacity:.85;
-}
-.sebar-4{  /* kecil, pojok kanan-bawah, blur, terpotong */
-  width:8%;
-  top:62%; left:90%;
-  --putar:3deg;
-  filter:blur(2.4px);
-  opacity:.7;
-}
-/* kartu 5 dan 6 dari data tidak dipakai di hero — 7 kartu terlalu padat
-   untuk hero yang separuh kanannya mulai di x=52% */
-.sebar-5,.sebar-6{display:none}
+/* Lima kartu. Posisi & ukuran dalam % viewport supaya sebaran tetap
+   proporsional saat layar berubah. */
+/* Posisi dalam FRAKSI 0..1 (bukan %): persen tidak bisa dibaca skrip
+   sebagai angka, dan 100% di custom property tidak sama dengan lebar
+   viewport — terukur 0,54 x 1398 padahal vw 1493. */
+.sebar-0{width:9%;  --x:.56; --y:.07; --rot:-3.5deg; --kabur:1.6px; --op:.90}
+.sebar-1{width:19%; --x:.62; --y:.08; --rot:2.2deg;  --kabur:0px;   --op:1}
+.sebar-2{width:14%; --x:.60; --y:.50; --rot:-2deg;   --kabur:0px;   --op:1}
+.sebar-3{width:11%; --x:.88; --y:.28; --rot:-1.6deg; --kabur:1.2px; --op:.85}
+.sebar-4{width:8%;  --x:.90; --y:.58; --rot:3deg;    --kabur:2.4px; --op:.70}
 
-/* di layar sempit sebaran kartu mengganggu teks: sembunyikan, grid di
-   bawah tetap menampilkan semua postingan */
+/* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
+   tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
+   semua konten. */
 @media (max-width:1023px){
   .sebaran{display:none}
 }
 
-/* Sebaran kartu dibatasi tinggi hero (bukan hanya lebarnya) supaya kartu
-   bawah tidak menimpa pita angka dan menggeser garis pemisahnya.
-   inset:0 sudah membatasi ke kotak hero, tapi hero sendiri lebih pendek dari
-   kartu terjauh — jadi kartu paling bawah ditarik naik lewat top. */
-.sebar-4{top:58%}
