@@ -1061,12 +1061,22 @@ def _data_dosen_post():
             flash(f"Username tidak valid: {ket}.", "gagal")
             konek.close()
             return redirect(url_for("data_dosen"))
-        jenis = (request.form.get("jenis") or "dosen").strip().lower()
+        # Jenis TIDAK lagi ditanyakan di form (12 Des). Diturunkan di sini:
+        # satu orang/prodi punya 3 akun (IG/TT/FB), jadi menanyakan jenisnya
+        # tiga kali untuk orang yang sama itu mubazir dan rawan tidak konsisten
+        # (akun IG "prodi", akun TikTok-nya "dosen").
+        # Urutan: jenis yang sudah tercatat untuk nama ini -> else "dosen".
+        nama = request.form["nama"].strip()
+        jenis = konek.execute(
+            "select jenis from akun where lower(nama)=lower(?) and jenis<>'' "
+            "order by (platform='instagram') desc, id limit 1", (nama,)
+        ).fetchone()
+        jenis = (jenis[0] if jenis else "") or "dosen"
         if jenis not in {"dosen", "prodi", "pembanding"}:
             jenis = "dosen"
         konek.execute(
             "insert or ignore into akun(nama,platform,username,jenis) values(?,?,?,?)",
-            (request.form["nama"], platform, user, jenis))
+            (nama, platform, user, jenis))
         pesan = f"Akun @{user} ditambahkan ({ket})."
         if konek.total_changes == 0:
             pesan = f"Akun @{user} sudah terdaftar di platform itu."

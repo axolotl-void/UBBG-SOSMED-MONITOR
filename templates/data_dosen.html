@@ -81,7 +81,13 @@
   gap:14px;align-items:stretch;margin-bottom:14px}
 .grid-kartu-plat > .kaca{display:flex;flex-direction:column;margin:0}
 .grid-kartu-plat > .kaca form{display:flex;flex-direction:column;flex:1}
-.grid-kartu-plat > .kaca form .tombol{margin-top:auto}
+/* `margin-top:auto` diletakkan di TEKS BANTUAN, bukan di tombol. Dengan
+   tombol yang didorong ke bawah, kartu yang teksnya lebih panjang (Facebook:
+   4 baris vs 2) mendorong tombolnya 32px lebih tinggi — tiga tombol sebaris
+   jadi tidak rata. Menaruhnya di teks bantuan membuat tombol selalu menempel
+   di bawah input (posisinya sama di ketiga kartu) dan sisa ruang diserap
+   teks bantuan di bawahnya. */
+.grid-kartu-plat > .kaca form .huruf{margin-top:auto}
 @media (max-width:1100px){
   .grid-kartu-plat{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -101,14 +107,27 @@
 .lambang-plat{display:grid;place-content:center;width:28px;height:28px;
   border-radius:9px;background:var(--kartu-warna);color:#fff;flex:none}
 .lambang-plat svg{width:16px;height:16px}
-/* Ketiga tombol memakai pola yang SAMA: gradien dua stop searah. Dulu IG dan
-   TikTok bergradien sementara FB solid biru — tiga tombol bersebelahan dengan
-   dua bahasa visual berbeda terbaca sebagai tiga komponen dari sumber lain. */
-.tombol.plat-instagram{background:linear-gradient(135deg,#F58529 0%,#DD2A7B 100%);
+/* Ketiga tombol memakai pola yang SAMA: gradien dua stop searah, teks putih.
+   Dua koreksi kontras (12 Des), keduanya terukur:
+     - TikTok dulu berakhir di cyan terang #25F4EE dengan teks GELAP supaya
+       terbaca; akibatnya ujung gelap gradien 1,16:1 — label tampak disabled.
+       Ujung terang diganti teal gelap #155e75: putih lolos di semua titik
+       (17,7:1 -> 7,3:1).
+     - Instagram dulu mulai di oranye terang #F58529 = 2,54:1 (gagal AA).
+       Diganti #c2410c -> #9d174d: 5,18:1 -> 7,88:1.
+     - Facebook #1877F2 = 4,23:1, mepet. Diganti #1466c7 -> #0a3d91: 5,59:1.
+   Warna brand asli tetap terasa (oranye UBBG, navy FB), tapi tidak lagi
+   mengorbankan keterbacaan. */
+.tombol.plat-instagram{background:linear-gradient(135deg,#c2410c 0%,#9d174d 100%);
   border-color:transparent;color:#fff}
-.tombol.plat-tiktok{background:linear-gradient(135deg,#111827 0%,#25F4EE 100%);
-  border-color:transparent;color:#062a2a}
-.tombol.plat-facebook{background:linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%);
+/* Teks tik-tok HARUS putih. Gradien lama berakhir di cyan terang (#25F4EE)
+   sehingga teks gelap dipakai agar kontras; akibatnya ujung gelap gradien
+   hanya 1,16:1 — label terbaca "mati"/disabled. Cyan diganti teal gelap
+   (#155e75) supaya putih tetap lolos AA di SEMUA titik gradien: 7,27:1 di
+   ujung terang. */
+.tombol.plat-tiktok{background:linear-gradient(135deg,#111827 0%,#155e75 100%);
+  border-color:transparent;color:#fff}
+.tombol.plat-facebook{background:linear-gradient(135deg,#1466c7 0%,#0a3d91 100%);
   border-color:transparent;color:#fff}
 .tombol.plat-instagram:hover,.tombol.plat-tiktok:hover,.tombol.plat-facebook:hover{
   filter:brightness(1.08);color:#fff}
@@ -171,17 +190,21 @@
      punya satu bentuk URL profil, sedangkan Facebook punya tiga — pengguna
      perlu tahu ketiganya diterima, kalau tidak dia akan menyerah saat URL
      /profile.php?id=… ditolak oleh dirinya sendiri sebelum dicoba. #}
+  {# Contoh diisi URL UTUH, bukan username. Labelnya sekarang "Link profil",
+     jadi placeholder yang menunjukkan username akan bertabrakan dengan
+     labelnya sendiri. Username polos tetap diterima server — teks bantuan
+     yang menyebutkannya. #}
   {% set KARTU = [
       ('instagram', 'Instagram', 'pt-ig',
-       'mis. ully.muzakir atau instagram.com/ully.muzakir',
-       'Username atau URL profil (instagram.com/…).'),
+       'https://www.instagram.com/ully.muzakir',
+       'Tempel link profil Instagram. Username polos juga boleh.'),
       ('tiktok',    'TikTok',    'pt-tt',
-       'mis. ullymuzakir atau tiktok.com/@ullymuzakir',
-       'Username atau URL profil (tiktok.com/@…).'),
+       'https://www.tiktok.com/@ullymuzakir',
+       'Tempel link profil TikTok. Username polos juga boleh.'),
       ('facebook',  'Facebook',  'pt-fb',
-       'mis. ilkom-ubbg atau facebook.com/profile.php?id=1000…',
-       'Username, atau tempel URL profil: facebook.com/namahalaman ·
-        facebook.com/profile.php?id=… · facebook.com/people/Nama/123456.'),
+       'https://www.facebook.com/ilkom-ubbg',
+       'Tempel link profil Facebook. Bentuk /profile.php?id=… dan
+        /people/Nama/123456 juga diterima. Username polos boleh.'),
   ] %}
   {% for nilai, label, kelas, contoh, bantuan in KARTU %}
   <div class="kaca kartu-plat kartu-{{ kelas }}">
@@ -195,18 +218,14 @@
         <input id="nama-{{ nilai }}" name="nama" required
                placeholder="mis. Ully Muzakir / ILKOM UBBG">
       </div>
-      <div style="margin-bottom:8px">
-        <label class="f" for="jenis-{{ nilai }}">Jenis</label>
-        <select id="jenis-{{ nilai }}" name="jenis">
-          <option value="dosen" selected>Dosen</option>
-          <option value="prodi">Program studi</option>
-          <option value="pembanding">Pembanding (tidak dinilai)</option>
-        </select>
-      </div>
+      {# Field "Jenis" DIHAPUS dari form (12 Des). Server menurunkannya sendiri:
+         kalau nama ini sudah punya akun lain, jenisnya ikut akun itu; kalau
+         belum, dianggap dosen. Satu orang/prodi memang punya 3 akun (IG/TT/FB),
+         jadi menanyakan jenis tiga kali untuk orang yang sama itu mubazir. #}
       <div style="margin-bottom:10px">
-        <label class="f" for="user-{{ nilai }}">Username {{ label }}</label>
+        <label class="f" for="user-{{ nilai }}">Link profil {{ label }}</label>
         <input id="user-{{ nilai }}" name="username" required
-               placeholder="{{ contoh }}">
+               placeholder="{{ contoh }}" inputmode="url">
       </div>
       <button type="submit" class="tombol plat-{{ nilai }}">
         {{ ikon('cek', 15) }} Tambah akun {{ label }}</button>
@@ -272,8 +291,9 @@
       </select>
     </div>
     <div class="isi-ubah">
-      <label class="f" for="ub-user">Username</label>
-      <input id="ub-user" name="username" value="{{ ubah.username }}">
+      <label class="f" for="ub-user">Link profil</label>
+      <input id="ub-user" name="username" value="{{ ubah.username }}" inputmode="url"
+             placeholder="username polos juga boleh">
     </div>
     <div class="aksi-ubah">
       <button class="kecil" type="submit">{{ ikon('cek', 13) }} Simpan perubahan</button>

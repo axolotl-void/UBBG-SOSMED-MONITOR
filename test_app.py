@@ -725,6 +725,61 @@ for _arg, _harap in _cek_lp:
 cek("link fb: id bukan angka -> None",
     _sm.link_post("facebook", "ilkomubbg", "Cx1a2b3c") is None)
 
+# ---------- jenis akun diturunkan, bukan ditanyakan (12 Des) ----------
+# Form tambah akun tidak lagi punya field "jenis". Server menurunkannya: nama
+# yang sudah punya akun mewarisi jenisnya, nama baru jadi "dosen". Tanpa
+# penurunan ini setiap akun FB/IG baru tercatat "dosen" dan kartu "Akun prodi"
+# di dashboard jadi 0 padahal ada.
+#
+# `appmod.DB` harus DIALIHKAN ke salinan (pola yang sama dengan test platform
+# di bawah). Menyalin file saja tidak cukup: route memakai `appmod.DB`, jadi
+# penulisan tetap masuk ke DB asli.
+_dbjen = DB + ".jenis"
+_sh_j = __import__("shutil")
+_kp_j = appmod.app.test_client()
+masuk_kelola(_kp_j)
+_sh_j.copy(DB, _dbjen)
+try:
+    _ap_j = appmod.DB
+    appmod.DB = _dbjen
+    _kj = appmod.app.test_client()
+    masuk_kelola(_kj)
+    _cj = sqlite3.connect(_dbjen)
+    _sumber = _cj.execute(
+        "select nama from akun where jenis='prodi' group by nama "
+        "having count(*)>1 order by count(*) desc limit 1").fetchone()
+    _cj.close()
+    cek("jenis turunan: ada akun prodi multi-platform untuk diuji", bool(_sumber))
+    if _sumber:
+        _nama_prodi = _sumber[0]
+        _kj.post("/data-dosen", data={
+            "platform": "facebook", "nama": _nama_prodi,
+            "username": "https://www.facebook.com/uji.jenis.prodi"})
+        _cj = sqlite3.connect(_dbjen)
+        _got = _cj.execute(
+            "select jenis from akun where nama=? and platform='facebook'",
+            (_nama_prodi,)).fetchone()
+        _cj.close()
+        cek(f"jenis turunan: akun baru {_nama_prodi[:16]!r} ikut 'prodi'",
+            _got is not None and _got[0] == "prodi", _got)
+
+    # nama yang belum pernah ada -> default 'dosen'
+    _nama_baru = "Nama Uji Belum Pernah Ada"
+    _kj.post("/data-dosen", data={
+        "platform": "facebook", "nama": _nama_baru,
+        "username": "https://www.facebook.com/uji.jenis.baru"})
+    _cj = sqlite3.connect(_dbjen)
+    _got = _cj.execute(
+        "select jenis from akun where nama=? and platform='facebook'",
+        (_nama_baru,)).fetchone()
+    _cj.close()
+    cek("jenis turunan: nama baru -> 'dosen'",
+        _got is not None and _got[0] == "dosen", _got)
+finally:
+    appmod.DB = _ap_j
+    os.path.exists(_dbjen) and os.remove(_dbjen)
+
+
 # ---------- validasi platform saat tambah akun (data-dosen) ----------
 # Dulu platform dari form dipakai mentah: "myspace" tersimpan, muncul di tabel
 # tanpa nama dikenal, dan collector tidak pernah memindainya — akun hilang
