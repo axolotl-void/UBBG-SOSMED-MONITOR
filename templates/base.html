@@ -32,6 +32,10 @@ body{margin:0;background:#e8eaf0}
    halaman (CSS inline menang lebih dulu, lalu ditimpa style.css). */
 .rail{
   width:240px;flex:none;border-radius:24px;
+  /* HARUS sama dengan style.css: rail tidak bergulir, <nav> di dalamnya yang
+     bergulir. Inline ini dimuat SESUDAH style.css sehingga tanpa
+     penyelarasan, `overflow:visible` kembali dan menu terpotong. */
+  overflow:hidden;
   /* HARUS sama dengan style.css: gradien biru->oranye UBBG. Dulu inline
      memakai #202021 sementara style.css memakai --navy, sehingga rail
      berkedip gelap->gradien saat pindah halaman. */
@@ -45,7 +49,9 @@ body{margin:0;background:#e8eaf0}
         color:#a8aaae;font-size:13px}
 .rail a.aktif{background:#fff;color:#1e3a8a}
 .rail a svg{width:21px;height:21px;flex:none}
-.rail nav{display:flex;flex-direction:column;gap:3px;width:100%;align-items:stretch}
+.rail nav{display:flex;flex-direction:column;gap:3px;width:100%;align-items:stretch;
+           min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;
+           padding:2px 0}
 .rail .logo{display:flex;align-items:center;gap:11px;
             margin:0 0 18px;padding:0 4px}
 .rail .logo .lambang{width:38px;height:38px;border-radius:12px;display:grid;
@@ -84,7 +90,10 @@ body{margin:0;background:#e8eaf0}
         height:auto;border-radius:18px 18px 0 0;flex-direction:row;
         justify-content:space-around;padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
   .rail nav{flex-direction:row;justify-content:space-around;gap:0;
-            width:100%;align-items:stretch}
+            width:100%;align-items:stretch;
+            /* tab bar HP: 5 tab muat tanpa gulir. Reset aturan desktop
+               (overflow-y:auto + flex:1) yang akan memotong tab bar. */
+            overflow:visible;flex:0 0 auto;min-height:0;padding:0}
   .rail .logo{display:none}
   .rail a{width:auto;flex:1 1 0;min-width:0;height:46px;padding:0;gap:3px;
           flex-direction:column;justify-content:center;font-size:11px}
@@ -321,6 +330,12 @@ body{margin:0;background:#e8eaf0}
    Pencarian global dihapus 12 Des 2026 (markup, listener, CSS, endpoint),
    jadi di sini tinggal penutup panel notifikasi. */
 (function () {
+  /* Bayangan tepi sidebar saat masih ada isi di luar pandangan.
+     `scrollbar-width:thin` di macOS memakai scrollbar overlay yang BARU
+     MUNCUL saat digulir — jadi menunya terlihat terpotong tanpa tanda apa pun
+     bahwa masih ada di bawah. Bayangan ini penanda yang selalu tampak dan
+     hilang sendiri begitu sudah di ujung. */
+
   // klik di luar menutup panel notifikasi
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.notif')) {
