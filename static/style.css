@@ -24,7 +24,7 @@
   --oranye-tua:#c2410c;      /* oranye untuk teks di atas putih */
   --aksen:#c2410c;
   --aksen-d:#9a3412;
-  --grad-ubbg:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 34%,#7a3ba8 62%,#ea580c 100%);
+  --grad-ubbg:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 30%,#5b2f8e 58%,#b0370c 82%,#c2410c 100%);
   --grad-ubbg-lembut:linear-gradient(120deg,#1e3a8a 0%,#2b4fa8 55%,#f97316 100%);
   --biru:#1e3a8a;
   --biru-muda:#60a5fa;   /* ujung terang garis aksen rail */
@@ -804,33 +804,48 @@ footer a{color:var(--mut)}
   }
   .rail{
     position:fixed;left:0;right:0;bottom:0;top:auto;z-index:60;
-    width:100%;height:auto;border-radius:22px 22px 0 0;
+    /* Dulu 68px + radius 22px: terlalu tinggi & terlalu bulat untuk 5 tab.
+       Sekarang 58px, radius 18px, padding 6px. */
+    width:100%;height:auto;border-radius:18px 18px 0 0;
     flex-direction:row;justify-content:space-around;align-items:center;
-    padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:2px;
+    /* padding atas = bawah (7px). Dengan 6px, pil aktif 46px menempel
+       tepi atas bar ber-radius 18px sehingga sudut pil terpotong. */
+    /* Horizontal 12px (dulu 5px): pil aktif tab pertama hanya berjarak 5px
+       dari tepi layar sehingga sudut luarnya terlihat terpotong. Dengan 12px
+       setiap tab menyisakan ruang napas dari tepi. */
+    padding:7px 12px calc(7px + env(safe-area-inset-bottom));gap:0;
   }
   .rail .logo{display:none}
   .rail nav{flex-direction:row;justify-content:space-around;width:100%;gap:0;
     align-items:stretch}
-  .rail a{width:auto;flex:1 1 0;min-width:0;height:52px;border-radius:12px;
-    padding:0;gap:4px;flex-direction:column;justify-content:center}
+  .rail a{width:auto;flex:1 1 0;min-width:0;height:46px;border-radius:10px;
+    padding:0;gap:3px;flex-direction:column;justify-content:center;
+    font-size:11px}
   /* di HP label DISEMBUNYIKAN: 8 menu berlabel tidak muat di 390px,
      ikon saja + aria-label sudah cukup untuk navigasi bawah */
   .rail a .tip{display:none}
   /* Label pendek di HP. Hanya tab utama yang punya; sisanya masuk sheet. */
-  .rail a .tip-hp{display:block;font-size:9.5px;line-height:1;margin-top:3px;
+  .rail a .tip-hp{display:block;font-size:9px;line-height:1;margin-top:2px;
     letter-spacing:.01em;white-space:nowrap;overflow:hidden;
-    text-overflow:ellipsis;max-width:100%;text-align:center;opacity:.82}
-  .rail a.aktif .tip-hp{opacity:1;font-weight:600}
+    text-overflow:ellipsis;max-width:100%;text-align:center;
+    opacity:.92;font-weight:600}
+  .rail a.aktif .tip-hp{opacity:1;font-weight:700}
+  /* Pil aktif: ring `0 0 0 4px` dari aturan desktop melebarkan pil 8px
+     melampaui slotnya sehingga seolah menembus tepi atas bar. Di HP cukup
+     bayangan lembut + radius lebih kecil. */
+  .rail a.aktif{box-shadow:0 4px 12px -6px rgba(0,0,0,.55);border-radius:10px}
   .rail a svg{flex:none}
   /* di HP rail jadi bottom bar: aksen pindah ke ATAS (bukan samping) */
-  .rail a::before{
-    left:50%;top:0;width:22px;height:3px;
-    transform:translateX(-50%) scaleX(0);
-    background:linear-gradient(90deg,var(--biru-muda),var(--biru));
-  }
+  /* Garis aksen DIHAPUS di tab bar HP. Pil putih aktif sudah menjadi
+     penanda yang jelas; garis 3px di tepi atas pil terbaca sebagai pil
+     yang menembus tepi bar (terukur: pil top=791 = bar top+7, dan garis
+     menempel di y=791). Satu penanda aktif saja lebih bersih. */
+  .rail a::before{display:none}
   .rail a:hover::before{transform:translateX(-50%) scaleX(.6);opacity:.55}
   .rail a.aktif::before{transform:translateX(-50%) scaleX(1);opacity:1}
-  .rail a svg{width:20px;height:20px}
+  /* Ikon 20px + stroke tipis terbaca "rapuh" di atas gradien. 18px dengan
+     stroke 2.1 lebih tegas dan menyisakan ruang untuk label. */
+  .rail a svg{width:18px;height:18px;stroke-width:2.1}
   .rail a .notif{top:5px;right:5px;min-width:15px;height:15px;font-size:9px}
 
   /* Sembunyikan menu yang pindah ke sheet "Lainnya" */
@@ -839,14 +854,23 @@ footer a{color:var(--mut)}
   /* Tab "Lainnya" + sheet. Tanpa JS: <details> yang membuka ke atas. */
   .tab-lain{flex:1 1 0;min-width:0;display:flex;position:relative}
 
+  /* ANGKANYA HARUS SAMA dengan .rail a (tab lain): 46px, radius 10px,
+     gap 3px, font 11px. Dulu 52px/12px/4px — tombol "Lainnya" jadi lebih
+     tinggi dari tab lain dan labelnya (dari aturan terpisah) lebih besar,
+     sehingga terbaca seperti elemen milik sistem lain. */
   .tab-lain>summary{
-    list-style:none;cursor:pointer;flex:1;min-width:0;height:52px;
+    list-style:none;cursor:pointer;flex:1;min-width:0;height:46px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:4px;border-radius:12px;color:inherit;position:relative;
+    gap:3px;border-radius:10px;position:relative;font-size:11px;
+    /* `color` WAJIB eksplisit. Dulu `color:inherit` mewarisi --tx (hitam)
+       dari <nav>, sehingga ikon & label "Lainnya" tampil HITAM di antara
+       empat tab abu terang. Terukur rgb(22,22,23) vs rgb(168,170,174). */
+    color:#a8aaae;
   }
+  .tab-lain>summary .tip-hp{font-size:9px;font-weight:600;opacity:.92}
   .tab-lain>summary::-webkit-details-marker{display:none}
   .tab-lain>summary::marker{content:""}
-  .tab-lain>summary svg{width:20px;height:20px}
+  .tab-lain>summary svg{width:18px;height:18px;stroke-width:2.1}
   /* saat sheet terbuka: tanda samar, BUKAN pil putih penuh — kalau penuh,
      terlihat seperti dua tab aktif sekaligus (Dashboard + Lainnya) */
   .tab-lain[open]>summary{background:#ffffff14;color:#fff}
@@ -871,23 +895,64 @@ footer a{color:var(--mut)}
        diletakkan `bottom:78px`. */
     position:fixed;bottom:78px;left:16px;right:16px;
     margin-inline:auto;max-width:400px;
-    background:var(--navy);border-radius:16px;padding:8px;
-    box-shadow:0 18px 40px -12px rgba(0,0,0,.65);
+    /* Latar gradien UBBG, bukan --navy abu netral: sheet ini keluar DARI tab
+       bar yang bergradien, jadi latar abu membuatnya terlihat seperti panel
+       milik aplikasi lain. Gradiennya lebih gelap dari tab bar supaya panel
+       tetap terbaca sebagai lapisan di atas, bukan sambungan. */
+    background:linear-gradient(158deg in oklch,#14265c 0%,#1e3a8a 46%,#8a2f0a 100%);
+    border:1px solid #ffffff1f;
+    border-radius:20px;padding:6px 8px 10px;
+    box-shadow:0 24px 56px -16px rgba(6,10,30,.72), 0 2px 8px rgba(6,10,30,.3);
     display:flex;flex-direction:column;gap:2px;z-index:70;
+    /* muncul dari bawah, bukan nongol mendadak */
+    animation:sheetNaik .22s cubic-bezier(.2,.9,.3,1) both;
   }
+  @keyframes sheetNaik{
+    from{opacity:0;transform:translateY(14px) scale(.98)}
+    to{opacity:1;transform:none}
+  }
+  /* Pegangan: isyarat visual "ini panel yang bisa ditutup" */
+  .sheet-pegangan{display:block;width:38px;height:4px;border-radius:99px;
+    background:#ffffff40;margin:8px auto 6px}
   .sheet-kepala{display:flex;justify-content:space-between;align-items:center;
-    padding:8px 10px 10px;border-bottom:1px solid #ffffff1a;margin-bottom:4px}
-  .sheet-kepala b{font-size:12.5px;color:#fff}
-  .sheet-kepala .mut{color:#9e9fa3}
-  .sheet-lain a{display:flex;align-items:center;gap:10px;width:100%;
-    height:auto;padding:10px;border-radius:10px;color:#e9eaee;font-size:12.5px}
-  .sheet-lain a svg{width:18px;height:18px;flex:none}
-  .sheet-lain a:hover{background:#ffffff14}
-  .sheet-lain a.aktif{background:#ffffff1f;color:#fff;font-weight:600}
+    padding:2px 6px 10px;border-bottom:1px solid #ffffff1f;margin-bottom:6px}
+  .sheet-kepala b{font-size:13px;color:#fff;letter-spacing:.01em}
+  .sheet-kepala-kanan{display:flex;align-items:center;gap:8px}
+  .sheet-kepala .mut{color:#c3c9dc}
+  .sheet-tutup{display:grid;place-content:center;width:28px;height:28px;
+    border:0;border-radius:9px;background:#ffffff1f;color:#fff;cursor:pointer;
+    padding:0;-webkit-tap-highlight-color:transparent}
+  .sheet-tutup:hover{background:#ffffff33}
+  .sheet-tutup:active{transform:scale(.94)}
+  .sheet-tutup svg{width:15px;height:15px}
+  /* flex-direction:row WAJIB ditulis ulang. `.rail a` di atas menyetel
+     column (untuk tab bar: ikon di atas label), dan `.sheet-lain a` adalah
+     keturunan .rail — jadi ikon di sheet ikut naik ke atas teks. Gejalanya
+     persis sama dengan jebakan `.tok-form{flex-direction:column}` yang
+     membuat ikon tombol token melompat. Terukur sebelum diperbaiki:
+     flexDirection=column, baris 45px dengan ikon 18px di atas label. */
+  .rail .sheet-lain a{display:flex;flex-direction:row;align-items:center;gap:11px;
+    width:100%;height:44px;padding:0 10px;border-radius:11px;
+    color:#eef1f8;font-size:13px;box-sizing:border-box;
+    /* `flex` WAJIB di-reset: `.rail a` di media query ini menyetel
+       flex:1 1 0 (supaya tab bar terbagi rata), dan flex-basis 0 membuat
+       baris sheet menyusut jadi setinggi teks (terukur 20px, harusnya 44px). */
+    flex:0 0 auto}
+  .rail .sheet-lain{overflow-y:auto;overscroll-behavior:contain;
+    max-height:calc(100dvh - 170px)}
+  .rail .sheet-lain a svg{width:19px;height:19px;flex:none;opacity:.92}
+  /* panah kanan: penanda "ini membuka halaman", bukan tombol aksi */
+  .rail .sheet-lain a::after{content:"\203A";margin-left:auto;color:#ffffff59;
+    font-size:15px;line-height:1}
+  .rail .sheet-lain a span{flex:1;text-align:left;min-width:0;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .sheet-lain a:hover{background:#ffffff1a}
+  .sheet-lain a:active{background:#ffffff26}
+  .sheet-lain a.aktif{background:#ffffff26;color:#fff;font-weight:650}
   .sheet-lain a::before{display:none}   /* garis aksen tidak ikut di sheet */
   .sheet-lain a span{flex:1;text-align:left}
-  .notif-datar{background:var(--merah,#c0392b);color:#fff;border-radius:99px;
-    padding:1px 6px;font-size:10px;font-weight:700}
+  .notif-datar{background:#ef4444;color:#fff;border-radius:99px;
+    padding:1px 7px;font-size:10px;font-weight:700}
 
   /* Kartu developer: di HP DISEMBUNYIKAN. Dulu ditampilkan sebagai avatar
      44px, tapi .rail tidak bisa menyusut di bawah min-content sehingga
@@ -900,7 +965,7 @@ footer a{color:var(--mut)}
   /* Tab bar bawah 68px menutupi kartu terakhir: tanpa padding ini, kartu
      "Interaksi"/"Tayangan" tergeser ke bawah navigasi dan tidak bisa digulir
      sampai terlihat. Ditambah safe-area untuk iPhone ber-notch. */
-  .utama{padding-bottom:calc(68px + env(safe-area-inset-bottom, 14px) + 14px)}
+  .utama{padding-bottom:calc(58px + env(safe-area-inset-bottom, 14px) + 14px)}
   /* ruang bawah = tinggi bottom bar + safe area, supaya kartu terakhir
      tidak tertutup navigasi (bug terlihat di screenshot HP) */
   footer{padding-bottom:calc(20px + env(safe-area-inset-bottom))}

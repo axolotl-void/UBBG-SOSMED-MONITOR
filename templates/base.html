@@ -35,7 +35,7 @@ body{margin:0;background:#e8eaf0}
   /* HARUS sama dengan style.css: gradien biru->oranye UBBG. Dulu inline
      memakai #202021 sementara style.css memakai --navy, sehingga rail
      berkedip gelap->gradien saat pindah halaman. */
-  background:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 34%,#7a3ba8 62%,#ea580c 100%);
+  background:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 30%,#5b2f8e 58%,#b0370c 82%,#c2410c 100%);
   display:flex;flex-direction:column;align-items:stretch;gap:6px;
   padding:18px 14px 16px;position:sticky;top:18px;
   height:calc(100vh - 36px);z-index:200;
@@ -76,22 +76,34 @@ body{margin:0;background:#e8eaf0}
 
      Yang harus sama: flex:1 pada tab (bukan width:44px), .bawah disembunyikan,
      .tab-lain tampil, dan .tip-hp tampil. */
-  .shell{flex-direction:column;padding:0 0 calc(84px + env(safe-area-inset-bottom));gap:0}
+  .shell{flex-direction:column;padding:0 0 calc(74px + env(safe-area-inset-bottom));gap:0}
+  /* ANGKANYA HARUS SAMA dengan style.css. Disamakan 12 Des: tab bar 58px
+     (dulu 68px), radius 18px, padding 6px 5px, tab 46px, ikon 18px,
+     label 9px/opacity .92. */
   .rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;
-        height:auto;border-radius:22px 22px 0 0;flex-direction:row;
-        justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+        height:auto;border-radius:18px 18px 0 0;flex-direction:row;
+        justify-content:space-around;padding:7px 12px calc(7px + env(safe-area-inset-bottom))}
   .rail nav{flex-direction:row;justify-content:space-around;gap:0;
             width:100%;align-items:stretch}
   .rail .logo{display:none}
-  .rail a{width:auto;flex:1 1 0;min-width:0;height:52px;padding:0;gap:4px;
-          flex-direction:column;justify-content:center}
+  .rail a{width:auto;flex:1 1 0;min-width:0;height:46px;padding:0;gap:3px;
+          flex-direction:column;justify-content:center;font-size:11px}
+  .rail a svg{width:18px;height:18px;stroke-width:2.1}
   .rail a .tip{display:none}
-  .rail a .tip-hp{display:block;font-size:9.5px;line-height:1;margin-top:3px;
+  .rail a .tip-hp{display:block;font-size:9px;line-height:1;margin-top:2px;
                   max-width:100%;text-align:center;overflow:hidden;
-                  text-overflow:ellipsis;white-space:nowrap;opacity:.82}
+                  text-overflow:ellipsis;white-space:nowrap;opacity:.92;
+                  font-weight:600}
+  .rail a::before{display:none}  /* penanda aktif = pil putih saja */
   .rail a.tab-sisa{display:none}
   .rail .bawah{display:none}
   .tab-lain{display:flex;flex:1 1 0;min-width:0;position:relative}
+  .tab-lain>summary{height:46px;border-radius:10px;gap:3px;font-size:11px;
+                    display:flex;flex-direction:column;align-items:center;
+                    justify-content:center;list-style:none;cursor:pointer;
+                    color:#a8aaae}
+  .tab-lain>summary svg{width:18px;height:18px;stroke-width:2.1}
+  .tab-lain>summary .tip-hp{font-size:9px;font-weight:600;opacity:.92}
   .rail:has(.tab-lain[open]){z-index:60}
 }
 </style>
@@ -152,7 +164,7 @@ body{margin:0;background:#e8eaf0}
          Tanpa JS: <details> + label, jadi tetap bisa dipakai walau skrip
          gagal. Di desktop tombol ini tidak tampil. #}
       <details class="tab-lain" id="sheet-menu">
-        <summary aria-label="Menu lainnya">
+        <summary aria-label="Menu lainnya" aria-haspopup="menu">
           {{ ikon('menu') }}
           <span class="tip-hp" aria-hidden="true">Lainnya</span>
           {% set jml_sisa = menu|length - tab_hp|length %}
@@ -160,9 +172,23 @@ body{margin:0;background:#e8eaf0}
           {% if aktif_sisa %}<span class="notif" aria-hidden="true">•</span>{% endif %}
         </summary>
         <div class="sheet-lain" role="menu">
+          {# Pegangan kecil di atas sheet: memberi tahu bahwa ini panel yang
+             BISA ditutup, bukan halaman baru. Tanpa isyarat ini orang
+             mengira dia sudah pindah halaman dan bingung kenapa tidak bisa
+             kembali. #}
+          <span class="sheet-pegangan" aria-hidden="true"></span>
           <div class="sheet-kepala">
             <b>Menu lainnya</b>
-            <span class="mut kecil">{{ menu|length - tab_hp|length + 1 }} halaman</span>
+            <div class="sheet-kepala-kanan">
+              <span class="mut kecil">{{ menu|length - tab_hp|length + 1 }} halaman</span>
+              {# Tombol tutup eksplisit. <details> bisa ditutup lewat summary,
+                 tapi summary-nya ada di BAWAH sheet — di luar jangkauan mata.
+                 Tombol X di dalam panel membuat jalan keluar terlihat. #}
+              <button type="button" class="sheet-tutup" data-tutup-sheet
+                      aria-label="Tutup menu">
+                {{ ikon('tutup', 16) }}
+              </button>
+            </div>
           </div>
           {% for kunci, tautan, ik, label in menu %}
             {% if kunci not in tab_hp %}
@@ -301,6 +327,51 @@ body{margin:0;background:#e8eaf0}
       document.querySelectorAll('.notif[open]').forEach(d => d.removeAttribute('open'));
     }
   });
+
+  /* Sheet "Lainnya" di tab bar HP.
+     <details> hanya bisa ditutup lewat <summary>-nya sendiri — dan summary
+     itu ada di BAWAH sheet, jadi dari sudut pandang pengguna sheet-nya
+     "tidak bisa ditutup": scrim gelap terlihat bisa diklik padahal tidak
+     melakukan apa pun. Tiga jalan keluar dipasang di sini:
+
+       1. klik/tap di scrim (area gelap di luar panel)
+       2. tombol X di kepala panel
+       3. tombol Escape untuk pengguna keyboard
+
+     Semua lewat atribut `open` pada <details>, jadi tetap memakai mekanisme
+     bawaan browser — tidak ada state kedua yang bisa berbeda. */
+  const sheet = document.getElementById('sheet-menu');
+  if (sheet) {
+    const tutupSheet = () => sheet.removeAttribute('open');
+
+    // 1. scrim adalah ::before milik <details>; klik di situ mendarat pada
+    //    elemen <details> sendiri (bukan anak-anaknya). Jadi: kalau target
+    //    klik adalah <details> itu sendiri DAN posisinya di luar panel,
+    //    berarti yang diklik scrim.
+    document.addEventListener('click', (e) => {
+      if (!sheet.open) return;
+      if (e.target.closest('.sheet-lain')) return;      // klik di panel: biarkan
+      if (e.target.closest('summary')) return;           // summary: biarkan bawaan
+      tutupSheet();
+    });
+
+    // 2. tombol X
+    sheet.querySelectorAll('[data-tutup-sheet]').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.preventDefault(); tutupSheet(); });
+    });
+
+    // 3. Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sheet.open) { tutupSheet(); }
+    });
+
+    // Tutup juga saat tautan di dalam sheet diklik — navigasi penuh akan
+    // memuat ulang halaman, tapi kalau tautan ditangani di sisi klien
+    // (transisi.js) <details> tidak ikut ter-reset.
+    sheet.querySelectorAll('.sheet-lain a').forEach(a => {
+      a.addEventListener('click', () => { setTimeout(tutupSheet, 0); });
+    });
+  }
 })();
 </script>
 <script src="{{ url_for('static', filename='transisi.js') }}" defer></script>
