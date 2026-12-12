@@ -211,14 +211,52 @@
 /* ---------- 12. sorot kursor pada kartu ---------- */
 /* Gradien radial yang mengikuti pointer. Hanya di perangkat ber-pointer
    presisi (JS menambahkan kelas .sorot-aktif). */
-.js .kartu-post{position:relative;isolation:isolate}
-.js .kartu-post .sorot{
-  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;
+/* .kartu-post WAJIB position:relative — .sorot memakai inset:0 untuk menutupi
+   kartu. Saat tidak ada aturan ini (sempat hilang setelah pembungkusan),
+   .sorot jatuh ke position:static dan ukurannya 1240x96 px: gradien melebar
+   ke seluruh baris, bukan di dalam kartu. Terukur sebelum diperbaiki. */
+.js .kartu-post{position:relative !important;isolation:isolate}
+.js .kartu-post .kilau{
+  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
   background:radial-gradient(circle 160px at var(--mx,50%) var(--my,50%),
              #c2410c1f, transparent 70%);
   transition:opacity .3s;
 }
-.js .kartu-post:hover .sorot{opacity:1}
+.js .kartu-post:hover .kilau{opacity:1}
+
+/* ---- tilt spring ----
+   Sudut datang dari JS (variabel --tilt-x / --tilt-y), bukan dari :hover.
+   rotateX memakai sudut NEGATIF: mendongak saat kursor di bawah, karena
+   sumbu X mengikuti arah baca layar. perspective 900px cukup dangkal untuk
+   membuat kedalaman terasa, tanpa membuat tepi kartu melengkung. */
+/* Tilt TIDAK boleh dipasang di .kartu-post: elemen itu sudah memakai
+   transform untuk animasi masuk (translateY), jadi keduanya saling menimpa —
+   terukur: transform kartu terbaca matrix(1,0,0,1,0,22) dan tilt hilang.
+
+   Tapi memasang tilt di .kartu-isi DAN .kartu-media sekaligus juga salah:
+   dua elemen berputar dengan sumbu masing-masing, sehingga gambar keluar dari
+   bingkai kartu dan tepinya terlihat terpotong (dilaporkan saat uji).
+   Solusi: SATU pembungkus (.kartu-miring) yang memutar seluruh isi kartu
+   sebagai satu bidang — bingkai, gambar, dan teks bergerak bersama. */
+.js .kartu-post{
+  perspective:1000px;
+  perspective-origin:50% 50%;
+}
+.js .kartu-post .kartu-miring{
+  display:flex;flex-direction:column;
+  height:100%;width:100%;
+  transform:
+    rotateX(var(--tilt-x, 0deg))
+    rotateY(var(--tilt-y, 0deg));
+  transform-style:preserve-3d;
+  will-change:transform;
+  /* bayangan hanya saat ada tilt, supaya kartu diam tidak terlihat melayang */
+  transition:box-shadow .35s var(--ease);
+}
+.js .kartu-post:hover .kartu-miring{
+  box-shadow:-6px 12px 24px -10px #0e101430;
+}
+
 
 /* ---------- 13. hormati prefers-reduced-motion ---------- */
 @media (prefers-reduced-motion:reduce){
@@ -238,5 +276,5 @@
   .merek-atas:hover .merek-lambang{transform:none}
   .tautan-utama::before{display:none}
   .nav-tautan a::after{transition:none}
-  .js .kartu-post .sorot{display:none}
+  .js .kartu-post .kilau{display:none}
 }

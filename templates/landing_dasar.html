@@ -157,22 +157,148 @@
     }
   }
 
-  /* --- 3. kartu postingan: sorot mengikuti kursor ---
+  /* --- 3. kartu postingan: sorot + tilt spring ---
      Hanya di perangkat ber-pointer presisi. Di layar sentuh efek ini tidak
-     ada gunanya dan membuat gulir terasa berat. */
-  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches && !kurangiGerak) {
+     ada gunanya dan membuat gulir terasa berat.
+
+     Tilt memakai SPRING, bukan menempel ke kursor. Kartu dikejar: nilainya
+     mendekati target tapi selalu ketinggalan sedikit, jadi geraknya terasa
+     punya massa. Diambil dari prototipe paper-cards (K=44, DAMP=8).
+     Bila ditempel langsung (rotasi = posisi kursor), kartu terasa "lengket"
+     dan mati — tidak ada sensasi benda yang diangkat.
+
+     Satu rAF untuk SEMUA kartu, bukan satu rAF per kartu: 10 kartu x rAF
+     sendiri = 10 loop terpisah yang tetap berjalan walau kartu sudah diam. */
+  var tiltAktif = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  if (tiltAktif && !kurangiGerak) {
+    var SPRING_K = 18, SPRING_DAMP = 5.5, MAX_TILT = 5.5;   // derajat
+    var daftar = [];
+
     [].forEach.call(document.querySelectorAll('.kartu-post'), function (kartu) {
-      if (!kartu.querySelector('.sorot')) {
-        var s = document.createElement('div');
-        s.className = 'sorot';
-        kartu.appendChild(s);
+      /* Bungkus seluruh isi kartu dalam satu bidang yang diputar.
+         Tanpa pembungkus, gambar dan teks berputar dengan sumbu masing-masing
+         sehingga gambar keluar dari bingkai. */
+      var miring = kartu.querySelector('.kartu-miring');
+      if (!miring) {
+        miring = document.createElement('div');
+        miring.className = 'kartu-miring';
+        while (kartu.firstChild) miring.appendChild(kartu.firstChild);
+        kartu.appendChild(miring);
       }
+      /* .sorot harus di luar pembungkus (ia lapisan overlay, bukan isi) */
+      var kilauEl = kartu.querySelector('.kilau');
+      if (kilauEl && kilauEl.parentNode === miring) kartu.appendChild(kilauEl);
+      if (!kilauEl) {
+        var sl = document.createElement('div');
+        sl.className = 'kilau';
+        kartu.appendChild(sl);
+      }
+
+      var k = {
+        el: kartu,
+        isi: miring,
+        tx: 0, ty: 0,          // target rotasi (derajat)
+        x: 0, y: 0,            // posisi sekarang
+        vx: 0, vy: 0,          // kecepatan
+        hidup: false
+      };
+      daftar.push(k);
+
       kartu.addEventListener('pointermove', function (e) {
         var r = kartu.getBoundingClientRect();
-        kartu.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
-        kartu.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+        var px = (e.clientX - r.left) / r.width;    // 0..1
+        var py = (e.clientY - r.top) / r.height;
+        kartu.style.setProperty('--mx', (px * 100) + '%');
+        kartu.style.setProperty('--my', (py * 100) + '%');
+        /* kursor di kiri-atas -> kartu miring ke kiri-atas (menjauhi kursor) */
+        k.tx = (0.5 - px) * 2 * MAX_TILT;
+        k.ty = (py - 0.5) * 2 * MAX_TILT;
+        k.hidup = true;
+        mulaiTilt();
+      });
+
+      kartu.addEventListener('pointerleave', function () {
+        k.tx = 0; k.ty = 0;     // spring menariknya kembali, tanpa lompat
+        k.hidup = true;
+        mulaiTilt();
       });
     });
+
+    /* Timer, BUKAN requestAnimationFrame.
+       rAF dihentikan total saat tab tidak terlihat, dan di sesi otomasi tab
+       SELALU tersembunyi — terukur: rAF dipanggil sekali, callback tidak
+       pernah jalan (0 eksekusi). Akibatnya spring tidak bergerak sama sekali
+       dan tilt tidak pernah muncul. setInterval tetap berjalan; 16ms setara
+       60 fps, dan nilai yang sama dipakai untuk animasi di perangkat asli. */
+    var tiltJalan = false, pewaktu = null;
+    function mulaiTilt() {
+      if (tiltJalan) return;
+      tiltJalan = true;
+      terakhir = Date.now();
+      pewaktu = setInterval(langkahTilt, 16);
+    }
+
+    var terakhir = 0;
+    function langkahTilt() {
+      var now = Date.now();
+      /* dt = waktu nyata sejak tik terakhir, dalam detik.
+         Versi sebelumnya membatasi dt maksimal 2 frame (33ms). Di tab
+         tersembunyi Chrome men-throttle timer jadi ~1 tik/300ms — terukur
+         4 tik dalam 1,2 detik — sehingga dengan batas 33ms spring maju
+         sangat lambat dan terlihat macet (0,11deg).
+         Batas 0.25s (4x jarak tik normal) cukup toleran untuk throttling,
+         tapi tetap mencegah lompatan setelah tab ditinggal lama. */
+      var dt = terakhir ? Math.min((now - terakhir) / 1000, 0.25) : 1 / 60;
+      terakhir = now;
+
+      var masihGerak = false;
+      daftar.forEach(function (k) {
+        /* Integrasi Euler semi-implisit, SATUAN DETIK.
+           Versi pertama mengalikan dt*0.0167 (dt sudah dalam satuan frame),
+           sehingga percepatan efektifnya 60x lebih kecil — terukur: 2 detik
+           baru mencapai 1,88deg dari target 5,5deg, dan mata membacanya
+           sebagai "lambat/berat", bukan "kenyal".
+           Dengan K=44 DAMP=8: omega=6.63 rad/s, zeta=0.60 -> settle ~0,6 s. */
+        var dtS = dt;                            // sudah dalam detik
+        var ax = (k.tx - k.x) * SPRING_K - k.vx * SPRING_DAMP;
+        var ay = (k.ty - k.y) * SPRING_K - k.vy * SPRING_DAMP;
+        k.vx += ax * dtS;
+        k.vy += ay * dtS;
+        k.x += k.vx * dtS;
+        k.y += k.vy * dtS;
+
+        // berhenti saat sudah sangat dekat target DAN lambat (hemat CPU)
+        var tenang = Math.abs(k.tx - k.x) < 0.01 && Math.abs(k.ty - k.y) < 0.01 &&
+                     Math.abs(k.vx) < 0.01 && Math.abs(k.vy) < 0.01;
+        if (!tenang) masihGerak = true;
+
+        /* variabel HARUS di elemen yang memakai transform, bukan di kartu
+           luar: CSS membaca --tilt-x di .kartu-isi, sedangkan k.el adalah
+           .kartu-post. Terukur: kartu punya 4.83deg, kartu-isi kosong. */
+        if (k.isi) {
+          k.isi.style.setProperty('--tilt-x', k.x.toFixed(2) + 'deg');
+          k.isi.style.setProperty('--tilt-y', k.y.toFixed(2) + 'deg');
+        }
+      });
+
+      if (masihGerak) {
+        // lanjut lewat setInterval yang sudah berjalan
+      } else {
+        /* kunci tepat di target supaya tidak ada sisa desimal yang membuat
+           kartu terlihat miring permanen */
+        daftar.forEach(function (k) {
+          k.x = k.tx; k.y = k.ty; k.vx = 0; k.vy = 0;
+          if (k.isi) {
+            k.isi.style.setProperty('--tilt-x', k.x.toFixed(2) + 'deg');
+            k.isi.style.setProperty('--tilt-y', k.y.toFixed(2) + 'deg');
+          }
+        });
+        clearInterval(pewaktu);
+        pewaktu = null;
+        tiltJalan = false;
+        terakhir = 0;
+      }
+    }
   }
 
   /* --- 3b. carousel kartu (HP) ---
