@@ -577,9 +577,28 @@
     /* jarak aman 3% viewport antar tepi teks dan kartu pertama */
     var kiri = batas + vw * 0.03;
     var lebar = Math.max(vw * 0.30, vw - kiri);
+    /* JEPIT di dalam hero. Fraksi CSS bagus untuk komposisi, tapi tidak
+       kebal terhadap lebar/tinggi hero yang berubah: kartu terlebar bisa
+       keluar layar walau fraksinya sudah wajar. Dengan penjepitan ini,
+       posisi kartu SELALU utuh berapa pun ukuran layar.
+       Terukur sebelum: kartu 1 terpotong 240px di atas, kartu 5-6 keluar
+       kanan 32-48px. */
+    var atasHero = 0, bawahHero = vh;
+    var hero = document.querySelector('.hero');
+    if (hero) {
+      var hr = hero.getBoundingClientRect();
+      atasHero = hr.top;
+      bawahHero = hr.bottom;
+    }
     kartu.forEach(function (c) {
-      c.bebas.x = kiri + c.px * lebar;
-      c.bebas.y = c.py * vh;
+      var w = c.el.offsetWidth, h2 = c.el.offsetHeight;
+      var x = kiri + c.px * lebar;
+      var y = atasHero + c.py * (bawahHero - atasHero);
+      /* tepi kartu tidak boleh melewati layar */
+      x = Math.max(w / 2 + 4, Math.min(vw - w / 2 - 4, x));
+      y = Math.max(atasHero + h2 / 2 + 6, Math.min(bawahHero - h2 / 2 - 6, y));
+      c.bebas.x = x;
+      c.bebas.y = y;
     });
   }
 

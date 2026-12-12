@@ -534,13 +534,20 @@ body.tangkap-penuh .nav-atas{position:static}
 /* Tujuh kartu, susunan kipas seperti prototipe: kartu tengah besar & tajam
    sebagai fokus, kartu tepi mengecil dan blur. --x diukur pada RUANG KARTU
    (tepi teks..tepi layar), bukan seluruh viewport. */
-.sebar-0{width:9%;  --x:.02; --y:.06; --rot:-3.5deg; --kabur:1.8px; --op:.88}
-.sebar-1{width:17%; --x:.36; --y:.04; --rot:2.0deg;  --kabur:0px;   --op:1}
-.sebar-2{width:12%; --x:.16; --y:.48; --rot:-2.0deg; --kabur:0px;   --op:1}
-.sebar-3{width:10%; --x:.55; --y:.50; --rot:1.4deg;  --kabur:1.0px; --op:.92}
-.sebar-4{width:8%;  --x:.76; --y:.16; --rot:-1.6deg; --kabur:1.4px; --op:.85}
-.sebar-5{width:11%; --x:.88; --y:.52; --rot:2.6deg;  --kabur:2.0px; --op:.72}
-.sebar-6{width:9%;  --x:1.00; --y:.30; --rot:-2.4deg; --kabur:2.6px; --op:.65}
+/* Sebaran dirancang agar SEMUA kartu utuh di dalam hero.
+   Batas: sumbu x 0..1 (0 = tepi teks, 1 = tepi kanan layar), sumbu y 0..1
+   (0 = atas hero, 1 = bawah hero). Kartu terlebar 17% — jadi --x maksimal
+   0,915 supaya tepi kanannya tidak melewati layar, dan --y minimal 0,10
+   supaya tepi atasnya tidak terpotong.
+   Versi sebelumnya memakai --y .04 pada kartu 17% -> terpotong 240px di atas,
+   dan --x .88/.1.00 pada kartu lebar -> keluar layar 32-48px. */
+.sebar-0{width:9%;  --x:.03; --y:.10; --rot:-3.5deg; --kabur:1.8px; --op:.88}
+.sebar-1{width:17%; --x:.32; --y:.13; --rot:2.0deg;  --kabur:0px;   --op:1}
+.sebar-2{width:12%; --x:.14; --y:.50; --rot:-2.0deg; --kabur:0px;   --op:1}
+.sebar-3{width:10%; --x:.50; --y:.48; --rot:1.4deg;  --kabur:1.0px; --op:.92}
+.sebar-4{width:8%;  --x:.72; --y:.16; --rot:-1.6deg; --kabur:1.4px; --op:.85}
+.sebar-5{width:11%; --x:.83; --y:.50; --rot:2.6deg;  --kabur:2.0px; --op:.72}
+.sebar-6{width:9%;  --x:.90; --y:.26; --rot:-2.4deg; --kabur:2.6px; --op:.65}
 
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
