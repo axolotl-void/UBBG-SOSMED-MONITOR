@@ -201,8 +201,12 @@ def summary():
     # hanya mengubah config.json sementara skor tetap dihitung dengan bobot
     # lama sampai server di-restart.
     cfg_segar()
-    if not os.path.exists(DB):
-        return {"kosong": True}
+    # DB belum ada (pindah server, restore gagal, DB terhapus) BUKAN alasan
+    # mengembalikan dict cacat. Dulu di sini `return {"kosong": True}` — dict
+    # tanpa kunci "platform"/"bobot"/"kpi" — sehingga pemanggil meledak dengan
+    # KeyError 'platform' dan pengguna melihat traceback Werkzeug raksasa untuk
+    # masalah sepele. Sekarang DB dibuat kosong (skema penuh, nol baris); semua
+    # halaman tampil dengan angka 0 dan satu pesan "belum ada data".
     c = db.buka_siap(DB)
     c.row_factory = sqlite3.Row
 

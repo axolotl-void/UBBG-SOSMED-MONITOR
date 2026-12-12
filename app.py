@@ -617,7 +617,51 @@ def _perhatian_bertanda(daftar):
     return hasil
 
 
+def _konteks_kosong(aktif, d):
+    """Konteks minimal saat DB belum ada — bentuknya HARUS sama dengan yang
+    dihasilkan konteks() normal, karena template memakai kunci yang sama.
+
+    Kenapa tidak biarkan 500 saja: pengguna melihat traceback Werkzeug raksasa
+    untuk masalah sepele ("berkas DB belum ada"). Halaman yang tampil dengan
+    angka nol + satu pesan jauh lebih bisa ditindaklanjuti.
+    """
+    nol = {"post": 0, "relevan": 0, "post_periode": 0, "likes": 0, "comments": 0,
+           "shares": 0, "views": 0, "pmb": 0, "total_post": 0, "total_likes": 0,
+           "total_comments": 0, "total_views": 0, "total_shares": 0,
+           "platform": [], "kelengkapan": [0, 0], "skor": None,
+           "status": "Belum dinilai", "warna": "abu", "skala_bar": 1,
+           "bobot_pakai": 0, "jumlah_kontribusi": 0, "komponen": {},
+           "bobot": {}, "nilai_mentah": {}}
+    return {
+        "d": d, "aktif": aktif, "kosong_db": True,
+        "pengguna": {"user": session.get("user", ""), "nama": session.get("nama", ""),
+                     "peran": session.get("peran", "")},
+        "perhatian_kartu": [], "jumlah_perhatian": 0, "jumlah_baru": 0,
+        "warna_status": chart.WARNA_STATUS, "warna_log": chart.WARNA_LOG,
+        "nada": chart.NADA, "inisial_warna": {}, "hashtags": smod.CFG["hashtags"],
+        "k": {}, "spark": {}, "ok": 0, "ada_tiktok": False,
+        "platform_konten": [], "donut_platform": "", "chart_warna": chart.WARNA_PLATFORM,
+        "total_platform": 0, "komposisi": [], "donut_bobot": "",
+        "tren": "", "tren_hp": "", "rincian": {}, "parts": [],
+        "dosen": [], "peringkat": [], "log": [], "tags": [], "perhatian": [],
+        "post_semua": [], "bobot": {}, "target": {}, "ambang": smod.CFG["ambang"],
+        "kualitas": {},
+    }
+
+
 def konteks(aktif, d):
+    # Jaring pengaman: summary() mengembalikan {"kosong": True} kalau file DB
+    # belum ada, dan dict itu TIDAK punya kunci "platform"/"bobot"/"dosen".
+    # Dulu hasilnya KeyError 'platform' -> halaman 500 bertumpuk traceback,
+    # padahal penyebabnya cuma "DB belum ada". Sekarang halaman tetap tampil
+    # dengan angka nol dan satu pesan yang bisa ditindaklanjuti.
+    if d.get("kosong") or "platform" not in d:
+        # DB belum ada / belum bisa dibuka. summary() mengembalikan
+        # {"kosong": True} dan dict itu tidak punya kunci "platform", "bobot",
+        # "dosen", "kpi". Jangan menebak isinya satu per satu: beri dict
+        # LENGKAP berisi nilai nol supaya template tetap bisa dirender tanpa
+        # KeyError baru di tempat lain.
+        return _konteks_kosong(aktif, d)
     parts = [(p["nama"], p["post"],
               chart.WARNA_PLATFORM.get(p["nama"].lower(),
                                        chart.PALET[i % len(chart.PALET)]))

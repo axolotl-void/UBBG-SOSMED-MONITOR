@@ -55,8 +55,16 @@ def siapkan(db=None):
 
 
 def buka_siap(db=None):
-    """`buka()` + jaminan skema ada. Pemeriksaan hanya sekali per jalur."""
+    """`buka()` + jaminan skema ada.
+
+    Cache `_SIAP` diperiksa ulang ke berkasnya: kalau DB dihapus (atau diganti
+    dengan salinan kosong) setelah pernah dibuka, jalur itu tetap tercatat
+    "sudah siap" padahal skemanya sudah tidak ada — hasilnya
+    "no such table: akun" pada SEMUA halaman. Cek `exists()` murah, jadi
+    dilakukan tiap panggilan.
+    """
     jalur = os.path.abspath(db or DB)
-    if jalur not in _SIAP:
+    if jalur not in _SIAP or not os.path.exists(jalur):
+        _SIAP.discard(jalur)
         siapkan(jalur)
     return buka(jalur)

@@ -725,6 +725,41 @@ for _arg, _harap in _cek_lp:
 cek("link fb: id bukan angka -> None",
     _sm.link_post("facebook", "ilkomubbg", "Cx1a2b3c") is None)
 
+# ---------- DB hilang: halaman harus tetap 200, bukan traceback ----------
+# Dulu: summary() mengembalikan {"kosong": True} tanpa kunci "platform", lalu
+# konteks() melakukan d["platform"] -> KeyError 'platform' -> halaman 500
+# dengan traceback Werkzeug raksasa. Pemicunya sepele: berkas DB belum ada
+# (pindah server, restore gagal, DB terhapus). Sekarang DB dibuat kosong dan
+# semua halaman tetap bisa dibuka dengan angka nol.
+#
+# `_SIAP` di db.py menyimpan jalur yang skemanya sudah dibuat; tanpa validasi
+# ke berkas, menghapus DB setelah pernah dibuka membuat semua halaman 500
+# "no such table: akun". Dua bug ini diuji bersama karena pemicunya sama.
+_dir_k = __import__("tempfile").mkdtemp()
+_db_k = os.path.join(_dir_k, "hilang.db")
+__import__("shutil").copy(DB, _db_k)      # punya akun kaprodi untuk login
+_ap_k = appmod.DB
+try:
+    appmod.DB = _db_k
+    _kk = appmod.app.test_client()
+    masuk_kelola(_kk)                      # daftarkan sesi
+    cek("db hilang: prasyarat — DB ada sebelum dihapus",
+        _kk.get("/dashboard").status_code == 200)
+    os.remove(_db_k)                       # SESUDAH pernah dibuka -> uji _SIAP
+    _gagal = []
+    for _u in ["/dashboard", "/kinerja", "/platform", "/target", "/data-dosen",
+               "/status", "/laporan", "/postingan", "/pengaturan"]:
+        _r = _kk.get(_u)
+        if _r.status_code != 200:
+            _gagal.append(f"{_u}={_r.status_code}")
+    cek("db hilang: semua halaman tetap 200", not _gagal, " ".join(_gagal))
+    cek("db hilang: dashboard tidak menampilkan KeyError",
+        b"KeyError" not in _kk.get("/dashboard").data)
+finally:
+    appmod.DB = _ap_k
+    __import__("shutil").rmtree(_dir_k, ignore_errors=True)
+
+
 # ---------- jenis akun diturunkan, bukan ditanyakan (12 Des) ----------
 # Form tambah akun tidak lagi punya field "jenis". Server menurunkannya: nama
 # yang sudah punya akun mewarisi jenisnya, nama baru jadi "dosen". Tanpa
