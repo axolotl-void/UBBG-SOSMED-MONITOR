@@ -127,6 +127,11 @@ def schema(c):
         platform text, post_id text, akun_id int, posted_at text, caption text,
         tipe text, relevan int default 0, relevan_manual int, tags text,
         link text,
+        -- `thumb`: URL thumbnail MEDIA ASLI dari respons scraper. Dipakai
+        -- halaman landing publik supaya kartunya bergambar — bukan gambar
+        -- tempelan. NULL berarti platform itu tidak memberi thumbnail.
+        -- `thumb_alt`: teks alternatif (awal caption) untuk aksesibilitas.
+        thumb text, thumb_alt text,
         primary key(platform, post_id));
     create table if not exists metrik(
         platform text, post_id text, captured_at text,
@@ -156,6 +161,10 @@ def schema(c):
     kol_post = {r[1] for r in c.execute("pragma table_info(post)")}
     if "link" not in kol_post:
         c.execute("alter table post add column link text")
+    if "thumb" not in kol_post:
+        c.execute("alter table post add column thumb text")
+    if "thumb_alt" not in kol_post:
+        c.execute("alter table post add column thumb_alt text")
 
 
 def kualitas_isi(periode, nama, butir_lolos, oleh="admin"):
@@ -318,15 +327,23 @@ def main():
                     if hidden:
                         likes = None
                     hit = norm_tags(x.get("caption"), tags)
-                    c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags)
-                                 values(?,?,?,?,?,?,?,?)
+                    # Thumbnail = displayUrl MEDIA ASLI dari Apify. Jangan
+                    # pakai gambar stok: kartu landing harus benar-benar post
+                    # yang dipantau. caption dipakai sebagai teks alt awal.
+                    thumb = x.get("displayUrl") or x.get("thumbnailUrl")
+                    alt = (x.get("caption") or "").strip().replace("\n", " ")[:140]
+                    c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags,thumb,thumb_alt)
+                                 values(?,?,?,?,?,?,?,?,?,?)
                                  on conflict(platform,post_id) do update set
                                    akun_id=excluded.akun_id,
                                    posted_at=excluded.posted_at,
                                    caption=excluded.caption, tags=excluded.tags,
-                                   relevan=max(post.relevan, excluded.relevan)""",
+                                   relevan=max(post.relevan, excluded.relevan),
+                                   thumb=coalesce(excluded.thumb, post.thumb),
+                                   thumb_alt=coalesce(excluded.thumb_alt, post.thumb_alt)""",
                               ("instagram", x.get("shortCode"), aid, x.get("timestamp"),
-                               x.get("caption") or "", x.get("type"), 1 if hit else 0, ",".join(hit)))
+                               x.get("caption") or "", x.get("type"), 1 if hit else 0,
+                               ",".join(hit), thumb, alt))
                     c.execute("""insert or replace into metrik
                                  (platform,post_id,captured_at,likes,comments,views,shares,like_disembunyikan)
                                  values(?,?,?,?,?,?,?,?)""",
@@ -428,16 +445,23 @@ def main():
                     tipe = "Foto"
                 else:
                     tipe = "Tidak diketahui"
-                c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags,link)
-                             values(?,?,?,?,?,?,?,?,?)
+                # Thumbnail: `thumbnail` pada elemen media pertama yang punya.
+                med = it.get("media") or []
+                thumb = next((m.get("thumbnail") for m in med
+                              if isinstance(m, dict) and m.get("thumbnail")), None)
+                alt = (it.get("text") or "").strip().replace("\n", " ")[:140]
+                c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags,link,thumb,thumb_alt)
+                             values(?,?,?,?,?,?,?,?,?,?,?)
                              on conflict(platform,post_id) do update set
                                akun_id=excluded.akun_id,
                                posted_at=excluded.posted_at,
                                caption=excluded.caption, tags=excluded.tags,
                                relevan=max(post.relevan, excluded.relevan),
-                               link=coalesce(excluded.link, post.link)""",
+                               link=coalesce(excluded.link, post.link),
+                               thumb=coalesce(excluded.thumb, post.thumb),
+                               thumb_alt=coalesce(excluded.thumb_alt, post.thumb_alt)""",
                           ("facebook", str(pid), aid, tgl, it.get("text") or "",
-                           tipe, 1 if hit else 0, ",".join(hit), link))
+                           tipe, 1 if hit else 0, ",".join(hit), link, thumb, alt))
                 # `comment = None` BUKAN "0 komentar" — aktor tidak
                 # mengembalikan jumlah komentar untuk halaman publik. Simpan
                 # NULL supaya dashboard menampilkan "—", bukan angka palsu.
@@ -492,15 +516,25 @@ def main():
                     dilewati_tua += 1
                     continue
                 hit = norm_tags(it.get("text"), tags)
-                c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags)
-                             values(?,?,?,?,?,?,?,?)
+                # clockworks memberi `covers` (dict) atau coverUrl langsung.
+                cover = it.get("coverUrl")
+                if not cover:
+                    cs = it.get("covers") or {}
+                    cover = (cs.get("default") or cs.get("originCover")
+                             or cs.get("dynamicCover")) if isinstance(cs, dict) else None
+                alt = (it.get("text") or "").strip().replace("\n", " ")[:140]
+                c.execute("""insert into post(platform,post_id,akun_id,posted_at,caption,tipe,relevan,tags,thumb,thumb_alt)
+                             values(?,?,?,?,?,?,?,?,?,?)
                              on conflict(platform,post_id) do update set
                                akun_id=excluded.akun_id,
                                posted_at=excluded.posted_at,
                                caption=excluded.caption, tags=excluded.tags,
-                               relevan=max(post.relevan, excluded.relevan)""",
+                               relevan=max(post.relevan, excluded.relevan),
+                               thumb=coalesce(excluded.thumb, post.thumb),
+                               thumb_alt=coalesce(excluded.thumb_alt, post.thumb_alt)""",
                           ("tiktok", pid, aid, waktu_iso(it.get("createTime")),
-                           it.get("text") or "", "Video", 1 if hit else 0, ",".join(hit)))
+                           it.get("text") or "", "Video", 1 if hit else 0,
+                           ",".join(hit), cover, alt))
                 c.execute("""insert or replace into metrik
                              (platform,post_id,captured_at,likes,comments,views,shares,like_disembunyikan)
                              values(?,?,?,?,?,?,?,0)""",

@@ -725,6 +725,42 @@ for _arg, _harap in _cek_lp:
 cek("link fb: id bukan angka -> None",
     _sm.link_post("facebook", "ilkomubbg", "Cx1a2b3c") is None)
 
+# ---------- landing page publik ----------
+# "/" dulu langsung melempar ke login, jadi pengunjung hanya melihat kotak
+# sandi. Sekarang "/" menampilkan ringkasan publik dan HARUS bisa dibuka tanpa
+# sesi. Test ini mengunci dua hal: bisa diakses tanpa login, dan tidak
+# membocorkan menu internal.
+_kl = appmod.app.test_client()
+_rl = _kl.get("/")
+cek("landing: '/' dapat dibuka tanpa login", _rl.status_code == 200, _rl.status_code)
+_halaman = _rl.data.decode("utf-8", "ignore")
+cek("landing: tidak ada sidebar internal", 'class="rail"' not in _halaman)
+cek("landing: tidak membocorkan menu Data Dosen",
+    "Data Dosen" not in _halaman.replace('href="/login"', ""))
+cek("landing: ada tombol Masuk", "/login" in _halaman)
+cek("landing: tidak menampilkan sandi/token", "sandi" not in _halaman.lower()
+    or "kata sandi" not in _halaman.lower())
+
+# Tiga kartu postingan: jumlahnya tidak boleh lebih dari 3, dan tidak boleh
+# ada post yang sama muncul dua kali (join metrik dulu menghasilkan 3 kartu
+# identik karena satu post punya beberapa baris metrik).
+import re as _re
+_src = _halaman
+_jml_kartu = _src.count('class="kartu-post')
+cek("landing: maksimal 3 kartu post", _jml_kartu <= 3, _jml_kartu)
+_post_id = _re.findall(r'/p/([A-Za-z0-9_-]{5,})/', _src) + \
+           _re.findall(r'/video/(\d+)', _src)
+cek("landing: tidak ada post duplikat di kartu",
+    len(_post_id) == len(set(_post_id)), _post_id)
+
+# Data panel hero memakai summary() yang sama -> angka harus konsisten
+with appmod.app.app_context():
+    _dl = summary()
+cek("landing: angka konten sama dengan summary",
+    str(_dl["kpi"]["konten_semua_akun"]) in _halaman,
+    _dl["kpi"]["konten_semua_akun"])
+
+
 # ---------- collector Facebook ----------
 # FB memakai aktor apify/facebook-posts-scraper. Yang diuji di sini adalah
 # bagian yang TIDAK butuh kredit API: pemilihan akun dari DB, bentuk URL, dan

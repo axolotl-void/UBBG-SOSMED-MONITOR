@@ -1,0 +1,142 @@
+{# Kerangka landing page: TANPA sidebar, TANPA tab bar.
+   Halaman publik tidak boleh membocorkan menu internal — pengunjung hanya
+   melihat brand, navigasi atas sederhana, dan tombol Masuk. #}
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block judul %}UBBG Monitoring{% endblock %} — UBBG Monitoring</title>
+<meta name="theme-color" content="#12234f">
+<meta name="description" content="Pemantauan kinerja media sosial dosen dan program studi FSTIK, Universitas Bina Bangsa Getsempena.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+<link rel="icon" href="{{ url_for('static', filename='logo-ubbg.svg') }}">
+</head>
+<body class="landing">
+
+<header class="nav-atas">
+  <a class="merek-atas" href="/">
+    <span class="merek-lambang"><img src="{{ url_for('static', filename='logo-ubbg.svg') }}" alt=""></span>
+    <span class="merek-teks"><b>UBBG</b><small>Monitoring</small></span>
+  </a>
+  <nav class="nav-tautan" aria-label="Navigasi halaman">
+    <a href="#postingan">Postingan</a>
+    <a href="#cara">Cara kerja</a>
+  </nav>
+  <a class="nav-masuk" href="/login">Masuk</a>
+</header>
+
+<main>
+{% block isi %}{% endblock %}
+</main>
+
+<footer class="kaki">
+  <div class="kaki-isi">
+    <div>
+      <b>UBBG Monitoring</b><br>
+      <span class="mut">FSTIK · Program Studi Ilmu Komputer<br>
+      Universitas Bina Bangsa Getsempena</span>
+    </div>
+    <div class="kaki-kanan">
+      <span class="mut">Sumber data: Apify — Instagram Profile Scraper,
+        TikTok Scraper, Facebook Posts Scraper</span><br>
+      <span class="mut">Angka yang belum tersedia ditandai <b>—</b>, bukan 0.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Animasi masuk + hitung angka.
+   Semua efek dimatikan kalau pengguna memilih "kurangi gerak"; tanpa JS pun
+   konten tetap tampil karena kelas .muncul hanya menyembunyikan elemen
+   SETELAH html diberi kelas .js (lihat landing.css). */
+(function () {
+  var html = document.documentElement;
+  html.classList.add('js');
+
+  var kurangiGerak = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* --- 1. muncul saat masuk viewport --- */
+  var calon = [].slice.call(document.querySelectorAll('.muncul'));
+  if (kurangiGerak || !('IntersectionObserver' in window)) {
+    calon.forEach(function (e) { e.classList.add('tampil'); });
+  } else {
+    var io = new IntersectionObserver(function (masuk) {
+      masuk.forEach(function (m) {
+        if (!m.isIntersecting) return;
+        var tunda = parseFloat(getComputedStyle(m.target)
+                   .getPropertyValue('--tunda')) || 0;
+        setTimeout(function () { m.target.classList.add('tampil'); }, tunda * 1000);
+        io.unobserve(m.target);
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
+    calon.forEach(function (e) { io.observe(e); });
+
+    /* JARING PENGAMAN. IntersectionObserver tidak menyala kalau tab tidak
+       aktif (document.hidden) — dan di kondisi itu SELURUH halaman tetap
+       opacity:0, artinya konten hilang sama sekali. Terbukti saat pengujian
+       otomasi: tab latar membuat 17 elemen tak pernah muncul.
+       Setelah 1,6 detik, apa pun yang belum tampil dipaksa tampil. Animasi
+       tetap jadi untuk pengunjung sungguhan; kegagalan JS/observer tidak
+       pernah menyembunyikan isi. */
+    setTimeout(function () {
+      calon.forEach(function (e) { e.classList.add('tampil'); });
+    }, 1600);
+  }
+
+  /* --- 2. angka hero naik dari 0 --- */
+  var angka = [].slice.call(document.querySelectorAll('[data-hitung]'));
+  if (!kurangiGerak && angka.length) {
+    angka.forEach(function (el, i) {
+      var target = parseInt(el.dataset.hitung, 10);
+      if (!isFinite(target) || target <= 0) { el.textContent = '0'; return; }
+      var mulai = null, durasi = 1500;
+      var format = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+      var langkah = function (now) {
+        if (mulai === null) mulai = now;
+        var t = Math.min(1, (now - mulai) / durasi);
+        var p = 1 - Math.pow(1 - t, 3);
+        el.textContent = format(Math.round(target * p));
+        if (t < 1) requestAnimationFrame(langkah);
+        else el.textContent = format(target);
+      };
+      setTimeout(function () { requestAnimationFrame(langkah); }, 500 + i * 110);
+    });
+  }
+
+  /* --- 3. kartu postingan: sorot mengikuti kursor ---
+     Hanya di perangkat ber-pointer presisi. Di layar sentuh efek ini tidak
+     ada gunanya dan membuat gulir terasa berat. */
+  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches && !kurangiGerak) {
+    [].forEach.call(document.querySelectorAll('.kartu-post'), function (kartu) {
+      kartu.addEventListener('pointermove', function (e) {
+        var r = kartu.getBoundingClientRect();
+        kartu.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+        kartu.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+      });
+    });
+  }
+
+  /* --- 4. parallax halus pada cahaya hero --- */
+  var cahaya = document.querySelector('.hero-cahaya');
+  if (cahaya && !kurangiGerak) {
+    var vargil = false;
+    window.addEventListener('scroll', function () {
+      if (vargil) return;
+      vargil = true;
+      requestAnimationFrame(function () {
+        var y = window.scrollY;
+        if (y < 900) cahaya.style.transform = 'translate3d(0,' + (y * 0.14) + 'px,0)';
+        var vargil = false;
+      });
+    }, { passive: true });
+  }
+})();
+</script>
+{% block skrip %}{% endblock %}
+</body>
+</html>

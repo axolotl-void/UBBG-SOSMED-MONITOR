@@ -20,7 +20,7 @@ import chart
 import kredensial
 import notif
 import summary as smod
-from summary import DB, HERE, summary
+from summary import DB, HERE, link_post, summary
 
 app = Flask(__name__)
 # kunci sesi: dipakai untuk login & flash. WAJIB diganti di produksi via env.
@@ -164,7 +164,9 @@ def periksa_csrf():
 #
 # `favicon` WAJIB di sini: browser memintanya sebelum pengguna masuk. Kalau
 # ikut dialihkan ke /login, halaman login sendiri tampil tanpa ikon.
-BEBAS_LOGIN = {"login", "static", "favicon"}
+# `landing` ikut bebas: itu halaman publik. Tanpa ini, "/" mengalihkan ke
+# login lagi dan halaman publiknya tidak pernah terlihat.
+BEBAS_LOGIN = {"landing", "login", "static", "favicon"}
 
 
 @app.before_request
@@ -773,6 +775,129 @@ def data_akun():
 
 # ---------------- halaman ----------------
 @app.route("/")
+def landing():
+    """Halaman publik sebelum login.
+
+    Kenapa dipisah dari dashboard: "/" dulu langsung melempar ke login, jadi
+    pengunjung (calon mahasiswa, tamu, pimpinan) hanya melihat kotak sandi.
+    Sekarang "/" menampilkan ringkasan publik; login jadi aksi di kanan atas.
+
+    Tiga kartu postingan memakai data ASLI dari tabel `post`. Kalau tidak ada
+    post ber-thumbnail, bagian itu menampilkan keadaan kosong yang jujur —
+    bukan gambar contoh.
+    """
+    d = summary()
+    kartu = []
+    try:
+        konek = db.buka_siap(DB)
+        konek.row_factory = sqlite3.Row
+        # Pilih post yang punya thumbnail DAN berasal dari akun yang dinilai.
+        # Urutan: interaksi tertinggi lebih dulu, supaya kartu menampilkan
+        # yang paling relevan, bukan yang kebetulan terbaru.
+        baris = konek.execute("""
+            select p.platform, p.post_id, p.caption, p.tipe, p.link, p.thumb,
+                   p.thumb_alt, p.posted_at, a.nama, a.username, a.jenis,
+                   m.likes, m.comments, m.views
+            from post p
+            join akun a on a.id = p.akun_id
+            -- HANYA metrik TERBARU per post. Tabel metrik menyimpan satu
+            -- baris per pemindaian, jadi join langsung menghasilkan 3 baris
+            -- untuk post yang sudah dipindai 3x -> tiga kartu berisi post
+            -- yang SAMA di landing page (terbukti: 3 kartu Keperawatan
+            -- identik). Korelasi max(captured_at) memilih yang terakhir.
+            left join metrik m on m.post_id = p.post_id
+                 and m.platform = p.platform
+                 and m.captured_at = (select max(m2.captured_at) from metrik m2
+                                      where m2.post_id = p.post_id
+                                        and m2.platform = p.platform)
+            where p.thumb is not null and p.thumb <> ''
+              and coalesce(a.jenis,'dosen') <> 'pembanding'
+            order by (coalesce(m.likes,0) + coalesce(m.comments,0)*3
+                      + coalesce(m.views,0)*0.02) desc
+            limit 3
+        """).fetchall()
+        LABEL = {"instagram": "Instagram", "tiktok": "TikTok", "facebook": "Facebook"}
+        WARNA = {"instagram": "#c2410c", "tiktok": "#111827", "facebook": "#1877F2"}
+        for r in baris:
+            cap = (r["caption"] or "").strip().replace("\n", " ")
+            kartu.append({
+                "platform": r["platform"],
+                "platform_label": LABEL.get(r["platform"], r["platform"]),
+                "warna": WARNA.get(r["platform"], "#1e3a8a"),
+                "nama": r["nama"], "username": r["username"],
+                "caption": (cap[:180] + "…") if len(cap) > 180 else cap,
+                "thumb": r["thumb"], "thumb_alt": r["thumb_alt"],
+                "tipe": r["tipe"],
+                "link": r["link"] or link_post(r["platform"], r["username"], r["post_id"]) or "#",
+                "likes": r["likes"], "comments": r["comments"], "views": r["views"],
+                "tanggal": (r["posted_at"] or "")[:10],
+            })
+        konek.close()
+    except Exception:
+        # Landing TIDAK BOLEH 500 hanya karena data belum siap.
+        kartu = []
+
+    k = d.get("kpi") or {}
+    angka = [
+        {"label": "Akun dipantau", "nilai": k.get("akun_dosen", 0) + k.get("akun_prodi", 0),
+         "ket": "dosen & program studi"},
+        {"label": "Konten bulan ini", "nilai": k.get("konten_semua_akun", 0),
+         "ket": "semua platform"},
+        {"label": "Interaksi", "nilai": k.get("interaksi", 0),
+         "ket": "like · komentar · share"},
+    ]
+    langkah = [
+        {"judul": "Diambil dari platformnya",
+         "isi": "Collector membaca profil publik Instagram, TikTok, dan halaman "
+                "Facebook lewat Apify. Tidak ada angka yang diketik manual."},
+        {"judul": "Disaring hashtag resmi",
+         "isi": "Hanya post dengan hashtag resmi program studi yang dihitung "
+                "sebagai konten relevan; sisanya tetap tercatat sebagai volume."},
+        {"judul": "Dinilai dengan bobot terbuka",
+         "isi": "Konten, jangkauan, engagement, kualitas, dan promosi PMB punya "
+                "bobot yang bisa diubah pimpinan — bukan skor kotak hitam."},
+    ]
+    # Panel kanan hero: peringkat 3 teratas + komposisi platform.
+    # Sumbernya summary() yang sama dengan dashboard, jadi tidak ada angka
+    # yang bisa berbeda antara halaman publik dan halaman internal.
+    WARNA_ORANG = ["#c2410c", "#5b2f8e", "#1e3a8a"]
+    peringkat = []
+    for i, x in enumerate((d.get("dosen") or [])[:3]):
+        skor = x.get("skor")
+        if skor is None:
+            continue
+        peringkat.append({
+            "nama": x["nama"],
+            "post": x.get("total_post", x.get("post", 0)),
+            "relevan": x.get("relevan", 0),
+            "skor": ("%.1f" % skor).replace(".", ","),
+            "warna": WARNA_ORANG[i % len(WARNA_ORANG)],
+        })
+
+    # Komposisi platform menampilkan KETIGA platform, termasuk yang 0.
+    # Dulu platform tanpa post dilewati, sehingga paragraf hero yang menyebut
+    # "Instagram, TikTok, dan Facebook" tidak cocok dengan grafiknya (FB tidak
+    # pernah muncul). Menampilkan 0% lebih jujur daripada menyembunyikannya.
+    WARNA_PLAT = {"instagram": "#c2410c", "tiktok": "#0f766e", "facebook": "#1877F2"}
+    LABEL_PLAT = {"instagram": "Instagram", "tiktok": "TikTok", "facebook": "Facebook"}
+    total_plat = sum(p.get("post", 0) for p in (d.get("platform") or []))
+    komposisi = []
+    for p in (d.get("platform") or []):
+        n = p.get("post", 0)
+        komposisi.append({
+            "nama": LABEL_PLAT.get(p["nama"], p["nama"]),
+            "post": n,
+            "persen": round(n / total_plat * 100) if total_plat else 0,
+            "warna": WARNA_PLAT.get(p["nama"], "#94a3b8"),
+        })
+
+    return render_template(
+        "landing.html", kartu=kartu, angka=angka, langkah=langkah,
+        peringkat=peringkat, komposisi=komposisi,
+        periode=(d.get("periode") or ""),
+        snapshot=(d.get("snapshot") or None))
+
+
 @app.route("/dashboard")
 def dashboard():
     d = summary()
