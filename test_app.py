@@ -764,6 +764,16 @@ cek("landing: tidak ada kartu tanpa gambar", _src.count("media-kosong") == 0,
 # itulah yang terbaca sebagai "menimpa". Sekarang hanya gather.
 cek("landing: kanvas 3D sudah tidak ada", 'id="kartu3d"' not in _src)
 cek("landing: skrip kartu3d sudah tidak dimuat", "kartu3d.js" not in _src)
+# ---------- barisan kartu tidak boleh menimpa grid IG ----------
+# Baris kartu position:fixed dan diam di layar; grid IG datang dari bawah.
+# Tanpa pemberedupan berbasis posisi grid, baris menutupi 60-70% atas
+# thumbnail setiap kartu grid. Terukur sebelum: baris 87-288 di atas grid -17.
+_js2 = "".join(_re.findall(r"<script>(.*?)</script>", _src, _re.S))
+cek("landing: baris memudar berdasarkan posisi grid",
+    "__pudar" in _js2, "tidak ada pemberedupan")
+cek("landing: baris ditaruh di 38% layar",
+    "vh * 0.38" in _js2, "posisi baris berubah")
+
 cek("landing: seksi panggung sudah tidak ada", 'class="bagian panggung"' not in _src)
 # data kartu tetap dikirim untuk sebaran (dipakai .sebar)
 cek("landing: data sebaran terkirim",

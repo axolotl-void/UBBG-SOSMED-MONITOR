@@ -563,7 +563,10 @@
        ikut berubah tiap scroll — kartu naik bersama halaman (terukur top
        -217 lalu -1017, hilang ke atas) padahal justru harus diam.
        Konstanta membuat baris benar-benar paten selama seksi aktif. */
-    var yBaris = vh * 0.52;
+    /* Baris ditaruh lebih tinggi: 0,38 layar. Dengan 0,52 judul seksi
+       berakhir di 43 sedangkan baris mulai 350 — celah 307px terbaca sebagai
+       ruang kosong yang rusak. 0,38 membuat celah ~90px. */
+    var yBaris = vh * 0.38;
 
     /* total lebar baris setelah penyesuaian, lalu mulai dari kiri-tengah */
     var totalBaris = lebarPx * n + totalGap;
@@ -642,6 +645,30 @@
     var rise = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.55)));
     var sisa = Math.min(vh, r.bottom) / vh;      // 1 penuh .. 0 habis
     var fall = Math.min(1, Math.max(0, sisa / 0.55));
+
+    /* Barisan kartu (fixed, diam di ~52% layar) akan MENUTUPI grid IG yang
+       datang dari bawah — terukur menutupi 60-70% atas thumbnail setiap
+       kartu. Jadi begitu tepi atas grid mendekati baris, barisan dibubarkan
+       lebih dulu. Ini yang membuat transisi "baris -> grid" tidak bertumpuk. */
+    var grid = document.querySelector('.pemicu-baris .kartu-grid');
+    if (grid) {
+      var gt = grid.getBoundingClientRect().top;
+      var barisBawah = vh * 0.38 + vh * 0.16;   // tepi bawah baris di layar
+
+      /* Satu aturan untuk seluruh transisi, bukan dua syarat terpisah.
+         Sebelumnya ada zona mati: jeda sudah 0 (baris harus bubar) tapi
+         __kartuKeluar belum true (grid belum lewat -10%vh), sehingga kartu
+         tetap terlihat pada opasitas penuh MENIMPA grid — terukur baris
+         87-288 di atas grid -17.
+
+         Sekarang opacity diturunkan langsung oleh posisi grid: penuh saat
+         grid masih di bawah baris, nol begitu grid mencapai baris. Tidak ada
+         rentang di mana kartu terlihat sementara grid sudah di bawahnya. */
+      var jarak = gt - barisBawah;               // >0 grid masih di bawah
+      window.__pudar = Math.min(1, Math.max(0, jarak / (vh * 0.18)));
+      window.__kartuKeluar = window.__pudar <= 0.001;
+      fall *= window.__pudar;
+    }
     return rise * fall;
   }
 
@@ -798,7 +825,12 @@
       /* saat berbaris: hilangkan blur, opasitas penuh — baris harus terbaca */
         var kabur = c.kabur * tenang;
         c.el.style.setProperty('--kabur', kabur.toFixed(2) + 'px');
-        c.el.style.opacity = (c.op + (1 - c.op) * e).toFixed(3);
+        /* Opacity: c.op..1 saat baris, dan 0 hanya bila seksi sudah LEWAT
+           (grid keluar dari layar ke atas). Jangan pakai gather==0 sebagai
+           syarat hilang: di hero gather juga 0, dan kartu harus tetap
+           terlihat bertebaran di sana. */
+        var opAkhir = c.op + (1 - c.op) * e;
+        c.el.style.opacity = (opAkhir * (window.__pudar === undefined ? 1 : window.__pudar)).toFixed(3);
       }
     }
   }, JEDA);
