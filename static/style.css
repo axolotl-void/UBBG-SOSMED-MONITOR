@@ -564,7 +564,28 @@ a:hover{text-decoration:underline}
 .spark{display:block}
 
 /* ---------- tabel ---------- */
-.tabel-bungkus{overflow-x:auto;margin:0 -6px}
+/* Tabel lebar (861px) di HP (344px) memang digulir horizontal — itu desain.
+   Masalahnya dulu tidak ada isyarat apa pun, jadi kolom terpotong terbaca
+   sebagai layout rusak. Bayangan di tepi kanan memberi tahu "masih ada isi
+   di samping". */
+.tabel-bungkus{overflow-x:auto;margin:0 -6px;
+  background:
+    linear-gradient(to right, #fff 30%, #ffffff00) left / 24px 100% no-repeat local,
+    linear-gradient(to left,  #fff 30%, #ffffff00) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, #00000014, #00000000) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, #00000014, #00000000) right / 10px 100% no-repeat scroll}
+@media (max-width:760px){
+  .tabel-bungkus{-webkit-overflow-scrolling:touch}
+}
+/* Isyarat "geser" sebagai elemen markup (bukan ::after). ::after diletakkan
+   SESUDAH tabel di dalam kontainer yang digulir, jadi muncul di dasar tabel
+   — di luar layar, tidak pernah terlihat. Elemen terpisah di atas tabel
+   selalu tampak. */
+.petunjuk-geser{display:none}
+@media (max-width:760px){
+  .petunjuk-geser{display:flex;align-items:center;gap:6px;margin:0 2px 8px;
+    font-size:10px;font-weight:650;color:#5b6470;letter-spacing:.02em}
+}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
 th{
   font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);

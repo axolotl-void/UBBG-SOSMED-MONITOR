@@ -71,6 +71,69 @@
 @media (prefers-reduced-motion:reduce){
   .pt{transition:none}
 }
+
+/* ---------- grid 3 kartu platform ---------- */
+/* `.grid.sama` = 2 kolom, sehingga 3 kartu menyisakan lubang selebar satu
+   kartu di kanan bawah. Grid ini 3 kolom sama rata di desktop, turun ke 1
+   kolom di HP. align-items:stretch membuat tinggi kartu SERAGAM walau teks
+   bantuan di dalamnya berbeda panjang. */
+.grid-kartu-plat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;align-items:stretch;margin-bottom:14px}
+.grid-kartu-plat > .kaca{display:flex;flex-direction:column;margin:0}
+.grid-kartu-plat > .kaca form{display:flex;flex-direction:column;flex:1}
+.grid-kartu-plat > .kaca form .tombol{margin-top:auto}
+@media (max-width:1100px){
+  .grid-kartu-plat{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:760px){
+  .grid-kartu-plat{grid-template-columns:1fr;gap:12px}
+}
+
+/* ---------- kartu per platform (12 Des) ---------- */
+/* Garis tepi atas berwarna brand: kartu IG/TikTok/FB bisa dibedakan sekilas
+   tanpa membaca judulnya. Warna brand TIDAK ikut tema UBBG — itu identitas
+   pihak ketiga, sama seperti donut platform. */
+.kartu-plat{border-top:3px solid var(--kartu-warna,#1e3a8a)}
+.kartu-pt-ig{--kartu-warna:#DD2A7B}
+.kartu-pt-tt{--kartu-warna:#111827}
+.kartu-pt-fb{--kartu-warna:#1877F2}
+.kartu-plat-kepala h2{display:flex;align-items:center;gap:9px}
+.lambang-plat{display:grid;place-content:center;width:28px;height:28px;
+  border-radius:9px;background:var(--kartu-warna);color:#fff;flex:none}
+.lambang-plat svg{width:16px;height:16px}
+/* Ketiga tombol memakai pola yang SAMA: gradien dua stop searah. Dulu IG dan
+   TikTok bergradien sementara FB solid biru — tiga tombol bersebelahan dengan
+   dua bahasa visual berbeda terbaca sebagai tiga komponen dari sumber lain. */
+.tombol.plat-instagram{background:linear-gradient(135deg,#F58529 0%,#DD2A7B 100%);
+  border-color:transparent;color:#fff}
+.tombol.plat-tiktok{background:linear-gradient(135deg,#111827 0%,#25F4EE 100%);
+  border-color:transparent;color:#062a2a}
+.tombol.plat-facebook{background:linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%);
+  border-color:transparent;color:#fff}
+.tombol.plat-instagram:hover,.tombol.plat-tiktok:hover,.tombol.plat-facebook:hover{
+  filter:brightness(1.08);color:#fff}
+
+/* ---------- saringan platform tabel akun ---------- */
+.saring-plat-akun{padding:0 2px 12px;display:flex;align-items:center;gap:10px;
+  flex-wrap:wrap}
+.saring-plat-akun .tombol-grup{display:flex;gap:6px;flex-wrap:wrap}
+.saring-plat-akun .pilih-plat{display:inline-flex;align-items:center;gap:6px;
+  padding:6px 11px;border-radius:99px;border:1.5px solid #e2e4ea;background:#f9fbff;
+  color:#5d5e60;font-size:12px;font-weight:650;text-decoration:none;transition:all .18s ease}
+.saring-plat-akun .pilih-plat:hover{border-color:#cecfd5;background:#fff}
+.saring-plat-akun .pilih-plat svg{width:15px;height:15px}
+.saring-plat-akun .jml{background:#eceef5;color:#5b6470;border-radius:99px;
+  padding:0 6px;font-size:10px;font-weight:700;min-width:16px;text-align:center}
+.saring-plat-akun .pilih-plat.on{color:#fff;border-color:transparent}
+.saring-plat-akun .pilih-plat.on .jml{background:#ffffff33;color:#fff}
+.saring-plat-akun .pilih-plat.on:not(.plat-instagram):not(.plat-tiktok):not(.plat-facebook){
+  background:#1e3a8a}
+.saring-plat-akun .pilih-plat.on.plat-instagram{background:linear-gradient(135deg,#F58529,#DD2A7B 55%,#5b2a86)}
+.saring-plat-akun .pilih-plat.on.plat-tiktok{background:#0f0f10}
+.saring-plat-akun .pilih-plat.on.plat-facebook{background:#1877F2}
+@media (max-width:760px){
+  .saring-plat-akun .pilih-plat{font-size:11px;padding:5px 9px}
+}
 </style>
 {% endblock %}
 
@@ -78,7 +141,8 @@
 <div class="kepala">
   <div>
     <h1>Data <em>dosen</em></h1>
-    <div class="sub">{{ akun|length }} akun terpantau ·
+    <div class="sub">{{ akun|length }} akun terpantau{% if f_platform %}
+      <b>· {{ {'instagram':'Instagram','tiktok':'TikTok','facebook':'Facebook'}[f_platform] }}</b>{% endif %} ·
       {{ akun|selectattr('terverifikasi')|list|length }} terverifikasi</div>
   </div>
   <div class="aksi">
@@ -95,74 +159,51 @@
   </div>
 </div>
 
-<div class="grid sama">
+<div class="grid-kartu-plat">
   {% if boleh_kelola %}
-  <div class="kaca">
-    <div class="panel-kepala"><h2>Tambah akun</h2></div>
+  {# TIGA kartu terpisah, satu per platform (12 Des). Dulu satu kartu dengan
+     radio platform + satu kartu impor massal. Impor massal dihapus atas
+     permintaan klien: format CSV-nya (nama,instagram,tiktok) tidak punya
+     kolom jenis/facebook, sehingga akun prodi hasil impor tercatat sebagai
+     dosen dan tidak bisa diberi akun FB. Form tetap POST ke /data-dosen
+     dengan `platform` tersembunyi, jadi server tidak perlu diubah. #}
+  {% set KARTU = [
+      ('instagram', 'Instagram', 'pt-ig', 'mis. ully.muzakir'),
+      ('tiktok',    'TikTok',    'pt-tt', 'mis. ullymuzakir'),
+      ('facebook',  'Facebook',  'pt-fb', 'mis. ilkom-ubbg'),
+  ] %}
+  {% for nilai, label, kelas, contoh in KARTU %}
+  <div class="kaca kartu-plat kartu-{{ kelas }}">
+    <div class="panel-kepala kartu-plat-kepala">
+      <h2><span class="lambang-plat">{{ ikon(nilai, 17) }}</span>{{ label }}</h2>
+    </div>
     <form method="post" action="/data-dosen">
-      <div style="margin-bottom:10px">
-        <label class="f" for="nama">Nama dosen / prodi</label>
-        <input id="nama" name="nama" required placeholder="mis. Ully Muzakir / ILKOM UBBG">
+      <input type="hidden" name="platform" value="{{ nilai }}">
+      <div style="margin-bottom:8px">
+        <label class="f" for="nama-{{ nilai }}">Nama dosen / prodi</label>
+        <input id="nama-{{ nilai }}" name="nama" required
+               placeholder="mis. Ully Muzakir / ILKOM UBBG">
       </div>
-      {# Jenis WAJIB dipilih, bukan disimpulkan dari nama: "ILKOM UBBG" juga
-         punya dua akun, sama seperti dosen. Tanpa penanda ini, kartu "akun
-         dosen" vs "akun prodi" di dashboard hanya bisa ditebak. #}
-      <div style="margin-bottom:10px">
-        <label class="f" for="jenis">Jenis</label>
-        <select id="jenis" name="jenis">
+      <div style="margin-bottom:8px">
+        <label class="f" for="jenis-{{ nilai }}">Jenis</label>
+        <select id="jenis-{{ nilai }}" name="jenis">
           <option value="dosen" selected>Dosen</option>
           <option value="prodi">Program studi</option>
           <option value="pembanding">Pembanding (tidak dinilai)</option>
         </select>
       </div>
       <div style="margin-bottom:10px">
-        <label class="f" for="username">Username</label>
-        <input id="username" name="username" required
-               placeholder="username, @username, atau tempel URL profil">
+        <label class="f" for="user-{{ nilai }}">Username {{ label }}</label>
+        <input id="user-{{ nilai }}" name="username" required
+               placeholder="{{ contoh }}">
       </div>
-      {# Platform: 3 tombol, bukan dropdown. Dropdown butuh 2 klik (buka lalu
-         pilih) dan menyembunyikan pilihan. Radio + label = satu klik, dan
-         warna tombol yang aktif mengikuti warna brand platform itu. #}
-      <fieldset class="pilih-plat">
-        <legend class="f">Platform</legend>
-        <div class="plat-tombol">
-          <input type="radio" name="platform" id="p-ig" value="instagram" checked>
-          <label for="p-ig" class="pt pt-ig">
-            {{ ikon('instagram', 17) }}<span>Instagram</span>
-          </label>
-
-          <input type="radio" name="platform" id="p-tt" value="tiktok">
-          <label for="p-tt" class="pt pt-tt">
-            {{ ikon('tiktok', 17) }}<span>TikTok</span>
-          </label>
-
-          <input type="radio" name="platform" id="p-fb" value="facebook">
-          <label for="p-fb" class="pt pt-fb">
-            {{ ikon('facebook', 17) }}<span>Facebook</span>
-          </label>
-        </div>
-      </fieldset>
-      <button type="submit">{{ ikon('cek', 15) }} Tambah akun</button>
-      <div class="huruf" style="margin-top:10px">Tidak perlu password atau OAuth.
-        Cukup username publik. Akun private tidak terbaca.</div>
+      <button type="submit" class="tombol plat-{{ nilai }}">
+        {{ ikon('cek', 15) }} Tambah akun {{ label }}</button>
+      <div class="huruf" style="margin-top:9px">Cukup username publik atau URL
+        profil. Tidak perlu password. Akun private tidak terbaca.</div>
     </form>
   </div>
-  {% endif %}
-
-  {% if boleh_kelola %}
-  <div class="kaca">
-    <div class="panel-kepala"><h2>Impor massal</h2>
-      <span class="kecil mut">nama,instagram,tiktok</span></div>
-    <form method="post" action="/data-dosen/impor">
-      <textarea name="csv" rows="6" spellcheck="false"
-        placeholder="Ully Muzakir,ully.muzakir,ullymuzakir&#10;Lili Kasmini,prof.lili.kasmini,prof.lili.kasmini&#10;Ahmad Nasriadi,,ahmad_nasriadi"></textarea>
-      <div style="margin-top:12px"><button class="aksen" type="submit">
-        {{ ikon('cek', 15) }} Impor</button></div>
-      <div class="huruf" style="margin-top:10px">Satu dosen satu baris. Kolom username boleh berisi
-        username atau URL profil. Kosongkan kolom kalau tidak punya akun di platform itu. Header <code>nama,instagram,tiktok</code> boleh ikut,
-        akan dilewati. Baris ganda diabaikan.</div>
-    </form>
-  </div>
+  {% endfor %}
   {% endif %}
 </div>
 
@@ -170,6 +211,30 @@
   <div class="panel-kepala">
     <h2>Akun terpantau</h2>
     <span class="kecil mut">akun yang belum terverifikasi punya tombol “Tandai benar” — klik setelah memastikan akun itu memang milik dosennya</span>
+  </div>
+
+  {# Saringan platform (12 Des): 4 tautan, bukan dropdown — sama polanya
+     dengan Link Postingan. Nilai saringan dibawa lewat query string supaya
+     tetap bekerja tanpa JavaScript dan bisa di-bookmark. #}
+  {% set plat_ada = akun_semua|map(attribute='platform')|list %}
+  <div class="saring-baris saring-plat-akun">
+    <span class="saring-label">Platform</span>
+    <div class="tombol-grup" role="group" aria-label="Saring platform akun">
+      <a href="/data-dosen{{ '?ubah=' ~ ubah.id if ubah else '' }}"
+         class="pilih-plat{{ ' on' if not f_platform else '' }}"
+         {% if not f_platform %}aria-current="true"{% endif %}>
+        {{ ikon('platform', 15) }} <span>Semua</span>
+        <span class="jml">{{ akun_semua|length }}</span>
+      </a>
+      {% for nilai, label in [('instagram','Instagram'),('tiktok','TikTok'),('facebook','Facebook')] %}
+      <a href="/data-dosen?platform={{ nilai }}"
+         class="pilih-plat plat-{{ nilai }}{{ ' on' if f_platform == nilai else '' }}"
+         {% if f_platform == nilai %}aria-current="true"{% endif %}>
+        {{ ikon(nilai, 15) }} <span>{{ label }}</span>
+        <span class="jml">{{ plat_ada|select('equalto', nilai)|list|length }}</span>
+      </a>
+      {% endfor %}
+    </div>
   </div>
 
   {# Panel Ubah: tampil hanya saat ?ubah=<id> dibuka dari tombol baris.
@@ -207,6 +272,10 @@
   </form>
   {% endif %}
 
+  {# Isyarat bahwa tabel bisa digeser. Tabel selebar 861px di layar 344px
+     memang digulir horizontal (overflow-x:auto); tanpa petunjuk, kolom yang
+     terpotong terbaca sebagai layout rusak. #}
+  <div class="petunjuk-geser" aria-hidden="true">geser ke samping untuk lihat kolom lain &rarr;</div>
   <div class="tabel-bungkus">
     <table>
       <thead><tr><th>Dosen</th><th>Platform</th><th>Username</th>

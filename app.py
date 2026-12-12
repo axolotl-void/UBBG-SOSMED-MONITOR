@@ -883,7 +883,15 @@ def data_dosen():
     # sebelumnya 'data-dosen' -> tidak ada item sidebar yang aktif
     k = konteks("dosen", summary())
     akun, per_dosen = data_akun()
-    k["akun"] = akun
+    # Saringan platform di tabel "Akun terpantau" (12 Des). Disaring di sini,
+    # bukan di template: jumlah di tombol saringan harus dihitung dari daftar
+    # PENUH, sedangkan tabel menampilkan yang tersaring.
+    f_platform = (request.args.get("platform") or "").strip().lower()
+    if f_platform not in ("instagram", "tiktok", "facebook"):
+        f_platform = ""
+    k["f_platform"] = f_platform
+    k["akun_semua"] = akun
+    k["akun"] = [a for a in akun if a["platform"] == f_platform] if f_platform else akun
     k["per_dosen"] = per_dosen
     # Form tambah/hapus disembunyikan untuk peran yang tidak berhak, supaya
     # tombol yang pasti ditolak tidak dipajang.

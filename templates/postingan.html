@@ -49,6 +49,11 @@
   background:linear-gradient(135deg,#25F4EE 0%,#0F0F14 46%,#FE2C55 100%);
   box-shadow:0 8px 18px -11px #0f0f14cc;
 }
+/* tombol platform yang belum punya data: tetap bisa diklik, tapi diredupkan
+   supaya jelas bahwa hasilnya kosong — bukan tombol mati yang membingungkan */
+.pilih-plat.kosong{opacity:.62}
+.pilih-plat.kosong .plat-kosong{background:#eceef5;color:#5b6470;border-radius:99px;
+  padding:0 5px;font-size:9.5px;font-weight:700;margin-left:2px}
 .pilih-plat.plat-facebook.on{
   background:linear-gradient(135deg,#1877F2 0%,#0B5ED7 100%);
   box-shadow:0 8px 18px -11px #1877f2cc;
@@ -120,11 +125,19 @@
          {% if not f_platform %}aria-current="true"{% endif %}>
         {{ ikon('platform', 15) }} <span>Semua</span>
       </a>
-      {% for p in daftar_platform %}
+      {# Tiga platform SELALU ditampilkan, bukan hanya yang punya post.
+         `daftar_platform` diambil dari data, jadi Facebook tidak pernah muncul
+         sebelum ada post FB — padahal tombolnya yang diminta klien. Facebook
+         tetap ditampilkan dengan jumlah 0 sampai collector FB menyala;
+         mengkliknya menghasilkan "Tidak ada hasil", bukan halaman rusak. #}
+      {% set ada_plat = daftar_platform|map('lower')|list %}
+      {% for p, nama in [('instagram','Instagram'),('tiktok','TikTok'),('facebook','Facebook')] %}
       <a href="{{ url_saring(platform=p, tag=f_tag, dosen=f_dosen, akun=f_akun) }}"
-         class="pilih-plat plat-{{ p|lower }}{{ ' on' if f_platform == p else '' }}"
-         {% if f_platform == p %}aria-current="true"{% endif %}>
-        {{ ikon(p|lower, 15) }} <span>{{ p|capitalize }}</span>
+         class="pilih-plat plat-{{ p }}{{ ' on' if f_platform == p else '' }}{{ ' kosong' if p not in ada_plat else '' }}"
+         {% if f_platform == p %}aria-current="true"{% endif %}
+         {% if p not in ada_plat %}title="Belum ada akun Facebook yang dipantau"{% endif %}>
+        {{ ikon(p, 15) }} <span>{{ nama }}</span>
+        {% if p not in ada_plat %}<span class="plat-kosong" aria-hidden="true">0</span>{% endif %}
       </a>
       {% endfor %}
     </div>
