@@ -759,6 +759,25 @@ cek("landing: tidak ada kartu tanpa gambar", _src.count("media-kosong") == 0,
 # tidak valid JSON -> skrip berhenti tanpa pesan; (3) jumlah kartu di data
 # tidak sama dengan jumlah berkas gambar.
 cek("landing: kanvas kartu 3D ada", 'id="kartu3d"' in _src)
+
+# Refresh di tengah halaman tidak boleh mendaratkan pengunjung di seksi 02.
+# Dua hal yang harus benar:
+#   (1) scrollRestoration = 'manual' dipasang di <head>, bukan di akhir body
+#       (Chrome memulihkan posisi SEBELUM skrip akhir body jalan);
+#   (2) body tidak boleh overflow-x:hidden — itu menjadikan body wadah gulir
+#       sehingga posisi tidak bisa dipulihkan dan scrollTo() menggantung.
+_heads = _src.split("</head>")[0]
+_landing_css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "static/landing.css"), encoding="utf-8").read()
+# buang komentar dulu: kalimat penjelasan memuat "overflow-x:hidden" dan
+# membuat tes gagal padahal propertinya sudah benar
+_css_tanpa_komentar = _re.sub(r"/\*.*?\*/", "", _landing_css, flags=_re.S)
+cek("landing: scrollRestoration manual di <head>",
+    "scrollRestoration" in _heads, "tidak ada di head")
+cek("landing: body tidak overflow-x hidden",
+    "overflow-x:hidden" not in _css_tanpa_komentar, "masih hidden")
+cek("landing: body pakai overflow-x clip",
+    "overflow-x:clip" in _css_tanpa_komentar, "belum clip")
 cek("landing: skrip kartu3d dimuat",
     "kartu3d.js" in _src, "kartu3d.js")
 _kanvas = _re.search(r'data-kartu="([^"]+)"', _src)

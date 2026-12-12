@@ -6,6 +6,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+{# Chrome memulihkan posisi scroll saat refresh (scrollRestoration = 'auto').
+   Akibatnya menekan F5 di tengah halaman mendaratkan pengunjung di seksi 02,
+   bukan di hero — terasa seperti "diarahkan ke halaman kedua". Ini juga
+   menyebabkan animasi masuk kartu berjalan mundur: kartu muncul dari bawah
+   padahal pengunjung sudah jauh di bawah.
+   Dipasang di <head>, BUKAN di akhir body: Chrome memulihkan posisi sebelum
+   skrip di akhir body sempat jalan. #}
+<script>
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+</script>
 <title>{% block judul %}UBBG Monitoring{% endblock %} — UBBG Monitoring</title>
 <meta name="theme-color" content="#12234f">
 <meta name="description" content="Setiap post dosen dan program studi di Instagram, TikTok, dan Facebook diambil langsung dari platformnya, lalu dinilai dengan bobot yang bisa diperiksa.">
@@ -52,6 +62,12 @@
 (function () {
   var html = document.documentElement;
   html.classList.add('js');
+  /* Paksa mulai dari puncak halaman. Tautan jangkar tetap dihormati:
+     kalau URL punya #seksi, biarkan browser melompat ke sana. */
+  if (!location.hash) {
+    if (history.scrollRestoration) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+  }
 
   var kurangiGerak = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;

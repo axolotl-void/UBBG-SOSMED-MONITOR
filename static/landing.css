@@ -41,7 +41,13 @@ body.landing{
   background:var(--kertas);
   color:var(--tinta);
   -webkit-font-smoothing:antialiased;
-  overflow-x:hidden;
+  /* clip, BUKAN hidden. `overflow-x:hidden` membuat body menjadi wadah
+     gulir sendiri, sehingga scroll tidak dimiliki <html>: posisi gulir tidak
+     bisa dipulihkan saat refresh, dan scrollTo() menggantung. Dengan clip,
+     pemotongan horizontal tetap terjadi tanpa mengubah pemilik gulir.
+     (Pelajaran yang sama sudah tercatat di catatan Eve: overflow-x:hidden
+     mematikan position:sticky.) */
+  overflow-x:clip;
   font-feature-settings:"ss01","cv11";
 }
 
