@@ -148,6 +148,20 @@ def link_post(platform, username, post_id):
         if not re.fullmatch(r"[A-Za-z0-9_.]{2,40}", user):
             return None
         return f"https://www.tiktok.com/@{user}/video/{pid}"
+    if platform == "facebook":
+        # FB tidak punya shortcode seperti IG. ID postingan berupa angka panjang
+        # dan URL kanonisnya /{id} maupun /permalink.php?story_fbid=…&id=…
+        # Dua bentuk ini yang paling tahan lama; bentuk /{username}/posts/{id}
+        # sering butuh login. Username boleh ID numerik (/profile.php) atau
+        # nama halaman — keduanya valid di jalur /{user}/posts/{id}.
+        user = str(username or "").strip()
+        if re.fullmatch(r"\d{5,}", pid):
+            if re.fullmatch(r"\d{5,}", user):
+                return f"https://www.facebook.com/permalink.php?story_fbid={pid}&id={user}"
+            if re.fullmatch(r"[A-Za-z0-9._-]{3,80}", user):
+                return f"https://www.facebook.com/{user}/posts/{pid}"
+            return f"https://www.facebook.com/{pid}"
+        return None
     return None
 
 

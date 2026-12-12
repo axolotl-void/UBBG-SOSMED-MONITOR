@@ -677,6 +677,54 @@ for _masuk, _kata in _tolak:
     cek(f"tolak: {_masuk[:34]!r} ({_kata})",
         _u is None and _kata in _ket, _ket)
 
+# Facebook punya TIGA bentuk URL profil yang sah; ketiganya harus jadi satu
+# username bersih. Sebelum ini hanya /namahalaman yang diterima, sehingga akun
+# kampus ber-URL /profile.php?id=… (bentuk paling umum untuk akun lama) ditolak
+# mentah-mentah dengan pesan "URL tidak dikenali".
+_kasus_fb = [
+    ("https://www.facebook.com/ilkom-ubbg", "ilkom-ubbg"),
+    ("https://m.facebook.com/ubbg.official", "ubbg.official"),
+    ("https://facebook.com/profile.php?id=100063512345678", "100063512345678"),
+    ("https://www.facebook.com/profile.php?id=100063512345678&ref=page",
+     "100063512345678"),
+    ("https://www.facebook.com/people/ILKOM-UBBG/100063512345678/",
+     "100063512345678"),
+]
+for _masuk, _harap in _kasus_fb:
+    _u, _ = _ai.username_dari(_masuk, platform="facebook")
+    cek(f"fb url: {_masuk[:44]!r} -> {_harap}", _u == _harap, _u)
+
+# Path FB yang bukan profil harus tetap ditolak walau bentuknya mirip.
+for _masuk in ["https://www.facebook.com/groups/12345",
+               "https://www.facebook.com/watch/?v=123"]:
+    _u, _ket = _ai.username_dari(_masuk, platform="facebook")
+    cek(f"fb tolak: {_masuk[:44]!r}", _u is None, _ket)
+
+# Platform silang: URL Instagram yang ditempel di kartu Facebook dulu lolos dan
+# tersimpan sebagai akun Facebook berisi username IG — collector FB lalu mencari
+# halaman yang tidak ada. Sekarang ditolak dengan pesan yang menunjuk kartunya.
+_u, _ket = _ai.username_dari("https://www.instagram.com/ilkomubbg", platform="facebook")
+cek("platform silang: IG di kartu FB ditolak", _u is None and "Instagram" in _ket, _ket)
+_u, _ket = _ai.username_dari("https://www.tiktok.com/@ilkomubbg", platform="facebook")
+cek("platform silang: TikTok di kartu FB ditolak", _u is None and "TikTok" in _ket, _ket)
+
+# Link postingan Facebook: ID numerik -> /permalink.php bila akun berupa ID,
+# /{user}/posts/{id} bila akun berupa nama halaman.
+import summary as _sm
+_cek_lp = [
+    (("facebook", "ilkomubbg", "10151234567890123"),
+     "https://www.facebook.com/ilkomubbg/posts/10151234567890123"),
+    (("facebook", "100063512345678", "10151234567890123"),
+     "https://www.facebook.com/permalink.php?story_fbid=10151234567890123"
+     "&id=100063512345678"),
+]
+for _arg, _harap in _cek_lp:
+    _got = _sm.link_post(*_arg)
+    cek(f"link fb: {_arg[1][:18]} -> {_harap[-24:]}", _got == _harap, _got)
+# ID non-numerik (shortcode IG) tidak sah untuk Facebook -> None, bukan URL ngawur.
+cek("link fb: id bukan angka -> None",
+    _sm.link_post("facebook", "ilkomubbg", "Cx1a2b3c") is None)
+
 # ---------- validasi platform saat tambah akun (data-dosen) ----------
 # Dulu platform dari form dipakai mentah: "myspace" tersimpan, muncul di tabel
 # tanpa nama dikenal, dan collector tidak pernah memindainya — akun hilang

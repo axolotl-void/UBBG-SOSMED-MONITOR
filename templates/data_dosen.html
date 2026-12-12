@@ -167,12 +167,23 @@
      kolom jenis/facebook, sehingga akun prodi hasil impor tercatat sebagai
      dosen dan tidak bisa diberi akun FB. Form tetap POST ke /data-dosen
      dengan `platform` tersembunyi, jadi server tidak perlu diubah. #}
+  {# Contoh input dan teks bantuan ditulis PER PLATFORM. Instagram/TikTok hanya
+     punya satu bentuk URL profil, sedangkan Facebook punya tiga — pengguna
+     perlu tahu ketiganya diterima, kalau tidak dia akan menyerah saat URL
+     /profile.php?id=… ditolak oleh dirinya sendiri sebelum dicoba. #}
   {% set KARTU = [
-      ('instagram', 'Instagram', 'pt-ig', 'mis. ully.muzakir'),
-      ('tiktok',    'TikTok',    'pt-tt', 'mis. ullymuzakir'),
-      ('facebook',  'Facebook',  'pt-fb', 'mis. ilkom-ubbg'),
+      ('instagram', 'Instagram', 'pt-ig',
+       'mis. ully.muzakir atau instagram.com/ully.muzakir',
+       'Username atau URL profil (instagram.com/…).'),
+      ('tiktok',    'TikTok',    'pt-tt',
+       'mis. ullymuzakir atau tiktok.com/@ullymuzakir',
+       'Username atau URL profil (tiktok.com/@…).'),
+      ('facebook',  'Facebook',  'pt-fb',
+       'mis. ilkom-ubbg atau facebook.com/profile.php?id=1000…',
+       'Username, atau tempel URL profil: facebook.com/namahalaman ·
+        facebook.com/profile.php?id=… · facebook.com/people/Nama/123456.'),
   ] %}
-  {% for nilai, label, kelas, contoh in KARTU %}
+  {% for nilai, label, kelas, contoh, bantuan in KARTU %}
   <div class="kaca kartu-plat kartu-{{ kelas }}">
     <div class="panel-kepala kartu-plat-kepala">
       <h2><span class="lambang-plat">{{ ikon(nilai, 17) }}</span>{{ label }}</h2>
@@ -199,8 +210,8 @@
       </div>
       <button type="submit" class="tombol plat-{{ nilai }}">
         {{ ikon('cek', 15) }} Tambah akun {{ label }}</button>
-      <div class="huruf" style="margin-top:9px">Cukup username publik atau URL
-        profil. Tidak perlu password. Akun private tidak terbaca.</div>
+      <div class="huruf" style="margin-top:9px">{{ bantuan }}
+        Tidak perlu password; akun private tidak terbaca.</div>
     </form>
   </div>
   {% endfor %}
