@@ -448,41 +448,146 @@
 
 <script src="{{ url_for('static', filename='kartu3d.js') }}"></script>
 <script>
-/* Parallax sebaran kartu di hero.
-   Tiap kartu bergeser sebanding --dalam (0,3 = jauh, 1 = dekat) dan posisi
-   kursor. Ditulis sebagai variabel CSS, bukan transform langsung, supaya
-   rotasi statis per kartu tidak tertimpa.
+/* Sebaran kartu di hero — angka dan perilaku disamakan dengan prototipe
+   papercards (agent Eve), bukan ditebak:
 
-   Gerak sengaja kecil: 14px. Lebih dari itu terbaca sebagai goyang, bukan
-   kedalaman. Kartu di tepi (--dalam 0,3) hampir tidak bergerak. */
+     K = 44, DAMP = 8          spring. omega = 6,63 rad/s, zeta = 0,60.
+                               Berbeda dari tilt kartu kecil di seksi 02 yang
+                               pakai K=18/DAMP=5,5; hero memakai angka Eve.
+     REPEL_R = 420 unit        radius tolak pointer. Eve memakai 720 di dunia
+                               3D-nya; hero ini bidang 2D, jadi radiusnya
+                               diskalakan ke ukuran kartu di sini.
+     push = min((1-d/R) * 2400 * dt, 180)
+                               dorongan terbatas: cukup untuk "tertiup",
+                               tidak pernah jadi teleport.
+     intro 1500ms              kartu masuk dari bawah, -700px.
+     napas: sin(t*.35*speed+phase)*22 (x), cos(t*.28*speed+phase)*18 (y)
+     rotasi dari KECEPATAN: rx = -vy*0.0005, ry = vx*0.0005 (dibatasi .5/.6)
+     parallax scroll: smooth += (y-smooth) * dt*7
+
+   Bedanya hanya satu: dulu kartu bergeser karena kursor saja. Sekarang
+   kursor MENOLAK kartu (repel), sama seperti Eve — kartu tidak menempel di
+   kursor, tapi tertiup menjauh saat kursor mendekat. */
 (function () {
+  var hero = document.querySelector('.hero');
   var sebaran = document.querySelector('.sebaran');
-  if (!sebaran) return;
-  var kartu = [].slice.call(sebaran.querySelectorAll('.sebar'));
-  if (!kartu.length) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!hero || !sebaran) return;
 
-  var tx = 0, ty = 0, dx = 0, dy = 0;
-  sebaran.parentElement.addEventListener('pointermove', function (e) {
-    var r = sebaran.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width - 0.5) * 2;   // -1..1
-    ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
-  }, { passive: true });
-  sebaran.parentElement.addEventListener('pointerleave', function () {
-    tx = 0; ty = 0;
+  var els = [].slice.call(sebaran.querySelectorAll('.sebar'));
+  if (!els.length) return;
+
+  var kurangi = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- konstanta: sama dengan Eve ---------- */
+  var K = 44, DAMP = 8;
+  var REPEL_R = 420, REPEL_F = 2400, PUSH_MAKS = 180;
+  var MAKS_V = 2400;
+  var INTRO_NAIK = 700;
+  var JEDA = 16;
+
+  var kartu = els.map(function (el, i) {
+    var r = el.getBoundingClientRect();
+    var hr = hero.getBoundingClientRect();
+    /* posisi dasar relatif titik tengah hero */
+    var bx = r.left + r.width / 2 - (hr.left + hr.width / 2);
+    var by = r.top + r.height / 2 - (hr.top + hr.height / 2);
+    /* Kalau transform memuat posisi ABSOLUT, ia menambah di atas left/top
+       dari CSS dan kartu meleset jauh (terukur: x 935 padahal mestinya 795).
+       Jadi base = posisi CSS, dan transform hanya berisi SELISIH dari base. */
+    return {
+      el: el, w: r.width, h: r.height,
+      base: { x: bx, y: by, z: +getComputedStyle(el).getPropertyValue('--dalam') || 1 },
+      /* Mulai DI BAWAH posisi akhir, seperti Eve (mesh.position += (0,-1050,0)
+         di dunia 3D yang Y-nya ke atas = turun di layar). Spring yang sama
+         menariknya naik — jadi masuknya bukan animasi terpisah, tapi fase
+         awal dari spring yang sama. */
+      pos: { x: bx, y: by + INTRO_NAIK },
+      awal: { x: bx, y: by },
+      vel: { x: 0, y: 0 },
+      fase: i * 1.7,                      /* Eve memakai idx * 1.7 */
+      laju: 0.6 + (i % 5) * 0.1,
+      putarDasar: +/rotate\(([-\d.]+)deg\)/.exec(getComputedStyle(el).transform + '')?.[1] || 0
+    };
   });
 
-  /* setInterval, bukan requestAnimationFrame: rAF berhenti saat tab tidak
-     terlihat, dan di sesi otomasi selalu tidak terlihat — kartu akan membeku
-     di posisi awal. */
+  /* rotasi statis dibaca ulang dari CSS: tiap kartu beda sudut */
+  var sudut = [-3.5, 2.2, -2, -1.6, 3];
+  kartu.forEach(function (c, i) { c.putar = sudut[i] || 0; });
+
+  var ptr = { x: 0, y: 0, aktif: false, sx: 0, sy: 0 };
+  hero.addEventListener('pointermove', function (e) {
+    var r = hero.getBoundingClientRect();
+    ptr.x = e.clientX - (r.left + r.width / 2);
+    ptr.y = e.clientY - (r.top + r.height / 2);
+    ptr.aktif = true;
+  }, { passive: true });
+  hero.addEventListener('pointerleave', function () { ptr.aktif = false; });
+
+  var gulir = { y: 0, halus: 0 };
+  window.addEventListener('scroll', function () {
+    gulir.y = window.scrollY || 0;
+  }, { passive: true });
+
+  var lalu = performance.now();
+
+  /* setInterval, bukan rAF: rAF berhenti saat tab tidak terlihat dan di sesi
+     otomasi selalu tidak terlihat — kartu akan membeku di posisi awal. */
   setInterval(function () {
-    dx += (tx - dx) * 0.08;
-    dy += (ty - dy) * 0.08;
+    var now = performance.now();
+    var dt = Math.min(0.05, (now - lalu) / 1000);
+    lalu = now;
+
+    gulir.halus += (gulir.y - gulir.halus) * Math.min(1, dt * 7);
+    var t = now / 1000;
+
     for (var i = 0; i < kartu.length; i++) {
-      kartu[i].style.setProperty('--geser-x', (-dx * 14).toFixed(2) + 'px');
-      kartu[i].style.setProperty('--geser-y', (-dy * 14).toFixed(2) + 'px');
+      var c = kartu[i];
+      var p = c.pos, v = c.vel;
+
+      /* napas + parallax scroll: kartu jauh bergerak lebih lambat */
+      var par = 1 + (1 - c.base.z) * 0.35;
+      var napasX = Math.sin(t * 0.35 * c.laju + c.fase) * 22;
+      var napasY = Math.cos(t * 0.28 * c.laju + c.fase) * 18;
+      var tx = c.base.x + napasX;
+      var ty = c.base.y + napasY - gulir.halus * 0.06 * par;
+
+      /* pointer MENDORONG kartu menjauh (repel), tidak menarik */
+      if (ptr.aktif && !kurangi) {
+        var dx = p.x - ptr.x, dy = p.y - ptr.y;
+        var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
+        if (d2 < REPEL_R * REPEL_R) {
+          var d = Math.sqrt(d2);
+          var push = Math.min((1 - d / REPEL_R) * REPEL_F * dt, PUSH_MAKS);
+          v.x += (dx / d) * push;
+          v.y += (dy / d) * push;
+        }
+      }
+
+      /* spring: kartu DIKEJAR target, selalu ketinggalan sedikit */
+      v.x += ((tx - p.x) * K - v.x * DAMP) * dt;
+      v.y += ((ty - p.y) * K - v.y * DAMP) * dt;
+
+      var v2 = v.x * v.x + v.y * v.y;
+      if (v2 > MAKS_V * MAKS_V) {
+        var f = MAKS_V / Math.sqrt(v2);
+        v.x *= f; v.y *= f;
+      }
+
+      p.x += v.x * dt;
+      p.y += v.y * dt;
+
+      /* rotasi dari KECEPATAN, bukan dari sudut kursor */
+      var rx = Math.max(-0.5, Math.min(0.5, -v.y * 0.0005));
+      var ry = Math.max(-0.6, Math.min(0.6, v.x * 0.0005));
+
+      c.el.style.transform =
+        'translate3d(' + (p.x - c.awal.x).toFixed(2) + 'px,' +
+        (p.y - c.awal.y).toFixed(2) + 'px,0)' +
+        ' rotate(' + c.putar + 'deg)' +
+        ' rotateX(' + (rx * 18).toFixed(2) + 'deg)' +
+        ' rotateY(' + (ry * 18).toFixed(2) + 'deg)';
     }
-  }, 33);
+  }, JEDA);
 })();
 </script>
 {% block skrip %}{% endblock %}

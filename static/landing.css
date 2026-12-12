@@ -527,11 +527,10 @@ body.tangkap-penuh .nav-atas{position:static}
     0 1px 2px rgba(26,24,21,.10),
     0 8px 18px rgba(26,24,21,.10),
     0 22px 44px rgba(26,24,21,.09);
-  /* parallax halus: tiap kartu bergerak beda kecepatan */
-  transform:
-    translate3d(calc(var(--geser-x, 0px) * var(--dalam, 1)),
-                calc(var(--geser-y, 0px) * var(--dalam, 1)), 0)
-    rotate(var(--putar, 0deg));
+  /* transform dipegang skrip (spring + repel + rotasi dari kecepatan).
+     Jangan tulis transform di sini: akan tertimpa tiap 16ms dan membuat
+     rotasi statis per kartu ikut hilang. Sudut statis diatur lewat
+     --putar yang dibaca skrip, bukan lewat CSS. */
   will-change:transform;
 }
 .sebar img{display:block;width:100%;height:auto}
@@ -539,20 +538,20 @@ body.tangkap-penuh .nav-atas{position:static}
 /* 5 kartu, meniru susunan Eve */
 .sebar-0{  /* kecil, kiri-atas, blur — latar */
   width:9%;
-  top:3%; left:54%;
+  top:7%; left:54%;
   --putar:-3.5deg;
   filter:blur(1.6px);
   opacity:.9;
 }
 .sebar-1{  /* BESAR, tengah-kanan, tajam — fokus utama */
   width:19%;
-  top:1%; left:62%;
+  top:8%; left:62%;
   --putar:2.2deg;
   z-index:3;
 }
 .sebar-2{  /* sedang, bawah-tengah, tajam */
   width:14%;
-  top:46%; left:55%;
+  top:50%; left:55%;
   --putar:-2deg;
   z-index:2;
 }
