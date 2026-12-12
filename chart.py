@@ -1,13 +1,16 @@
 """Helper tampilan: donut SVG, line chart area, sparkline, format angka."""
 
-NAVY = "#202021"
-# Dulu VIOLET (ungu). Sekarang grafit-teal: netral tapi punya karakter,
-# supaya garis tren di dashboard tidak terbaca "abu mati".
-AKSEN = "#3f5d63"
-AKSEN_TERANG = "#5b7f86"
+NAVY = "#1e3a8a"
+# Identitas UBBG: biru #1e3a8a + oranye. Grafik memakai biru sebagai aksen
+# utama; oranye hanya untuk seri kedua agar tetap terbedakan dari biru.
+# Jangan pakai #f97316 untuk garis yang bertemu teks putih — 2,9:1 gagal AA.
+AKSEN = "#1e3a8a"
+AKSEN_TERANG = "#2b4fa8"
 VIOLET = AKSEN   # alias lama, dipakai beberapa pemanggil
-ORANGE = "#F97316"
-PALET = ["#3f5d63", "#3B82F6", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
+ORANGE = "#ea580c"
+# Urutan palet: biru UBBG dulu, lalu oranye, baru warna pendukung. Dua seri
+# pertama adalah yang paling sering muncul (donut komposisi skor: 25% & 22%).
+PALET = ["#1e3a8a", "#ea580c", "#0EA5E9", "#22C55E", "#F59E0B", "#EC4899"]
 
 # Warna brand platform: supaya segmen donut & logo di legenda memakai warna
 # yang sama. Satu sumber warna, bukan dua.
@@ -20,8 +23,11 @@ WARNA_PLATFORM = {
 
 WARNA_STATUS = {"hijau": "#15803d", "hijau-muda": "#4d7c0f", "kuning": "#a16207",
                 "merah": "#b91c1c", "abu": "#6b7280"}
+# 'private' dan 'kosong' DIBERI WARNA BERBEDA. Dulu dua-duanya amber, sehingga
+# di halaman Status "akun private" dan "akun belum posting" tidak bisa
+# dibedakan tanpa membaca teks — padahal tindak lanjutnya berbeda.
 WARNA_LOG = {"ok": "#22c55e", "gagal": "#ef4444", "private": "#f59e0b",
-             "kosong": "#f59e0b", "notfound": "#ef4444"}
+             "kosong": "#3730a3", "notfound": "#ef4444"}
 # nada lembut untuk badge (bg, teks)
 NADA = {
     "hijau": ("#dcfce7", "#15803d"),

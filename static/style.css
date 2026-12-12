@@ -26,7 +26,7 @@
   --aksen-d:#9a3412;
   --grad-ubbg:linear-gradient(120deg in oklch,#1e3a8a 0%,#1e3a8a 34%,#7a3ba8 62%,#ea580c 100%);
   --grad-ubbg-lembut:linear-gradient(120deg,#1e3a8a 0%,#2b4fa8 55%,#f97316 100%);
-  --biru:#3B82F6;
+  --biru:#1e3a8a;
   --biru-muda:#60a5fa;   /* ujung terang garis aksen rail */
   --hijau:#22C55E;
   --merah:#EF4444;
@@ -180,7 +180,7 @@ a:hover{text-decoration:underline}
   width:30px;height:30px;border-radius:9px;flex:none;
   display:grid;place-content:center;
   font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#fff;
-  background:linear-gradient(145deg,#5b7f86,#1e3a8a);
+  background:linear-gradient(145deg,#2b4fa8,#1e3a8a);
   box-shadow:inset 0 -2px 5px #00000030;
 }
 .kartu-dev .dev-isi{min-width:0;flex:1;display:flex;flex-direction:column}
@@ -382,9 +382,14 @@ a:hover{text-decoration:underline}
 /* Di layar sempit catatan dibatasi 2 baris dengan clamp (bukan ellipsis satu
    baris): 3 kartu sekaligus memotong keterangan sumber angkanya, dan
    keterangan itu yang membuat angka bisa dipertanggungjawabkan. */
+/* Catatan kartu TIDAK di-clamp di HP. Dengan -webkit-line-clamp:2 teks
+   "dari tabel akun, bukan tebakan nama" tetap terpotong "…" di kartu selebar
+   163px, dan yang hilang justru bagian yang menjelaskan sumber angka.
+   Kartu lebih tinggi 12px jauh lebih baik daripada keterangan yang tidak
+   bisa dibaca. Diukur di 360px: 3 baris, tanpa ellipsis. */
 @media (max-width:760px){
-  .meter-catatan{display:-webkit-box;-webkit-box-orient:vertical;
-    -webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+  .meter-catatan{-webkit-line-clamp:unset;line-clamp:unset;display:block;
+    overflow:visible;white-space:normal}
 }
 .stat .meter-label{overflow-wrap:anywhere;min-width:0}
 
@@ -393,7 +398,11 @@ a:hover{text-decoration:underline}
      >=4.5:1 untuk SEMUA warna aksen kartu, bukan cuma yang gelap. */
   font-size:10px;color:color-mix(in srgb, var(--tx) 72%, var(--k));
   letter-spacing:.01em;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  /* Sebelumnya nowrap+ellipsis: di kartu 163px (HP 360) teks sumber angka
+     terpotong "dari tabel akun, bukan tebakan…" dan "program studi · ikut
+     dinilai bersama dos…". Sekarang boleh turun baris; tinggi kartu naik
+     sedikit, keterangan tetap utuh. */
+  white-space:normal;overflow:visible;text-overflow:clip;
 }
 .stat .meter-angka{
   font-size:11px;font-weight:750;

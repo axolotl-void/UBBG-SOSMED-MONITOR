@@ -3,8 +3,13 @@
 {% block judul %}Dashboard{% endblock %}
 
 {% from '_stat.html' import stat with context %}
+{# Dipertahankan meski _stat.html juga punya AKSON: dashboard memakai
+   variabel ini untuk elemen lain di luar macro stat(). 'oranye' wajib ada —
+   tanpa kunci itu kartu "Akun prodi" dan "Konten hari ini" jatuh ke default
+   dan warna pembedanya hilang. #}
 {% set AKSON = {'netral': '#1e3a8a', 'biru': '#1e3a8a', 'hijau': '#12B981',
-                'amber': '#F59E0B', 'merah': '#EF4444', 'pink': '#EC4899'} %}
+                'amber': '#F59E0B', 'merah': '#EF4444', 'pink': '#EC4899',
+                'oranye': '#ea580c'} %}
 
 {% block gaya %}
 <style>

@@ -292,10 +292,8 @@ body{margin:0;background:#e8eaf0}
 </div>
 <script>
 /* Panel notifikasi + penutupnya.
-   Pencarian global DIHAPUS 12 Des 2026 atas permintaan klien: kotaknya di
-   topbar beserta ⌘K, dropdown hasil, dan endpoint /cari. Disaring di sini
-   (bukan hanya menyembunyikan markup) supaya tidak ada listener yang
-   menempel di elemen yang sudah tidak ada. */
+   Pencarian global dihapus 12 Des 2026 (markup, listener, CSS, endpoint),
+   jadi di sini tinggal penutup panel notifikasi. */
 (function () {
   // klik di luar menutup panel notifikasi
   document.addEventListener('click', (e) => {
