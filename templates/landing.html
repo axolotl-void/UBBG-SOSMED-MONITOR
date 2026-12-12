@@ -86,7 +86,8 @@
          aria-label="Buka postingan {{ p.nama }} di {{ p.platform }}">
         {% if p.thumb %}
         <img src="{{ p.thumb }}" alt="{{ p.thumb_alt or p.caption[:120] }}"
-             loading="lazy" decoding="async">
+             loading="eager" decoding="async"
+             onerror="this.closest('.kartu-media').classList.add('media-gagal')">
         {% else %}
         <span class="media-kosong">{{ ikon(p.platform, 30) }}</span>
         {% endif %}

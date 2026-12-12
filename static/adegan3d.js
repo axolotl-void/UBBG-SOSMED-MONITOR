@@ -1,19 +1,30 @@
 /* ==========================================================================
    Adegan 3D latar landing page — WebGL murni, tanpa library.
 
-   Apa yang digambar: sebuah "lantai data" isometrik berisi balok tipis.
-   Tiap balok = satu hari × satu platform, tingginya = interaksi hari itu
-   (like + komentar×3 + tayangan×0,02). Jadi latar belakang halaman ini
-   BUKAN hiasan acak: bentuknya mengikuti data yang benar-benar tersimpan.
+   Apa yang digambar: lantai data isometrik, satu balok per hari, tinggi =
+   interaksi hari itu. Bukan hiasan acak: bentuknya mengikuti data yang
+   benar-benar tersimpan di DB, dan balok tertinggi diberi warna aksen supaya
+   pembaca langsung tahu mana puncaknya.
+
+   Revisi 12 Des (versi 3). Yang diperbaiki dari versi sebelumnya:
+     1. TIGA NADA per sisi balok (atas / samping / depan). Versi lama memakai
+        satu warna yang dimodulasi dot-product dengan rentang sempit
+        (0,74-1,00), hasilnya semua sisi abu-abu sama dan balok terbaca datar.
+     2. Balok tertinggi berwarna oranye aksen — menyambung dengan CTA, bukan
+        abu-abu lepas dari palet.
+     3. Lantai diperluas dan memudar ke kejauhan (fog per-vertex), jadi sisi
+        kanan halaman tidak lagi kosong.
+     4. Sorot cahaya berjalan di permukaan atas balok: gerak yang terbaca
+        sebagai "hidup" tanpa mengubah tinggi data.
+     5. Bayangan kontak di bawah tiap balok — memberi kesan menapak.
 
    Kenapa WebGL tangan, bukan three.js: three.js ~600 KB untuk satu adegan
-   yang isinya balok dan garis. Versi ini ~9 KB, tidak ada dependensi, dan
-   tidak menambah permintaan jaringan selain dirinya sendiri.
+   yang isinya balok dan garis. Versi ini ~12 KB, tanpa dependensi.
 
-   Semua berat dimatikan kalau:
-     - perangkat tidak punya WebGL
-     - pengguna memilih "kurangi gerak"
-     - tab tidak terlihat (rAF berhenti, hemat baterai)
+   Sengaja TIDAK memakai animasi pertumbuhan tinggi: rAF berhenti saat tab
+   tidak aktif (document.hidden), dan kalau tinggi balok dikendalikan waktu,
+   tangkapan layar / tab latar akan menampilkan balok setinggi nol. Tinggi
+   selalu penuh; gerak datang dari orbit, sorot, dan parallax.
    ========================================================================== */
 (function () {
   'use strict';
@@ -26,6 +37,7 @@
 
   var data = [];
   try { data = JSON.parse(kanvas.dataset.data || '[]'); } catch (e) { data = []; }
+  if (!data.length) { kanvas.style.display = 'none'; return; }
 
   var gl = kanvas.getContext('webgl', { alpha: true, antialias: true,
                                         premultipliedAlpha: false });
@@ -37,41 +49,64 @@
     'attribute vec3 nrm;',
     'attribute float kecerahan;',
     'uniform mat4 proj, view;',
-    'varying float vTerang;',
     'varying vec3 vN;',
+    'varying float vTerang;',
+    'varying float vZ;',
+    'varying float vDalam;',
     'void main(){',
-    '  vTerang = kecerahan;',
     '  vN = nrm;',
-    '  gl_Position = proj * view * vec4(pos, 1.0);',
+    '  vTerang = kecerahan;',
+    '  vZ = pos.z;',
+    '  vec4 vp = view * vec4(pos, 1.0);',
+    '  vDalam = -vp.z;',
+    '  gl_Position = proj * vp;',
     '}'
   ].join('\n');
 
+  /* Tiga pasang warna: sisi atas, samping, depan. Dipilih per-normal, bukan
+     dihitung dot-product — hasilnya tegas dan bisa dikontrol persis. */
   var FS = [
     'precision mediump float;',
-    'varying float vTerang;',
     'varying vec3 vN;',
-    'uniform vec3 warnaDasar;',
-    'uniform vec3 warnaPuncak;',
-    'uniform vec3 arahCahaya;',
-    'uniform float kedalaman;',
+    'varying float vTerang;',
+    'varying float vZ;',
+    'varying float vDalam;',
+    'uniform vec3 wAtas, wSisi, wDepan;',
+    'uniform vec3 aAtas, aSisi, aDepan;',
+    'uniform float mode;',      // 0 balok, 1 garis lantai, 2 bayangan
+    'uniform float sapuan;',    // posisi sorot berjalan (sumbu Z)
     'void main(){',
+    '  if (mode > 2.5) {',                       // bidang lantai
+    '    float k = clamp(1.0 - vDalam * 0.045, 0.0, 1.0);',
+    '    gl_FragColor = vec4(0.30, 0.32, 0.38, 0.14 * k);',
+    '    return;',
+    '  }',
+    '  if (mode > 1.5) {',                       // bayangan kontak
+    '    float k = clamp(1.0 - vDalam * 0.030, 0.0, 1.0);',
+    '    gl_FragColor = vec4(0.055, 0.07, 0.11, 0.13 * k);',
+    '    return;',
+    '  }',
+    '  if (mode > 0.5) {',                       // garis lantai
+    /* garis memudar ke kejauhan; tanpa ini lantai terlihat seperti kertas
+       grafik yang ditempel, bukan bidang yang punya kedalaman */
+    '    float k = clamp(1.0 - vDalam * 0.055, 0.0, 1.0);',
+    '    gl_FragColor = vec4(0.33, 0.35, 0.41, 0.78 * k);',
+    '    return;',
+    '  }',
     '  vec3 N = normalize(vN);',
-    '  float n = max(dot(N, normalize(arahCahaya)), 0.0);',
-    // ambient dinaikkan 0.28 -> 0.42: sisi gelap balok tetap terbaca
-    /* Rentang nyala dinaikkan dari 0,55-1,00 ke 0,74-1,00. Di latar gelap
-       sisi redup masih terbaca; di kertas terang sisi redup jatuh ke 1,4:1
-       dan balok kehilangan bentuk. 0,74 menjaga semua sisi >= 3:1. */
-    '  float nyala = 0.74 + 0.26 * n;',
-    '  vec3 c = mix(warnaDasar, warnaPuncak, vTerang);',
-    // tepi atas (normal mendekati +Y) diberi kilau tipis supaya bentuk
-    // balok terbaca sebagai volume, bukan bidang datar
-    '  float kilau = pow(max(N.y, 0.0), 3.0) * 0.35;',
-    '  c += vec3(kilau);',
-    /* Kabut dinaikkan batas bawahnya dari 0,25 -> 0,62. Di tema terang,
-       balok jauh yang diredupkan 75% jatuh ke abu-abu 1,75:1 di atas kertas
-       dan praktis hilang. 0,62 menjaga bentuknya tetap terbaca. */
-    '  float kabut = clamp(1.0 - kedalaman * 0.14, 0.78, 1.0);',
-    '  gl_FragColor = vec4(c * nyala * kabut, 1.0);',
+    '  vec3 c;',
+    '  if (N.y > 0.5)        c = mix(wAtas,  aAtas,  vTerang);',
+    '  else if (abs(N.x) > 0.5) c = mix(wSisi, aSisi, vTerang);',
+    '  else                  c = mix(wDepan, aDepan, vTerang);',
+    /* sorot berjalan: hanya permukaan atas, supaya gerak terbaca sebagai
+       cahaya menyapu, bukan balok yang berubah tinggi */
+    '  float jarak = abs(vZ - sapuan);',
+    /* 0,30 membuat wajah atas jenuh: (0.82,0.33,0.10)+0.30 = (1.12,0.63,0.40)
+       yang setelah clamp terbaca peach pucat, bukan oranye. 0,10 cukup untuk
+       terlihat menyapu tanpa mengubah warna balok. */
+    '  float sorot = smoothstep(1.4, 0.0, jarak) * 0.10;',
+    '  c += vec3(sorot) * step(0.5, N.y);',
+    '  gl_FragColor = vec4(c, 1.0);',
     '}'
   ].join('\n');
 
@@ -90,7 +125,8 @@
   if (!vs || !fs) { kanvas.style.display = 'none'; return; }
 
   var prog = gl.createProgram();
-  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     kanvas.style.display = 'none'; return;
   }
@@ -102,22 +138,24 @@
     kecerahan: gl.getAttribLocation(prog, 'kecerahan'),
     proj: gl.getUniformLocation(prog, 'proj'),
     view: gl.getUniformLocation(prog, 'view'),
-    warnaDasar: gl.getUniformLocation(prog, 'warnaDasar'),
-    warnaPuncak: gl.getUniformLocation(prog, 'warnaPuncak'),
-    arahCahaya: gl.getUniformLocation(prog, 'arahCahaya'),
-    kedalaman: gl.getUniformLocation(prog, 'kedalaman')
+    wAtas: gl.getUniformLocation(prog, 'wAtas'),
+    wSisi: gl.getUniformLocation(prog, 'wSisi'),
+    wDepan: gl.getUniformLocation(prog, 'wDepan'),
+    aAtas: gl.getUniformLocation(prog, 'aAtas'),
+    aSisi: gl.getUniformLocation(prog, 'aSisi'),
+    aDepan: gl.getUniformLocation(prog, 'aDepan'),
+    mode: gl.getUniformLocation(prog, 'mode'),
+    sapuan: gl.getUniformLocation(prog, 'sapuan')
   };
 
-  /* Warna: dasar biru-tinta yang JELAS terpisah dari latar #08090d,
-     puncak oranye penuh. Versi pertama memakai 0.29/0.31/0.42 yang hampir
-     menyatu dengan latar, sehingga adegan terbaca seperti noda kompresi. */
-  /* Palet tema TERANG: dasar biru-tinta pekat supaya balok terbaca di atas
-     kertas #faf9f7, puncak oranye aksen #c2410c (4,9:1 di latar kertas). */
-  /* Dasar lebih pekat + sedikit biru supaya balok terpisah jelas dari kertas
-     hangat. Puncak oranye #c2410c. */
-  gl.uniform3f(lokasi.warnaDasar, 0.13, 0.17, 0.26);
-  gl.uniform3f(lokasi.warnaPuncak, 0.76, 0.25, 0.05);
-  gl.uniform3f(lokasi.arahCahaya, -0.35, 0.9, 0.3);
+  /* Palet. Balok biasa biru-tinta (tiga nada), balok tertinggi oranye aksen
+     #c2410c. Semua sisi tetap >= 3:1 terhadap kertas #faf9f7. */
+  gl.uniform3f(lokasi.wAtas,  0.30, 0.35, 0.46);
+  gl.uniform3f(lokasi.wSisi,  0.19, 0.24, 0.34);
+  gl.uniform3f(lokasi.wDepan, 0.10, 0.13, 0.20);
+  gl.uniform3f(lokasi.aAtas,  0.72, 0.26, 0.06);
+  gl.uniform3f(lokasi.aSisi,  0.55, 0.17, 0.03);
+  gl.uniform3f(lokasi.aDepan, 0.42, 0.12, 0.02);
 
   /* ---------- matriks (tanpa gl-matrix) ---------- */
   function perspektif(fovy, rasio, dekat, jauh) {
@@ -148,65 +186,91 @@
 
   /* ---------- geometri ---------- */
   var POS = [], NRM = [], TER = [];
+  var BAYANG = [];
 
   function segitiga(a, b, c, n, k) {
     POS.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     for (var i = 0; i < 3; i++) { NRM.push(n[0], n[1], n[2]); TER.push(k); }
   }
 
-  // Balok: alas di (x,z), tinggi h, lebar w. Enam sisi, tiap sisi 2 segitiga.
   function balok(x, z, h, w, k) {
     var a = w / 2;
     var x0 = x - a, x1 = x + a, z0 = z - a, z1 = z + a, y1 = h;
-
-    // atas (paling terang) — normal +Y
     segitiga([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [0, 1, 0], k);
     segitiga([x0, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], k);
-    // depan (-Z)
     segitiga([x0, 0, z0], [x1, 0, z0], [x1, y1, z0], [0, 0, -1], k);
-    segitiga([x0, 0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], k);
-    // kanan (+X)
+    segitiga([x0, 0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], k);
     segitiga([x1, 0, z0], [x1, 0, z1], [x1, y1, z1], [1, 0, 0], k);
     segitiga([x1, 0, z0], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], k);
-    // kiri (-X)
     segitiga([x0, 0, z1], [x0, 0, z0], [x0, y1, z0], [-1, 0, 0], k);
     segitiga([x0, 0, z1], [x0, y1, z0], [x0, y1, z1], [-1, 0, 0], k);
-    // belakang (+Z)
     segitiga([x1, 0, z1], [x0, 0, z1], [x0, y1, z1], [0, 0, 1], k);
     segitiga([x1, 0, z1], [x0, y1, z1], [x1, y1, z1], [0, 0, 1], k);
   }
 
-  // Lantai: satu garis tipis per hari, memanjang ke belakang
+  function segi(x0, z0, x1, z1, y) {
+    BAYANG.push(x0, y, z0, x1, y, z0, x1, y, z1,
+                x0, y, z0, x1, y, z1, x0, y, z1);
+  }
+
   var GARIS = [];
   function garis(a, b) { GARIS.push(a[0], a[1], a[2], b[0], b[1], b[2]); }
 
-  var HARI = data.length || 1;
-  var LEBAR_HARI = 1.15;
-  var total = 0;
-  data.forEach(function (d) { total += (d.v || 0); });
+  var HARI = data.length;
+  var LEBAR_HARI = 1.32;
+  var LEBAR_BALOK = 0.66;
+  var H_MAX = 3.4;
   var puncak = Math.max.apply(null, data.map(function (d) { return d.v || 0; }).concat([1]));
+  var idxPuncak = 0;
+  data.forEach(function (d, i) { if ((d.v || 0) > (data[idxPuncak].v || 0)) idxPuncak = i; });
 
-  /* Satu balok per hari, SEMUA di garis x yang sama. Versi sebelumnya
-     menaruh balok di x=-0.55 dengan lebar 0.62, sehingga balok terdekat
-     membesar dan menabrak teks headline — terbaca sebagai dua aset yang
-     ditempel, bukan satu sistem. Sekarang kolomnya ramping dan seragam. */
   data.forEach(function (d, i) {
     var z = (i - (HARI - 1) / 2) * LEBAR_HARI;
-    /* Skala 2,6 (dulu 4,2): balok tertinggi dulu menembus headline. Tinggi
-       maksimum dibatasi 3,0 supaya puncaknya tetap di bawah garis judul. */
-    var tinggi = Math.min(3.0, Math.max(0.10, (d.v || 0) / puncak * 2.6));
-    balok(0, z, tinggi, 0.52, Math.min(1, (d.v || 0) / puncak));
-    garis([-1.7, 0, z], [1.7, 0, z]);
+    var v = d.v || 0;
+    var tinggi = Math.min(H_MAX, Math.max(0.12, v / puncak * H_MAX * 0.94));
+    // balok tertinggi memakai warna aksen: satu titik fokus, bukan semua rata
+    var k = (i === idxPuncak) ? 1 : Math.min(0.35, v / puncak * 0.35);
+    balok(0, z, tinggi, LEBAR_BALOK, k);
+    // bayangan kontak: sedikit lebih lebar dari alas, supaya balok menapak
+    segi(-LEBAR_BALOK * 0.95, z - LEBAR_BALOK * 0.95,
+         LEBAR_BALOK * 0.95, z + LEBAR_BALOK * 0.95, 0.004);
+    garis([-1.5, 0, z], [1.5, 0, z]);
   });
-  // garis lantai memanjang (membentuk bidang, bukan latar gelap kosong)
-  [-1.7, -0.85, 0, 0.85, 1.7].forEach(function (x) {
-    garis([x, 0, -(HARI * LEBAR_HARI) / 2], [x, 0, (HARI * LEBAR_HARI) / 2]);
-  });
-  // garis dasar tebal di kaki balok: menandai "lantai nol" — sumbu Y nol
-  garis([-1.7, 0.002, (HARI * LEBAR_HARI) / 2 + 0.4],
-        [1.7, 0.002, (HARI * LEBAR_HARI) / 2 + 0.4]);
 
-  function buffer(arr, tipe) {
+  var Z_MIN = -(HARI * LEBAR_HARI) / 2 - 1.2;
+  var Z_MAKS = (HARI * LEBAR_HARI) / 2 + 1.2;
+  [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5].forEach(function (x) {
+    garis([x, 0, Z_MIN], [x, 0, Z_MAKS]);
+  });
+  /* Tepi DEPAN lantai = Z_MIN. Kamera duduk di +Z (cos(0.62) > 0), jadi
+     Z_MAKS adalah sisi BELAKANG — garis di sana muncul sebagai coretan
+     melayang di belakang balok tertinggi, bukan sebagai tepi lantai. */
+  garis([-1.5, 0, Z_MIN], [1.5, 0, Z_MIN]);
+
+  /* Garis dasar sebagai PITA, bukan LINES.
+     gl.LINES selalu 1px (WebGL tidak punya lineWidth > 1 yang andal), dan
+     pada 1440px garis itu terbaca sebagai kabut tipis — terukur hanya 10
+     piksel non-latar per baris. Pita segitiga setinggi 0,035 unit memberi
+     garis nol yang tegas tanpa bergantung pada lineWidth. */
+  function pita(x0, x1, z, tebal) {
+    segitiga([x0, 0.004, z - tebal], [x1, 0.004, z - tebal], [x1, 0.004, z + tebal],
+             [0, 1, 0], 0);
+    segitiga([x0, 0.004, z - tebal], [x1, 0.004, z + tebal], [x0, 0.004, z + tebal],
+             [0, 1, 0], 0);
+  }
+  /* Ditaruh tepat di bawah deret balok (bukan di tepi depan lantai yang
+     jatuh di luar frame dan terbaca sebagai garis nyasar di pojok). */
+  pita(-1.5, 1.5, Z_MIN + 0.30, 0.045);
+
+  // bidang lantai: dua segitiga menutup seluruh area grid
+  var LANTAI = [];
+  (function () {
+    var x0 = -1.6, x1 = 1.6, z0 = Z_MIN - 0.25, z1 = Z_MAKS + 0.25, y = -0.002;
+    LANTAI.push(x0, y, z0, x1, y, z0, x1, y, z1,
+                x0, y, z0, x1, y, z1, x0, y, z1);
+  })();
+
+  function buffer(arr) {
     var b = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, b);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
@@ -214,48 +278,88 @@
   }
   var bufPos = buffer(POS), bufNrm = buffer(NRM), bufTer = buffer(TER);
   var bufGaris = buffer(GARIS);
+  var bufBayang = buffer(BAYANG);
+  var bufLantai = buffer(LANTAI);
+  var jmlLantai = LANTAI.length / 3;
   var jmlSegitiga = POS.length / 3;
   var jmlGaris = GARIS.length / 3;
+  var jmlBayang = BAYANG.length / 3;
 
   /* ---------- kamera ---------- */
-  var sudut = 0.55;
-  var kemiringan = 0.42;   // lebih rendah: balok terlihat tinggi, bukan dilihat dari atas
-  var jarak = 9.2;         // cukup dekat untuk terbaca, cukup jauh agar tidak menabrak judul
+  var sudut = 0.62;
+  var kemiringan = 0.44;
+  /* Jarak 7,8 + fov 1,05 membuat balok terdekat melebar sampai keluar layar
+     kiri (terukur: balok ke-11 di x=-39) dan balok puncak mendarat di
+     x=453 — menabrak kata "terukur.". Telephoto (fov lebih sempit, kamera
+     lebih jauh) mengecilkan sebaran perspektif sehingga 11 balok muat. */
+  var jarak = 15.5;
+
+  function mataKamera() {
+    var a = sudut + (kurangiGerak ? 0 : (window.__mx || 0) * 0.22);
+    var elev = kemiringan + (kurangiGerak ? 0 : (window.__my || 0) * 0.10);
+    return [
+      Math.sin(a) * Math.cos(elev) * jarak,
+      Math.sin(elev) * jarak + 1.4,
+      Math.cos(a) * Math.cos(elev) * jarak
+    ];
+  }
+
+  /* Pusat pandang digeser ke -X: adegan bergeser ke KANAN layar tanpa
+     menabrak teks rata kiri. Dulu dipakai translateX pada kanvas — itu
+     memotong sisi kiri dan membesarkan balok terdekat. */
+  var PUSAT = [-1.75, 2.45, 0];
 
   function gambar(waktu) {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var w = kanvas.clientWidth, h = kanvas.clientHeight;
+    if (!w || !h) return;
     if (kanvas.width !== w * dpr || kanvas.height !== h * dpr) {
       kanvas.width = w * dpr; kanvas.height = h * dpr;
     }
     gl.viewport(0, 0, kanvas.width, kanvas.height);
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    var proj = perspektif(1.15, w / Math.max(h, 1), 0.1, 100);
-    // kamera mengorbit pelan; mouse menggeser sudut sedikit
-    var a = sudut + (window.__mx || 0) * 0.28;
-    var elev = kemiringan + (window.__my || 0) * 0.12;
-    var mata = [
-      Math.sin(a) * Math.cos(elev) * jarak,
-      Math.sin(elev) * jarak + 1.2,
-      Math.cos(a) * Math.cos(elev) * jarak
-    ];
-    /* Pusat pandang digeser ke -X: adegan bergeser ke KANAN layar tanpa
-       menabrak teks yang rata kiri. Dulu dipakai transform:translateX pada
-       kanvas — itu memotong sisi kiri dan membuat balok terdekat membesar. */
-    /* Pusat pandang dinaikkan ke 2,2: seluruh adegan bergeser TURUN sehingga
-       puncak balok berhenti di bawah judul, bukan menembusnya. */
-    var view = tampak(mata, [-0.9, 2.9, 0], [0, 1, 0]);
-
+    var proj = perspektif(0.86, w / Math.max(h, 1), 0.1, 100);
+    var view = tampak(mataKamera(), PUSAT, [0, 1, 0]);
     gl.uniformMatrix4fv(lokasi.proj, false, proj);
     gl.uniformMatrix4fv(lokasi.view, false, view);
 
-    // balok
-    gl.uniform1f(lokasi.kedalaman, 0.0);
+    // 1. bidang lantai
+    gl.depthMask(false);
+    gl.uniform1f(lokasi.mode, 3.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufLantai);
+    gl.enableVertexAttribArray(lokasi.pos);
+    gl.vertexAttribPointer(lokasi.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(lokasi.nrm);
+    gl.disableVertexAttribArray(lokasi.kecerahan);
+    gl.drawArrays(gl.TRIANGLES, 0, jmlLantai);
+
+    // 2. bayangan kontak (tanpa tulis depth, supaya tidak menutup balok)
+    gl.uniform1f(lokasi.mode, 2.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufBayang);
+    gl.enableVertexAttribArray(lokasi.pos);
+    gl.vertexAttribPointer(lokasi.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.disableVertexAttribArray(lokasi.nrm);
+    gl.disableVertexAttribArray(lokasi.kecerahan);
+    gl.drawArrays(gl.TRIANGLES, 0, jmlBayang);
+    gl.depthMask(true);
+
+    // 2. garis lantai
+    gl.uniform1f(lokasi.mode, 1.0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufGaris);
+    gl.vertexAttribPointer(lokasi.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.LINES, 0, jmlGaris);
+
+    // 3. balok
+    gl.uniform1f(lokasi.mode, 0.0);
+    /* sorot berjalan bolak-balik sepanjang sumbu hari */
+    var span = Z_MAKS - Z_MIN;
+    var s = kurangiGerak ? 0 : ((waktu * 0.00035) % 1);
+    gl.uniform1f(lokasi.sapuan, Z_MIN + span * (0.5 - 0.5 * Math.cos(s * Math.PI * 2)));
     gl.bindBuffer(gl.ARRAY_BUFFER, bufPos);
     gl.enableVertexAttribArray(lokasi.pos);
     gl.vertexAttribPointer(lokasi.pos, 3, gl.FLOAT, false, 0, 0);
@@ -267,38 +371,22 @@
     gl.vertexAttribPointer(lokasi.kecerahan, 1, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, jmlSegitiga);
 
-    // garis lantai (warna tetap, tipis)
-    gl.uniform1f(lokasi.kedalaman, 1.0);
-    /* garis lantai: abu tua. Versi tema gelap memakai putih — di atas kertas
-       terang garis putih tidak terlihat sama sekali. */
-    gl.uniform3f(lokasi.warnaDasar, 0.42, 0.44, 0.50);
-    gl.uniform3f(lokasi.warnaPuncak, 0.42, 0.44, 0.50);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufGaris);
-    gl.disableVertexAttribArray(lokasi.nrm);
-    gl.disableVertexAttribArray(lokasi.kecerahan);
-    gl.vertexAttribPointer(lokasi.pos, 3, gl.FLOAT, false, 0, 0);
-    gl.drawArrays(gl.LINES, 0, jmlGaris);
-
-    // posisi label overlay (paling banyak 6x per detik, cukup halus)
-    if (!gambar.n || ++gambar.n % 6 === 0) kirimLabel(proj, view, w, h);
+    kirimLabel(proj, view, w, h);
   }
 
-  /* Kirim posisi label ke DOM. Dipisah jadi fungsi supaya bisa dipanggil
-     SEKALI di luar render loop — penting karena rAF berhenti saat tab tidak
-     aktif (document.hidden), dan tanpa panggilan awal label tidak pernah
-     muncul sama sekali di kondisi itu. */
+  /* Kirim posisi label ke DOM lewat proyeksi kamera sebenarnya, jadi label
+     menempel pada balok meski layar berubah ukuran. */
   function kirimLabel(proj, view, w, h) {
     if (!document.querySelector('.adegan[data-label]')) return;
     var titik = [];
     data.forEach(function (d, i) {
       var z = (i - (HARI - 1) / 2) * LEBAR_HARI;
-      var t = Math.min(3.0, Math.max(0.10, (d.v || 0) / puncak * 2.6));
-      titik.push({ p: keLayar([0, t, z], proj, view, w, h), v: d.v, i: i });
+      var v = d.v || 0;
+      var t = Math.min(H_MAX, Math.max(0.12, v / puncak * H_MAX * 0.94));
+      titik.push({ p: keLayar([0, t, z], proj, view, w, h), v: v, i: i });
     });
-    var bawah = keLayar([0, 0, (HARI / 2) * LEBAR_HARI + 0.5], proj, view, w, h);
-    var puncakTitik = titik.reduce(function (a, b) {
-      return (b.v || 0) > (a.v || 0) ? b : a;
-    }, titik[0] || {});
+    var bawah = keLayar([0, 0, Z_MAKS - 0.2], proj, view, w, h);
+    var puncakTitik = titik[idxPuncak] || titik[0];
     window.dispatchEvent(new CustomEvent('adegan-posisi', {
       detail: {
         titik: titik, bawah: bawah, puncak: puncakTitik, w: w, h: h,
@@ -309,9 +397,6 @@
     }));
   }
 
-  /* Proyeksi titik dunia -> piksel layar. Dipakai label overlay (sumbu hari
-     dan penanda puncak) supaya posisinya benar-benar mengikuti kamera,
-     bukan ditebak dengan persentase. */
   function keLayar(pt, proj, view, w, h) {
     function kali(m, v) {
       var o = [0, 0, 0, 0];
@@ -331,20 +416,16 @@
   var jalan = false;
   function putar(now) {
     if (!jalan) return;
-    sudut += 0.000075;
+    if (!kurangiGerak) sudut += 0.00006;
     gambar(now);
     requestAnimationFrame(putar);
   }
 
   function ukur() {
-    // kanvas setinggi induknya; kalau induk belum punya tinggi, pakai viewport
     var r = kanvas.parentElement.getBoundingClientRect();
     kanvas.style.height = Math.max(320, r.height) + 'px';
   }
 
-  /* Kalau tab tidak terlihat, hentikan render (hemat baterai + CPU).
-     IntersectionObserver juga dipakai: kalau kanvas jauh di luar layar,
-     berhenti. Ini yang membuat latar 3D tidak membebani gulir. */
   var terlihat = true;
   var io = new IntersectionObserver(function (es) {
     terlihat = es[0].isIntersecting;
@@ -358,39 +439,24 @@
     else if (terlihat) { jalan = true; requestAnimationFrame(putar); }
   });
 
-  // mouse memengaruhi sudut (halus, tidak rewel)
   window.addEventListener('pointermove', function (e) {
     if (kurangiGerak) return;
     window.__mx = (e.clientX / window.innerWidth - 0.5) * 2;
     window.__my = (e.clientY / window.innerHeight - 0.5) * 2;
-    window.__mv = true;
   }, { passive: true });
 
   window.addEventListener('resize', function () {
     ukur();
-    if (!jalan) gambar(0);
+    gambar(performance.now());
   });
 
   ukur();
+  // satu bingkai diam dulu: kalau rAF tidak menyala (tab latar), adegan tetap
+  // tampil, bukan kanvas kosong
+  gambar(0);
+  window.__adeganSiap = true;
 
-  // kirim posisi label SEKALI sekarang, tanpa menunggu rAF.
-  (function sekali() {
-    var w = kanvas.clientWidth, h = kanvas.clientHeight;
-    if (!w || !h) return;
-    var proj = perspektif(1.15, w / Math.max(h, 1), 0.1, 100);
-    var elev = kemiringan, a = sudut;
-    var mata = [
-      Math.sin(a) * Math.cos(elev) * jarak,
-      Math.sin(elev) * jarak + 1.2,
-      Math.cos(a) * Math.cos(elev) * jarak
-    ];
-    kirimLabel(proj, tampak(mata, [-0.9, 2.9, 0], [0, 1, 0]), w, h);
-  })();
-
-  if (kurangiGerak) {
-    // gambar satu bingkai diam; tidak ada animasi sama sekali
-    gambar(0);
-  } else {
+  if (!kurangiGerak) {
     jalan = true;
     requestAnimationFrame(putar);
   }
