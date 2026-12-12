@@ -66,6 +66,14 @@ footer{
 .stat-grid .stat{
   animation:naikMasuk calc(1.05s * var(--lambat)) var(--ease-lembut) both;
 }
+/* Delay DEFAULT sengaja yang PALING BESAR, bukan 0.
+   Dulu daftar nth-child berhenti di (6) padahal dashboard punya 7 kartu:
+   kartu ke-7 (Tayangan) tidak kena aturan apa pun sehingga delay-nya 0s dan
+   dia muncul PALING AWAL, mendahului kartu pertama — persis bug yang
+   dilaporkan. Dengan default .76s, kartu yang tidak terdaftar selalu tampil
+   TERAKHIR: urutannya tidak pernah terbalik walau jumlah kartu bertambah.
+   Tambah kartu ke-8/9 tanpa menyentuh file ini pun tetap benar. */
+.stat-grid .stat{animation-delay:calc(.76s * var(--lambat))}
 .stat-grid .stat:nth-child(1){animation-delay:calc(.22s * var(--lambat))}
 .stat-grid .stat:nth-child(2){animation-delay:calc(.31s * var(--lambat))}
 .stat-grid .stat:nth-child(3){animation-delay:calc(.40s * var(--lambat))}

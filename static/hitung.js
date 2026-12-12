@@ -11,16 +11,25 @@
 
   const format = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const durasi = 1600;   // lebih panjang dari durasi kartu (1.05s) supaya terasa "mengisi"
-  // jeda mengikuti stagger kartu di animasi.css: 0.22s + i*0.09s, ditambah sedikit
-  const jedaDasar = 340;
-  const jedaAntar = 130;
+  // Jeda mengikuti stagger kartu di animasi.css: 0.22s + i*0.09s (+75ms).
+  // Indeks diambil dari POSISI KARTU di DOM, bukan urutan elemen .nilai.
+  // Dulu keduanya dianggap sama, padahal satu kartu bisa memuat lebih dari
+  // satu .nilai — begitu jumlahnya berbeda, angka mulai berdetak sebelum
+  // kartunya terlihat.
+  const jedaDasar = 295;
+  const jedaAntar = 90;
+  const urutanKartu = node => {
+    const kartu = node.closest('.stat');
+    const grid = kartu && kartu.parentElement;
+    return kartu && grid ? [...grid.children].indexOf(kartu) : 0;
+  };
 
-  el.forEach((node, i) => {
+  el.forEach(node => {
     const target = parseInt(node.dataset.angka, 10);
     if (!isFinite(target) || target <= 0) return;
 
     // tunggu sampai kartunya mulai muncul, jangan menghitung saat masih opacity 0
-    const tunda = jedaDasar + i * jedaAntar;
+    const tunda = jedaDasar + urutanKartu(node) * jedaAntar;
     setTimeout(() => {
       const mulai = performance.now();
       const langkah = now => {
