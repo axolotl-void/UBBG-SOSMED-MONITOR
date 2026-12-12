@@ -393,31 +393,18 @@ img{max-width:100%;display:block}
   letter-spacing:-.015em;color:var(--tinta)}
 .langkah-satu p{margin:0;font-size:14.5px;line-height:1.7;color:#4a4f5a}
 
-/* ---------- ajakan ---------- */
-.ajakan{
-  padding-top:clamp(50px,7vw,90px);
-  padding-bottom:clamp(50px,7vw,90px);
-  padding-left:max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2));
-  padding-right:max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2));
-  border-top:1px solid var(--garis);
-  display:grid;grid-template-columns:minmax(0,1fr) auto;
-  align-items:end;gap:clamp(20px,4vw,50px);
-  background:var(--kertas-3);
-}
-.ajakan h2{margin:0 0 10px;font-size:clamp(24px,3.4vw,44px);font-weight:700;
-  letter-spacing:-.035em;line-height:1.05;color:var(--tinta)}
-/* di atas kertas-3 (#f1efeb) --redup hanya 5,2:1; paragraf dinaikkan ke
-   tinta-redup supaya tidak terbaca "pudar" seperti tombol nonaktif */
-.ajakan p{margin:0;color:#3f444d;font-size:15px;line-height:1.7;max-width:52ch}
-
 /* ---------- kaki ---------- */
 .kaki{
   border-top:1px solid var(--garis-2);
   padding:26px max(clamp(16px,4vw,40px), calc((100vw - var(--lebar)) / 2)) 44px;
   font-size:13px;line-height:1.8;color:var(--redup);
 }
-.kaki-isi{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
-.kaki-kanan{text-align:right;max-width:54ch}
+/* Kaki: setelah blok "Sumber data" di kanan dihapus, flex space-between
+   menyisakan separuh kanan kosong dan terbaca belum selesai. Kaki kini
+   melebar penuh dengan pemisah tipis di atas keterangan institusi. */
+.kaki-isi{display:flex;justify-content:flex-start;gap:24px;flex-wrap:wrap;
+  align-items:baseline}
+.kaki b{font-size:14px;letter-spacing:-.01em;color:var(--tinta)}
 .mut{color:var(--redup-2)}
 
 /* ==========================================================================
@@ -457,7 +444,6 @@ img{max-width:100%;display:block}
   .pita-ket{font-size:10px}
   .baris-peringkat{grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
   .peringkat-ket{display:none}
-  .ajakan{grid-template-columns:1fr}
   .kaki-kanan{text-align:left}
 }
 @media (max-width:460px){

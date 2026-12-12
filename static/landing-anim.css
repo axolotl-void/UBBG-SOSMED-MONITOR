@@ -196,18 +196,6 @@
 .js .komp-baris.anim.tampil:nth-of-type(3) .komp-bar i{transition-delay:.35s}
 .js .komp-baris.anim.tampil:nth-of-type(4) .komp-bar i{transition-delay:.45s}
 
-/* ---------- 10. ajakan ---------- */
-.js .ajakan.anim{opacity:0;transform:translateY(20px)}
-.js .ajakan.anim.tampil{opacity:1;transform:none;
-  transition:opacity .7s var(--ease), transform .8s var(--ease)}
-.js .ajakan.anim .tautan-utama{
-  opacity:0;transform:translateY(10px);
-  transition:opacity .5s var(--ease), transform .55s var(--ease);
-}
-.js .ajakan.anim.tampil .tautan-utama{
-  opacity:1;transform:none;transition-delay:.22s;
-}
-
 /* ---------- 11. garis bagian menggambar diri ---------- */
 /* .bagian punya border-top tipis. Animasi border tidak bisa diskalakan,
    jadi dipakai pseudo-element 1px yang tumbuh dari kiri ke kanan. */
@@ -238,8 +226,7 @@
   .js .pita-satu.anim .pita-nilai,.js .pita-satu.anim .pita-label,
   .js .pita-satu.anim .pita-ket,.js .baris-peringkat.anim .peringkat-no,
   .js .baris-peringkat.anim .peringkat-skor,.js .langkah-satu.anim .langkah-no,
-  .js .kartu-post.anim .kartu-isi > *,.js .kartu-post.anim .plat-tanda,
-  .js .ajakan.anim .tautan-utama{
+  .js .kartu-post.anim .kartu-isi > *,.js .kartu-post.anim .plat-tanda{
     opacity:1 !important;transform:none !important;transition:none !important;
   }
   .js .kartu-post.anim .kartu-media img{transform:none !important}
