@@ -540,6 +540,12 @@
   var SLOT = window.innerWidth < 700 ? 1 : (window.innerWidth < 1024 ? 2 : 3);
   var putaran = { t: 0 };           /* 0..1 progres satu langkah putaran */
 
+  /* tepi atas seksi pemicu relatif viewport */
+  function seksiAtas() {
+    var p = document.querySelector('.pemicu-baris');
+    return p ? p.getBoundingClientRect().top : 0;
+  }
+
   function hitungBaris() {
     var vw = window.innerWidth, vh = window.innerHeight;
     SLOT = vw < 700 ? 1 : (vw < 1024 ? 2 : 3);
@@ -822,6 +828,12 @@
     if (prog >= 0.999 && gather > 0.95) gather = 1;
     if (prog <= 0.001 && gather < 0.05) gather = 0;
 
+    /* Lepas kunci HANYA saat seksi sudah di ATAS layar (pengunjung scroll
+       balik ke atas melewatinya). Kalau dilepas saat scroll ke bawah, kartu
+       akan kembali ke posisi bebas dan berantakan. */
+    /* Kunci/lepas barisan dikelola DI SATU TEMPAT (lihat fungsi kunciBaris),
+       bukan tersebar di beberapa blok seperti sebelumnya. */
+
     /* Posisi baris dihitung ulang selama gather masih bergerak: posisi kepala
        seksi berubah terhadap viewport saat halaman digulir, dan hitungBaris()
        yang dijalankan sekali saat load memakai posisi awal yang sudah basi. */
@@ -849,76 +861,84 @@
        menyisakan kode yang menyesatkan). */
     var e = gather * gather * (3 - 2 * gather);      /* smoothstep */
 
-    /* ---------- progres putaran korsel ----------
-       Maju 1 slot setiap PUTAR_MS, tapi hanya saat barisan sudah benar-benar
-       terbentuk (e > 0,99). Kalau jalan terus, kartu berputar saat masih
-       bertebaran di hero dan itu terlihat seperti bug.
-       Saat e turun (seksi ditinggalkan), posisi slot DIKUNCI dulu — kalau
-       ikut turun, kartu melompat balik ke slot awalnya. */
+    /* ---------- state barisan: TERBENTUK atau TIDAK ----------
+       Satu flag saja. Begitu barisan pernah terbentuk, kartunya BEKU:
+       posisi, slot, dan opacity tidak berubah sampai pengunjung scroll naik
+       melewati seksi ini. Inilah yang diminta: "kalau scroll ke bawah kartu
+       tetap, baru keluar kalau scroll ke atas".
+
+       Sebelumnya ada tiga mekanisme kunci yang saling menimpa (__terkunci
+       dari e, dari prog, plus blok __beku terpisah). Hasilnya kartu tetap
+       bergerak (terukur x 223 -> 346, y -37 -> 134) dan tujuh kartu tampil
+       sekaligus di layar sempit — itu yang terlihat sebagai bug. */
     var PUTAR_MS = 3200;
-    var gSlot = 0;
-    if (e > 0.99) {
-      if (window.__putarMulai === undefined) window.__putarMulai = now;
-      gSlot = (now - window.__putarMulai) / PUTAR_MS;
-    } else {
-      window.__putarMulai = undefined;
-      gSlot = window.__slotKunci === undefined ? 0 : window.__slotKunci;
+
+    /* Kunci saat progres sudah penuh; lepas hanya bila pengunjung scroll
+       naik melewati seksi (seksi kembali ke bawah layar). */
+    if (!window.__beku && prog >= 0.995) {
+      window.__beku = {
+        slot: 0,
+        x: kartu.map(function (k) { return k.baris.x; }),
+        y: kartu.map(function (k) { return k.baris.y; })
+      };
+      window.__putarMulai = now;
     }
-    if (e > 0.99) window.__slotKunci = gSlot;
+    /* Lepas beku saat seksi 01 benar-benar ditinggalkan:
+         - scroll TURUN: kartu tetap sampai seksi 01 keluar ke atas, lalu hilang
+           (kalau tidak, ia position:fixed dan menutupi grid IG seksi 02).
+         - scroll NAIK: lepas begitu seksi kembali di bawah layar.
+       Intinya: kartu hanya hidup selama seksi 01 terlihat. */
+    if (window.__beku) {
+      var p01 = document.querySelector('.pemicu-baris');
+      if (p01) {
+        var r01 = p01.getBoundingClientRect();
+        var vh1 = window.innerHeight;
+        if (r01.bottom < vh1 * 0.25 || r01.top > vh1 * 0.9) {
+          window.__beku = null;
+          window.__putarMulai = undefined;
+          window.__lepas = true;
+        }
+      }
+    }
+    if (window.__lepas && !window.__beku && e < 0.02) window.__lepas = false;
+
+    var gSlot = 0;
+    if (window.__beku) {
+      /* beku: slot maju terus (korsel tetap berputar) TAPI posisi dasar
+         diambil dari koordinat saat dikunci, bukan dari hitungBaris() yang
+         ikut berubah terhadap viewport. */
+      gSlot = (now - window.__putarMulai) / PUTAR_MS;
+    } else if (e > 0.99) {
+      gSlot = (now - (window.__putarMulai = window.__putarMulai || now)) / PUTAR_MS;
+    }
 
     /* satu langkah integrasi per 16ms nyata, bukan satu langkah per tik */
     for (var s2 = 0; s2 < langkah; s2++) {
       for (var i = 0; i < kartu.length; i++) {
         var c = kartu[i];
 
-        /* Posisi baris: kartu i menempati slot (i + gSlot) mod 7, tapi hanya
-           slot 0..2 yang ada di layar. Kartu yang slotnya di luar itu digeser
-           ke luar layar dan opasitasnya dipudarkan — jadi ia "keluar" di satu
-           sisi lalu "masuk" lagi dari sisi lain setelah gilirannya tiba.
-
-           gSlot pecahan (bukan bulat) supaya perpindahannya mulus: kartu
-           bergeser pelan dari slot ke slot, bukan melompat. */
-        /* rel harus BULAT. Posisi slot dihitung dari putaran yang sudah
-           dibulatkan, lalu sisanya dipakai sebagai progres transisi antar
-           slot — kalau rel pecahan (gSlot maju terus), kartu berhenti di
-           posisi antar-slot dan jaraknya jadi tidak seragam
-           (terukur 626/1115/1456 padahal seharusnya 3 slot rapi). */
         var bulat = Math.floor(gSlot);
         var rel = ((i - bulat) % kartu.length + kartu.length) % kartu.length;
-        var slotI = rel;                      /* 0..6, bulat */
-        /* Jarak antar slot = lebar kartu + celah. Dihitung dari nilai slot
-           yang disimpan saat hitungBaris: baris.x kartu 0 dan kartu 1 sudah
-           beda satu slot, jadi selisihnya adalah jarak slot. Kalau memakai
-           selisih kartu 0 vs kartu i, hasilnya kelipatan dan kartu melebar
-           (terukur 458px, bukan 3 kartu muat). */
-        var jarakSlot = (kartu.length > 1 ? (kartu[1].baris.x - kartu[0].baris.x) : 0);
-        /* posisi x = slot 0 + slotI x jarak */
-        var xBaris = kartu[0].baris.x + slotI * jarakSlot;
-        /* di luar 3 slot terlihat -> geser jauh + pudar */
-        /* slotI 0,1,2 = terlihat (luar 0). slotI 3..6 = tidak terlihat.
-           Rumus lama slotI-(SLOT-1)+1 memberi 1 untuk slotI 3, padahal
-           slotI 3 seharusnya masih 1 tingkat di luar; efeknya slot 2 (yang
-           seharusnya terlihat) ikut pudar — terukur hanya 2 kartu tampil.
-           Versi ini: slot berapa pun di luar 0..2 = luar, tanpa pecahan. */
+        var slotI = rel;
+
+        /* koordinat dasar: beku bila terkunci, hitungBaris bila belum */
+        var dasarX = window.__beku ? window.__beku.x : kartu.map(function (k) { return k.baris.x; });
+        var dasarY = window.__beku ? window.__beku.y[i] : c.baris.y;
+        var jarakSlot = (kartu.length > 1 ? (dasarX[1] - dasarX[0]) : 0);
+        var xBaris = dasarX[0] + slotI * jarakSlot;
         var luar = slotI >= SLOT ? 1 : 0;
 
+        var ePakai = window.__beku ? 1 : e;
         c.barisXKini = xBaris;
         c.luarKini = luar;
 
-        /* target: lerp posisi bebas -> posisi baris, dengan easing smoothstep */
-        var nx = c.bebas.x + (xBaris - c.bebas.x) * e;
-        var ny = c.bebas.y + (c.baris.y - c.bebas.y) * e;
+        var nx = c.bebas.x + (xBaris - c.bebas.x) * ePakai;
+        var ny = c.bebas.y + (dasarY - c.bebas.y) * ePakai;
 
-        /* napas halus, dimatikan saat sudah berbaris (barisan harus rapi) */
-        /* tenang harus TEPAT 0 saat berbaris. e = gather²(3-2gather) mencapai
-           0,9997 saat gather 0,995 — sisa 0,0003 masih memberi napas ~0,007px,
-           tapi yang lebih penting: rot ikut memakai tenang, dan sisa rotasi
-           1° menambah tinggi bounding box. */
-        var tenang = e >= 0.999 ? 0 : 1 - e;
+        var tenang = ePakai >= 0.999 ? 0 : 1 - ePakai;
         var tx = nx + Math.sin(t * 0.35 * c.laju + c.fase) * 22 * tenang;
         var ty = ny + Math.cos(t * 0.28 * c.laju + c.fase) * 18 * tenang;
 
-        /* repel pointer: hanya saat belum berbaris (Eve: e < 0.9) */
         if (ptr.aktif && e < 0.9 && !kurangi) {
           var dx = c.pos.x - ptr.x, dy = c.pos.y - ptr.y;
           var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
@@ -930,33 +950,41 @@
           }
         }
 
-        c.vel.x += ((tx - c.pos.x) * K - c.vel.x * DAMP) * dt;
-        c.vel.y += ((ty - c.pos.y) * K - c.vel.y * DAMP) * dt;
-
-        var v2 = c.vel.x * c.vel.x + c.vel.y * c.vel.y;
-        if (v2 > MAKS_V * MAKS_V) {
-          var f = MAKS_V / Math.sqrt(v2);
-          c.vel.x *= f; c.vel.y *= f;
-        }
-
-        c.pos.x += c.vel.x * dt;
-        c.pos.y += c.vel.y * dt;
-
-        /* kunci tepat di posisi baris begitu sudah dekat (Eve: 40 unit) */
-        if (e >= 0.999 && Math.abs(c.pos.x - c.baris.x) < 40 &&
-            Math.abs(c.pos.y - c.baris.y) < 40) {
-          c.pos.x = c.baris.x; c.pos.y = c.baris.y;
+        if (window.__beku) {
+          /* posisi eksak, tanpa spring sama sekali */
+          c.pos.x = xBaris;
+          c.pos.y = dasarY;
           c.vel.x = 0; c.vel.y = 0;
+        } else {
+          c.vel.x += ((tx - c.pos.x) * K - c.vel.x * DAMP) * dt;
+          c.vel.y += ((ty - c.pos.y) * K - c.vel.y * DAMP) * dt;
+
+          var v2 = c.vel.x * c.vel.x + c.vel.y * c.vel.y;
+          if (v2 > MAKS_V * MAKS_V) {
+            var f = MAKS_V / Math.sqrt(v2);
+            c.vel.x *= f; c.vel.y *= f;
+          }
+          c.pos.x += c.vel.x * dt;
+          c.pos.y += c.vel.y * dt;
+
+          if (e >= 0.999 && Math.abs(c.pos.x - xBaris) < 40 &&
+              Math.abs(c.pos.y - dasarY) < 40) {
+            c.pos.x = xBaris; c.pos.y = dasarY;
+            c.vel.x = 0; c.vel.y = 0;
+          }
         }
 
         /* rotasi: statis saat bebas, rata saat berbaris */
-        var rx = e >= 0.999 ? 0 : Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
-        var ry = e >= 0.999 ? 0 : Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
+        /* pakai ePakai, BUKAN e: saat beku e turun mengikuti scroll, sehingga
+           rotasi hidup lagi dan kartu miring/naik-turun (terukur y 234/72/
+           148/216 padahal beku.y 330). */
+        var rx = ePakai >= 0.999 ? 0 : Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
+        var ry = ePakai >= 0.999 ? 0 : Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
         /* rot = 0 SEMPURNA saat berbaris. `c.rot * tenang` menyisakan sisa
          kecil (tenang tidak pernah tepat 0 kalau e = 0,9997), dan rotasi
          1 derajat pada kartu 300px menambah tinggi bounding box ~5px —
          cukup untuk membuat baris bergerigis. */
-      var rot = e >= 0.999 ? 0 : c.rot * tenang;
+      var rot = ePakai >= 0.999 ? 0 : c.rot * tenang;
 
         /* TIDAK ada scale di sini. Menyeragamkan tinggi lewat scale selalu
          gagal karena tinggi akhir = tinggiCSS x scaleX x scaleY, dan tiap
@@ -972,7 +1000,7 @@
           ' rotateY(' + ry.toFixed(2) + 'deg)';
 
         /* kelas penanda baris: CSS yang mengunci lebar & tinggi seragam */
-      var mauBaris = e > 0.5;
+      var mauBaris = ePakai > 0.5;
       if (mauBaris !== c.__berbaris) {
         c.__berbaris = mauBaris;
         c.el.classList.toggle('berbaris', mauBaris);
@@ -985,13 +1013,21 @@
            (grid keluar dari layar ke atas). Jangan pakai gather==0 sebagai
            syarat hilang: di hero gather juga 0, dan kartu harus tetap
            terlihat bertebaran di sana. */
-        var opAkhir = c.op + (1 - c.op) * e;
+        /* Opacity ikut ePakai, bukan e: saat terkunci kartu harus tetap
+           terlihat penuh walau e turun. Kalau tidak, ia "menghilang" di
+           tempat — persis yang dikeluhkan. */
+        var opAkhir = c.op + (1 - c.op) * ePakai;
         /* Kartu yang slotnya di luar 3 slot terlihat dipudarkan penuh: ia
            memang tidak sedang "di panggung". Perpindahannya terjadi tepat di
            luar tepi layar, jadi tidak terlihat melompat. */
         var opSlot = 1 - Math.min(1, c.luarKini || 0);
-        c.el.style.opacity = (opAkhir * opSlot *
-          (window.__pudar === undefined ? 1 : window.__pudar)).toFixed(3);
+        /* Satu aturan: bila beku, hanya kartu di slot terlihat penuh.
+           Bila belum beku, opacity ikut progres + slot + pudar grid. */
+        var opFinal = window.__beku
+          ? opSlot
+          : (window.__lepas ? 0
+             : opAkhir * opSlot * (window.__pudar === undefined ? 1 : window.__pudar));
+        c.el.style.opacity = Math.min(1, opFinal).toFixed(3);
       }
     }
   }, JEDA);
