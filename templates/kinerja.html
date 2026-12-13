@@ -114,7 +114,7 @@ details.rincian:not([open]) > .rincian-isi{display:none}
 
 /* table-layout:fixed WAJIB supaya lebar kolom di colgroup dipatuhi.
    Dengan auto, browser mengabaikannya dan DOSEN menelan ruang. */
-.tabel-peringkat table{table-layout:fixed;min-width:600px}
+.tabel-peringkat table{table-layout:fixed;min-width:860px}
 /* wadah wajib bisa scroll, kalau tidak tabel 600px meluber keluar kartu */
 .tabel-peringkat{overflow-x:auto;-webkit-overflow-scrolling:touch}
 /* Tabel rincian di dalam <details> JANGAN ikut table-layout:fixed dan
@@ -124,9 +124,12 @@ details.rincian:not([open]) > .rincian-isi{display:none}
   table-layout:auto;min-width:0;
 }
 
-/* header terpanjang ("KOMENTAR") butuh 76px pada lebar tabel minimum 600px;
-   dengan padding 8px per sisi cuma dapat 74px. Kurangi padding khusus tabel
-   ini, jangan global — tabel halaman lain tidak punya header sepanjang itu. */
+/* min-width 600px TERLALU SEMPIT. Colgroup memakai persen yang totalnya
+   104,5% (12+23+11.5+8+12.5+9.5+12+16). Dengan table-layout:fixed, sisa ruang
+   dibagi ulang dan kolom menyusut sampai header terpotong: "Total post"
+   scrollWidth 72 vs clientWidth 46, "Komentar" 66/55 (terukur di 768 dan 390).
+   760px memberi tiap kolom ruang minimum untuk header terpanjangnya.
+   Padding 7px per sisi dipertahankan. */
 .tabel-peringkat th{padding-left:7px;padding-right:7px}
 
 @media (max-width:760px){
@@ -134,6 +137,7 @@ details.rincian:not([open]) > .rincian-isi{display:none}
   .rank{width:22px;height:22px;font-size:10.5px}
   .sel-dosen .av{width:30px;height:30px;border-radius:9px;font-size:10.5px}
   .sel-rank .av{width:30px;height:30px;border-radius:9px;font-size:10.5px}
+  /* rank+avatar butuh 7+9+30 = 46px; kolom 64 memberi ruang */
 }
 </style>
 {% endblock %}
@@ -216,19 +220,25 @@ details.rincian:not([open]) > .rincian-isi{display:none}
          tengah tabel. Persen membagi lebar secara proporsional sehingga tidak
          ada kolom yang menelan ruang. #}
       <colgroup>
-        {# Persen dihitung dari KEBUTUHAN TERUKUR di lebar tabel minimum (600px,
-           batas HP). Persen lama tidak memenuhi: KONTEN butuh 60px dapat 49px
-           (header terpotong 11px), KOMENTAR butuh 76px dapat 55px (terpotong
-           21px). Sekarang tiap kolom angka dapat ruang minimalnya. #}
-        <col style="width:12%">
-        <col style="width:23%">
-        <col style="width:11.5%">
-        <col style="width:8%">
-        <col style="width:12.5%">
-        {% if ada_views %}<col style="width:9.5%">{% endif %}
-        {% if ada_pmb %}<col style="width:6%">{% endif %}
-        <col style="width:12%">
-        <col style="width:{% if ada_views and ada_pmb %}6%{% elif ada_views or ada_pmb %}16%{% else %}22.5%{% endif %}">
+        {# JUMLAH <col> HARUS SAMA DENGAN JUMLAH <th>. Dulu ada <col> untuk PMB
+           padahal <th> PMB tidak dirender, sehingga colgroup 8 kolom
+           menghadapi 9 sel: kolom STATUS jatuh ke kolom kesembilan yang tidak
+           punya <col> dan lebarnya 0 (terukur th "Status" cw 0 / sw 48 —
+           labelnya terpotong total).
+
+           Lebar dalam piksel, bukan persen. Persen lama totalnya 104,5% dan
+           dengan table-layout:fixed sisanya dibagi ulang, jadi header
+           terpanjang ("Total post" 72px, "Komentar" 69px) tetap terpotong
+           walau min-width dinaikkan. Piksel = lebar minimum terjamin. #}
+        <col style="width:74px">
+        <col style="width:186px">
+        <col style="width:84px">
+        <col style="width:78px">
+        <col style="width:72px">
+        <col style="width:76px">
+        {% if ada_views %}<col style="width:84px">{% endif %}
+        <col style="width:118px">
+        <col style="width:88px">
       </colgroup>
       <thead><tr>
         <th class="kiri">#</th>

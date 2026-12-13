@@ -424,9 +424,15 @@ img{max-width:100%;display:block}
   .kartu-nav{
     display:flex;align-items:center;gap:14px;
     padding:14px max(clamp(16px,4vw,40px), 16px) 0 0;
+    /* nowrap + gap 14px membuat baris ini 417px pada layar 390 (anak 44+272+
+       15+44 + 3 gap = 417), sehingga panah kanan melewati tepi 43px dan
+       penghitung "8 / 10" terpotong jadi 15px. wrap + gap lebih rapat
+       menyelesaikannya tanpa mengubah urutan kendali. */
+    flex-wrap:wrap;
+    gap:10px 12px;
   }
-  .kartu-nav .kartu-hitung{margin:0}
-  .kartu-nav .kartu-titik{margin-left:auto}
+  .kartu-nav .kartu-titik{order:3;flex:1 1 100%;margin-left:0;justify-content:center}
+  .kartu-nav .kartu-hitung{order:2;margin:0;margin-left:auto;white-space:nowrap;min-width:42px;text-align:right}
   .kartu-panah{
     width:44px;height:44px;flex:none;display:grid;place-content:center;
     border:1px solid var(--garis);background:transparent;color:var(--tinta);

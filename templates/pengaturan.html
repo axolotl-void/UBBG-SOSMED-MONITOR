@@ -21,7 +21,12 @@
      teks "Ketua Program Studi" sehingga nama tinggal ~90px dan terpotong
      jadi "K e.". `minmax(0,1fr)` di kedua sisi + max-width pada peran
      memberi nama ruang yang layak. */
-  grid-template-columns:42px minmax(120px,1.4fr) minmax(0,1fr) auto;
+  /* Kolom peran WAJIB max-content, bukan minmax(0,1fr). Dengan 1fr, kolom ini
+     dihitung dari sisa ruang dan menyusut sampai 24,7px pada lebar 768 —
+     padahal teks "Ketua Program Studi" butuh 113px dan `white-space:nowrap`,
+     jadi tulisan tumpah keluar pil (terukur sw 113 / cw 25).
+     max-content mengunci kolom selebar isinya. */
+  grid-template-columns:42px minmax(120px,1fr) max-content auto;
   align-items:center;gap:clamp(8px, .85vw, 12px);
   padding:11px 13px;border-radius:13px;
   background:#f9fbff;border:1px solid #eceef4;
