@@ -652,6 +652,26 @@
   }
   requestAnimationFrame(langkah);
 
+  /* JARING PENGAMAN animasi masuk kartu.
+     Animasi CSS tidak selalu maju (tab latar / tanpa compositor). Setelah
+     .kartu-siap, CSS melepas animasinya supaya kartu tidak tertahan 56px
+     lebih rendah. Dipasang per kartu saat animationend, plus timeout total
+     sebagai jaring terakhir. */
+  els.forEach(function (el) {
+    var siap = function () { el.classList.add('kartu-siap'); };
+    el.addEventListener('animationend', siap, { once: true });
+  });
+  setTimeout(function () { els.forEach(function (el) { el.classList.add('kartu-siap'); }); }, 2400);
+
+  /* Jaring pengaman untuk SELURUH animasi masuk hero. Di lingkungan tanpa
+     compositor (tab latar, harness otomasi) animasi CSS berhenti di
+     currentTime 0, sehingga eyebrow/sub/CTA/pita tertahan di opacity 0 —
+     terukur semuanya 0 setelah 4 detik. Satu kelas di <html> melepaskan
+     semua animasi ke keadaan akhir. */
+  setTimeout(function () {
+    document.documentElement.classList.add('masuk-selesai');
+  }, 2600);
+
   window.addEventListener('resize', hitungBebas);
   window.addEventListener('orientationchange', hitungBebas);
 })();

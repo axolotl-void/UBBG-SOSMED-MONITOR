@@ -38,10 +38,13 @@
 
     {# Kata dibungkus <span class="kata"> supaya bisa naik sendiri-sendiri.
        Animasi per baris saja membuat judul muncul sebagai satu blok raksasa. #}
+    {# LINE MASK REVEAL. Tiap baris dibungkus .baris-penutup (overflow:hidden);
+       kata di dalamnya naik dari bawah topeng. Dulu barisnya cuma fade-up,
+       sehingga judul muncul sebagai blok yang mengambang. #}
     <h1 class="hero-judul">
-      <span class="baris anim" style="--tunda:.10s"><span class="kata">Kinerja</span></span>
-      <span class="baris anim" style="--tunda:.16s"><span class="kata">medsos</span> <span class="kata">dosen</span></span>
-      <span class="baris anim sorot" style="--tunda:.22s"><span class="kata">terukur.</span></span>
+      <span class="baris-penutup anim" style="--tunda:.10s"><span class="kata">Kinerja</span></span>
+      <span class="baris-penutup anim" style="--tunda:.16s"><span class="kata">medsos</span> <span class="kata">dosen</span></span>
+      <span class="baris-penutup anim sorot" style="--tunda:.22s"><span class="kata">terukur.</span></span>
     </h1>
 
     <div class="hero-bawah">
