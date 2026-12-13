@@ -540,20 +540,43 @@
 
   function hitungBaris() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    var panggung = document.querySelector('.panggung-baris');
+    var kepala = panggung ? panggung.querySelector('.bagian-kepala') : null;
+
+    /* Tinggi yang tersedia untuk kartu = tinggi seksi - tinggi judul -
+       napas. Kartu TIDAK boleh lebih tinggi dari ini: kalau lebih, ia
+       keluar dari seksi dan menimpa judul di atasnya — terukur kartu 611px
+       di seksi 600px, menutupi judul di 91-133. */
+    var tinggiSeksi = panggung ? panggung.getBoundingClientRect().height : vh * 0.66;
+    var tinggiKepala = kepala ? kepala.getBoundingClientRect().height : 0;
+    var tersedia = tinggiSeksi - tinggiKepala - 24;
+
     var gap = Math.round(Math.max(14, vw * 0.018));
     var tepi = Math.round(vw * 0.08);
-    /* lebar satu slot: 3 kartu + 2 celah di dalam lebar layar */
+
+    /* Lebar dari 3 slot, lalu tinggi dari aspect 3:4. Kalau tingginya
+       melebihi ruang, kecilkan berdasarkan TINGGI (bukan lebar). */
     var lebarPx = Math.floor((vw - tepi * 2 - gap * (SLOT - 1)) / SLOT);
     var tinggiPx = Math.round(lebarPx * 4 / 3);
+
+    if (tinggiPx > tersedia) {
+      tinggiPx = Math.max(120, Math.floor(tersedia));
+      lebarPx = Math.round(tinggiPx * 3 / 4);
+    }
     var lebarPersen = (lebarPx / vw * 100).toFixed(3) + '%';
 
-    var yBaris = vh * 0.42;
+    /* y = tepat di bawah judul, bukan persen layar. Persen layar (0,42)
+       mengabaikan posisi judul, sehingga di layar pendek kartunya naik ke
+       area judul. */
+    var atasKepala = kepala ? kepala.getBoundingClientRect().bottom : vh * 0.2;
+    var yBaris = atasKepala + 20 + tinggiPx / 2;
+
     var totalBaris = lebarPx * SLOT + gap * (SLOT - 1);
     var xMulai = (vw - totalBaris) / 2;
 
     kartu.forEach(function (c, i) {
       c.el.style.setProperty('--lebar-baris', lebarPersen);
-      c.slot = i % SLOT;            /* slot awalnya */
+      c.slot = i % SLOT;
       c.baris.x = xMulai + c.slot * (lebarPx + gap) + lebarPx / 2;
       c.baris.y = yBaris;
     });
