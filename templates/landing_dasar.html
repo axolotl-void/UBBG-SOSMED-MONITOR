@@ -609,6 +609,16 @@
      Terukur sebelum perbaikan: 1920 -> kartu 843 vs teks 1223 (menimpa);
      1024 -> kartu 490 vs teks 511. Sesudah: tidak ada yang menimpa. */
   function hitungBebas() {
+    /* Di HP, sebaran bebas tidak pernah tampil; kartu masuk dari kanan.
+       Titik awalnya dibuat di DALAM layar supaya tidak terlihat keluar
+       tepi saat animasi masuk (terukur r:442 pada viewport 390). */
+    if (window.innerWidth < 700) {
+      /* bebas = baris: kartu tidak terbang dari kanan, langsung di tempat */
+      kartu.forEach(function (k) {
+        if (k.baris) { k.bebas.x = k.baris.x; k.bebas.y = k.baris.y; }
+      });
+      return;
+    }
     var vw = window.innerWidth, vh = window.innerHeight;
     var teks = document.querySelector('.hero-sub');
     var judul = document.querySelector('.hero-judul');
@@ -1027,7 +1037,21 @@
           ? opSlot
           : (window.__lepas ? 0
              : opAkhir * opSlot * (window.__pudar === undefined ? 1 : window.__pudar));
+
+        /* Di HP, sebaran bebas TIDAK ditampilkan: kartu di sana cuma 39px
+           (lebar 9% dari wadah 390px) dan melayang menimpa teks hero —
+           terukur 7 kartu 33-70px di y 83..401, tepat di atas judul.
+           Kartu baru muncul saat barisan terbentuk (ePakai >= 0,5), dengan
+           lebar penuh dari --lebar-baris. */
+        if (window.innerWidth < 700 && !window.__beku) {
+          opFinal = Math.min(opFinal, Math.max(0, (ePakai - 0.5) * 2));
+        }
         c.el.style.opacity = Math.min(1, opFinal).toFixed(3);
+        /* opacity 0 saja TIDAK cukup: elemen tetap digambar (bayangan & tepi
+           kartu masih terlihat di tepi layar — terukur kartu op 0 di l:375
+           r:409, keluar 19px dari viewport 390). visibility menyembunyikan
+           benar-benar, dan tetap bisa ditransisikan. */
+        c.el.style.visibility = opFinal < 0.01 ? 'hidden' : 'visible';
       }
     }
   }, JEDA);

@@ -591,7 +591,10 @@ body.tangkap-penuh .nav-atas{position:static}
    untuk satu baris kartu (42vh). */
 /* Nav sticky setinggi 69px menutupi judul seksi saat jangkar diklik
    (terukur kepala 46-88 vs nav bawah 69). */
-.pemicu-baris{scroll-margin-top:90px}
+.pemicu-baris{
+  /* beri jarak dari hero: sebelumnya judul mulai 1px setelah hero berakhir
+     (hero bottom 940, judul top 941) — judul menempel garis hero. */
+  padding-top: clamp(28px, 4vw, 56px);scroll-margin-top:90px}
 
 /* ---------- 01: panggung kartu ----------
    Seksi ini HANYA berisi judul + ruang kosong tempat barisan kartu parkir.
