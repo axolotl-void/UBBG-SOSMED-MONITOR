@@ -706,7 +706,9 @@
        datang dari bawah — terukur menutupi 60-70% atas thumbnail setiap
        kartu. Jadi begitu tepi atas grid mendekati baris, barisan dibubarkan
        lebih dulu. Ini yang membuat transisi "baris -> grid" tidak bertumpuk. */
-    var grid = document.querySelector('.pemicu-baris .kartu-grid');
+    /* Grid IG sekarang ada di SEKSI 02, bukan di dalam pemicu. Cari global:
+       pemberedupan butuh tahu kapan grid itu datang dari bawah. */
+    var grid = document.querySelector('.kartu-grid');
     if (grid) {
       var gt = grid.getBoundingClientRect().top;
       /* Tepi bawah baris diukur dari kartu SEBENARNYA, bukan perkiraan

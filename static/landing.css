@@ -580,10 +580,6 @@ body.tangkap-penuh .nav-atas{position:static}
 }
 
 
-/* Ruang untuk barisan kartu (mekanik gather) di ATAS grid IG.
-   Barisan itu position:fixed dan parkir di y tertentu; tanpa padding atas
-   ia mendarat tepat di atas grid dan menutupinya (terukur baris 283 =
-   gridTop 283). Padding ini memberi satu layar ruang kosong di atas grid. */
 /* Seksi 01 harus RINGKAS. Sebelumnya min-height 760px + margin-top 44vh
    (400px) membuat seksinya 1872px dengan celah putih 1265px antara baris
    kartu dan grid — terukur, dan itu yang terlihat sebagai "background putih
@@ -594,18 +590,15 @@ body.tangkap-penuh .nav-atas{position:static}
    (terukur kepala 46-88 vs nav bawah 69). */
 .pemicu-baris{scroll-margin-top:90px}
 
-.pemicu-baris{
-  min-height:0;
+/* ---------- 01: panggung kartu ----------
+   Seksi ini HANYA berisi judul + ruang kosong tempat barisan kartu parkir.
+   Tingginya harus cukup untuk satu baris kartu (baris ditaruh di 38% layar,
+   tinggi kartu ~19%), lalu seksi 02 mulai tepat di bawahnya. */
+.panggung-baris{
+  min-height:min(72vh, 600px);
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
   padding-top:0;
-  padding-bottom:clamp(24px, 4vh, 48px);
-}
-/* HANYA carousel yang diberi jarak. Versi sebelumnya menyasar carousel DAN
-   grid sekaligus — grid ada DI DALAM carousel, jadi jedanya menumpuk
-   (306px + 306px) dan celah putihnya jadi 652px. */
-.pemicu-baris .kartu-carousel{
-  /* cukup untuk satu baris kartu + napas, bukan satu layar penuh */
-  margin-top:clamp(90px, 13vh, 140px);
+  padding-bottom:0;
 }

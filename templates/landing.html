@@ -99,9 +99,26 @@
    bawah jadi versi yang bisa dipindai & diklik; ia disembunyikan otomatis
    saat barisan gather sudah terbentuk, supaya tidak ada dua tampilan
    kartu di ruang yang sama. #}
-<section class="bagian pemicu-baris" id="postingan">
+{# ---------- 01: PANGGUNG KARTU ----------
+   Seksi ini KHUSUS tempat kartu melayang dari hero berkumpul jadi baris.
+   Tidak ada grid di sini — grid postingan IG ada di seksi 02 supaya yang
+   dilihat di sini benar-benar barisan kartu, bukan tabel konten.
+
+   class pemicu-baris: skrip membaca getBoundingClientRect seksi ini untuk
+   menentukan kapan kartu berkumpul (rise*fall) dan kapan bubar. #}
+<section class="bagian pemicu-baris panggung-baris" id="panggung">
   <div class="bagian-kepala">
-    <h2><span class="nomor">01</span> Sepuluh postingan pilihan</h2>
+    <h2><span class="nomor">01</span> Postingan yang kami pantau</h2>
+    {% if snapshot %}
+    <span class="cap-snap">data per {{ snapshot }}</span>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- 02: POSTINGAN IG ---------- #}
+<section class="bagian" id="postingan">
+  <div class="bagian-kepala">
+    <h2><span class="nomor">02</span> Sepuluh postingan pilihan</h2>
     {% if snapshot %}
     <span class="cap-snap">data per {{ snapshot }}</span>
     {% endif %}
@@ -168,7 +185,7 @@
 {% if peringkat %}
 <section class="bagian bagian-peringkat">
   <div class="bagian-kepala">
-    <h2><span class="nomor">02</span> Peringkat {{ periode }}</h2>
+    <h2><span class="nomor">03</span> Peringkat {{ periode }}</h2>
     <a class="tautan-kedua" href="/login">Lihat lengkap →</a>
   </div>
   <ol class="daftar-peringkat">
@@ -198,7 +215,7 @@
 {# ---------- CARA KERJA ---------- #}
 <section class="bagian" id="cara">
   <div class="bagian-kepala">
-    <h2><span class="nomor">03</span> Bagaimana angkanya dihitung</h2>
+    <h2><span class="nomor">04</span> Bagaimana angkanya dihitung</h2>
   </div>
   <ol class="langkah">
     {% for l in langkah %}
