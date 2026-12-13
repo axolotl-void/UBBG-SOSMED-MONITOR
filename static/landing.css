@@ -147,7 +147,7 @@ img{max-width:100%;display:block}
      padahal tiap baris hanya ~660px, sehingga kartu yang duduk di x=702
      terbaca "menimpa judul" walau hurufnya jauh. Batas ini membuat ruang
      judul sesuai isi sebenarnya, bukan lebar kolom. */
-  max-width:min(100%, 46vw);
+  max-width:min(100%, 40vw);
 }
 @media (max-width:1023px){
   .hero-judul{max-width:100%}
@@ -541,13 +541,13 @@ body.tangkap-penuh .nav-atas{position:static}
    supaya tepi atasnya tidak terpotong.
    Versi sebelumnya memakai --y .04 pada kartu 17% -> terpotong 240px di atas,
    dan --x .88/.1.00 pada kartu lebar -> keluar layar 32-48px. */
-.sebar-0{width:9%;  --x:.03; --y:.10; --rot:-3.5deg; --kabur:1.8px; --op:.88}
-.sebar-1{width:17%; --x:.32; --y:.13; --rot:2.0deg;  --kabur:0px;   --op:1}
-.sebar-2{width:12%; --x:.14; --y:.50; --rot:-2.0deg; --kabur:0px;   --op:1}
+.sebar-0{width:9%;  --x:.13; --y:.10; --rot:-3.5deg; --kabur:1.8px; --op:.88}
+.sebar-1{width:17%; --x:.34; --y:.13; --rot:2.0deg;  --kabur:0px;   --op:1}
+.sebar-2{width:12%; --x:.22; --y:.50; --rot:-2.0deg; --kabur:0px;   --op:1}
 .sebar-3{width:10%; --x:.50; --y:.48; --rot:1.4deg;  --kabur:1.0px; --op:.92}
 .sebar-4{width:8%;  --x:.72; --y:.16; --rot:-1.6deg; --kabur:1.4px; --op:.85}
 .sebar-5{width:11%; --x:.83; --y:.50; --rot:2.6deg;  --kabur:2.0px; --op:.72}
-.sebar-6{width:9%;  --x:.90; --y:.26; --rot:-2.4deg; --kabur:2.6px; --op:.65}
+.sebar-6{width:9%;  --x:.87; --y:.26; --rot:-2.4deg; --kabur:2.6px; --op:.65}
 
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
@@ -584,14 +584,28 @@ body.tangkap-penuh .nav-atas{position:static}
    Barisan itu position:fixed dan parkir di y tertentu; tanpa padding atas
    ia mendarat tepat di atas grid dan menutupinya (terukur baris 283 =
    gridTop 283). Padding ini memberi satu layar ruang kosong di atas grid. */
+/* Seksi 01 harus RINGKAS. Sebelumnya min-height 760px + margin-top 44vh
+   (400px) membuat seksinya 1872px dengan celah putih 1265px antara baris
+   kartu dan grid — terukur, dan itu yang terlihat sebagai "background putih
+   terlalu jauh dari 01 ke 02".
+   Sekarang: tinggi mengikuti isi, dan jarak baris->grid hanya secukupnya
+   untuk satu baris kartu (42vh). */
+/* Nav sticky setinggi 69px menutupi judul seksi saat jangkar diklik
+   (terukur kepala 46-88 vs nav bawah 69). */
+.pemicu-baris{scroll-margin-top:90px}
+
 .pemicu-baris{
-  min-height:min(92vh, 760px);
+  min-height:0;
   display:flex;
   flex-direction:column;
   justify-content:flex-start;
   padding-top:0;
+  padding-bottom:clamp(24px, 4vh, 48px);
 }
-.pemicu-baris .kartu-carousel,
-.pemicu-baris .kartu-grid{
-  margin-top:min(44vh, 400px);
+/* HANYA carousel yang diberi jarak. Versi sebelumnya menyasar carousel DAN
+   grid sekaligus — grid ada DI DALAM carousel, jadi jedanya menumpuk
+   (306px + 306px) dan celah putihnya jadi 652px. */
+.pemicu-baris .kartu-carousel{
+  /* cukup untuk satu baris kartu + napas, bukan satu layar penuh */
+  margin-top:clamp(90px, 13vh, 140px);
 }

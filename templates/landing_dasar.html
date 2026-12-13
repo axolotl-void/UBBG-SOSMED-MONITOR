@@ -592,10 +592,26 @@
     var vw = window.innerWidth, vh = window.innerHeight;
     var teks = document.querySelector('.hero-sub');
     var judul = document.querySelector('.hero-judul');
-    var batas = Math.max(teks ? teks.getBoundingClientRect().right : 0,
-                         judul ? judul.getBoundingClientRect().right : 0);
-    /* jarak aman 3% viewport antar tepi teks dan kartu pertama */
-    var kiri = batas + vw * 0.03;
+    /* Batas diambil dari KATA terlebar di judul, bukan kotak .hero-judul.
+       Kotak itu selebar max-width (768-1108px) sementara huruf terakhirnya
+       hanya sampai 985 — memakai kotak membuat kartu menjauh tanpa alasan,
+       dan membuat pemeriksaan "menimpa teks" gagal palsu. */
+    var tepiJudul = 0;
+    if (judul) {
+      [].forEach.call(judul.querySelectorAll('.kata'), function (k) {
+        tepiJudul = Math.max(tepiJudul, k.getBoundingClientRect().right);
+      });
+      if (!tepiJudul) tepiJudul = judul.getBoundingClientRect().right;
+    }
+    var batas = Math.max(teks ? teks.getBoundingClientRect().right : 0, tepiJudul);
+    /* Jarak aman 4% viewport. Dengan 3%, kartu pertama (lebar 9%) masih
+       menyentuh tepi teks di 1920/1440/1280/1024 — terukur 4 ukuran.
+       Ruang kartu juga dijamin minimal 34% viewport supaya 7 kartu tidak
+       berdesakan saat teksnya lebar. */
+    /* Jarak aman 6%. Dengan 4%, di 1920 kartu pertama masih mulai di 924
+       sedangkan huruf judul terakhir sampai 985 — benar-benar menimpa.
+       Ruang kartu minimal 30% viewport supaya sebaran tetap terlihat. */
+    var kiri = batas + vw * 0.06;
     var lebar = Math.max(vw * 0.30, vw - kiri);
     /* JEPIT di dalam hero. Fraksi CSS bagus untuk komposisi, tapi tidak
        kebal terhadap lebar/tinggi hero yang berubah: kartu terlebar bisa
@@ -612,6 +628,9 @@
     }
     kartu.forEach(function (c) {
       var w = c.el.offsetWidth, h2 = c.el.offsetHeight;
+      var cs3 = getComputedStyle(c.el);
+      c.px = parseFloat(cs3.getPropertyValue('--x')) || c.px;
+      c.py = parseFloat(cs3.getPropertyValue('--y')) || c.py;
       var x = kiri + c.px * lebar;
       var y = atasHero + c.py * (bawahHero - atasHero);
       /* tepi kartu tidak boleh melewati layar */
@@ -619,15 +638,34 @@
       y = Math.max(atasHero + h2 / 2 + 6, Math.min(bawahHero - h2 / 2 - 6, y));
       c.bebas.x = x;
       c.bebas.y = y;
+
     });
   }
 
   function ukur() {
     hitungBebas();
     hitungBaris();
+    /* hook debug: memungkinkan pemeriksaan nilai internal dari konsol */
+    window.__kartuDbg = function () {
+      return kartu.map(function (c) {
+        return {px: c.px, bebasX: Math.round(c.bebas.x), posX: Math.round(c.pos.x),
+                barisX: Math.round(c.baris.x), barisY: Math.round(c.baris.y)};
+      });
+    };
   }
   ukur();
   window.addEventListener('resize', function () { ukur(); }, { passive: true });
+
+  /* Ukur ULANG setelah font selesai dimuat. Saat skrip pertama jalan, font
+     Inter Tight belum tersedia sehingga lebar judul diukur dengan font
+     fallback yang lebih sempit. Setelah font asli masuk, huruf terakhir
+     bergeser ~47px ke kanan dan kartu jadi menimpanya (terukur: kartu 938
+     vs judul 985). document.fonts.ready menyelesaikan ini tanpa polling. */
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { ukur(); });
+  }
+  /* jaring pengaman: sebagian lingkungan tidak menyelesaikan fonts.ready */
+  window.addEventListener('load', function () { setTimeout(ukur, 60); });
 
   /* ---------- progres: rumus Eve, apa adanya ---------- */
   function lineProgress() {
@@ -642,7 +680,25 @@
        masih tampil saat grid sudah lewat -217px).
        Di sini: fall dihitung dari berapa banyak seksi yang masih tersisa di
        layar. Baris bubar begitu sisa seksi < 55% layar. */
-    var rise = Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.55)));
+    /* rise harus 0 selama seksi BELUM masuk layar (r.top >= vh).
+       Rumus Eve (vh - r.top)/(vh*0,55) menghasilkan 0,38 saat seksi masih
+       utuh di bawah layar (top 854, vh 1080) — efeknya kartu di HERO sudah
+       tertarik 38% ke arah baris, sehingga sebarannya meleset dari
+       rancangan dan bisa menimpa judul.
+       Versi ini menghitung dari seberapa banyak seksi sudah masuk. */
+    /* rise 0 selama seksi belum masuk layar. Kalau r.top >= vh -> 0.
+       Menurunkan penyebut ke 0,55*vh membuat seksi yang baru masuk sedikit
+       langsung melompat ke 0,7. Di sini dihitung linear terhadap jarak
+       masuk, jadi naiknya bertahap dari 0. */
+    /* rise 0 sampai seksi MULAI terlihat di batas bawah layar, dan baru
+       mencapai 1 ketika seksi sudah menempati ~45% layar.
+       Versi Eve (masuk / 0,55vh) memberi 0,38 saat seksi baru muncul 226px
+       di bawah layar — kartu di HERO sudah tertarik 38% ke baris, sehingga
+       sebarannya meleset dari rancangan. Di sini ada ambang: 25% layar
+       pertama tidak menghasilkan pergerakan sama sekali. */
+    var masuk = Math.max(0, vh - r.top);
+    var ambang = vh * 0.25;
+    var rise = Math.min(1, Math.max(0, (masuk - ambang) / (vh * 0.45)));
     var sisa = Math.min(vh, r.bottom) / vh;      // 1 penuh .. 0 habis
     var fall = Math.min(1, Math.max(0, sisa / 0.55));
 
@@ -653,7 +709,25 @@
     var grid = document.querySelector('.pemicu-baris .kartu-grid');
     if (grid) {
       var gt = grid.getBoundingClientRect().top;
-      var barisBawah = vh * 0.38 + vh * 0.16;   // tepi bawah baris di layar
+      /* Tepi bawah baris diukur dari kartu SEBENARNYA, bukan perkiraan
+         0,16 layar. Kartu tingginya ~169px (19% layar), jadi perkiraan lama
+         membuat baris dianggap berakhir lebih rendah dari kenyataan dan
+         pemberedupan terjadi terlalu dini — terukur celah 254px putih di
+         atas grid. */
+      /* Tepi bawah baris diambil dari posisi kartu SEBENARNYA di layar, bukan
+         dari asumsi vh*0,38 + tinggi/2. Saat baris belum terbentuk, kartu
+         masih di posisi hero (terukur tengah 146, bukan 342), sehingga
+         asumsi itu membuat pemberedupan terjadi jauh sebelum grid tiba —
+         celah putih 184px di atas grid. */
+      /* Patokan: POSISI BARIS YANG DITUJU (vh*0,38 + setengah tinggi kartu),
+         bukan posisi kartu saat ini. Posisi kartu saat ini berubah-ubah —
+         saat masih di hero ia di atas, saat berbaris ia di tengah — sehingga
+         pemberedupan jadi tidak bisa diprediksi (terukur op 0,628 saat grid
+         masih di bawah, lalu 0,963 saat grid sudah di atas). Konstanta ini
+         stabil di semua keadaan. */
+      var kartuPertama = document.querySelector('.sebar');
+      var tinggiKartu = kartuPertama ? kartuPertama.offsetHeight : vh * 0.18;
+      var barisBawah = vh * 0.38 + tinggiKartu / 2;
 
       /* Satu aturan untuk seluruh transisi, bukan dua syarat terpisah.
          Sebelumnya ada zona mati: jeda sudah 0 (baris harus bubar) tapi
@@ -664,8 +738,18 @@
          Sekarang opacity diturunkan langsung oleh posisi grid: penuh saat
          grid masih di bawah baris, nol begitu grid mencapai baris. Tidak ada
          rentang di mana kartu terlihat sementara grid sudah di bawahnya. */
-      var jarak = gt - barisBawah;               // >0 grid masih di bawah
-      window.__pudar = Math.min(1, Math.max(0, jarak / (vh * 0.18)));
+      /* Pemberedupan dibuat SANGAT pendek (6% layar): baris bertahan sampai
+         grid benar-benar tiba, lalu pergi cepat. Dengan 18% sebelumnya, ada
+         rentang panjang di mana kartu sudah pudar (opasitas 0) tapi grid
+         belum masuk layar — terukur 240px ruang kosong di atas grid yang
+         terbaca sebagai "background putih terlalu jauh". */
+      /* jarak = selisih TEPI ATAS grid dengan TEPI BAWAH baris.
+         Positif = grid masih di bawah baris (baris boleh tampil).
+         Nol/negatif = grid sudah menyentuh baris (baris harus pergi).
+         Versi sebelumnya memakai titik pusat baris, sehingga baris dianggap
+         sudah dilewati padahal tepi atas grid masih 306px di bawahnya. */
+      var jarak = gt - barisBawah;
+      window.__pudar = Math.min(1, Math.max(0, jarak / (vh * 0.06)));
       window.__kartuKeluar = window.__pudar <= 0.001;
       fall *= window.__pudar;
     }
