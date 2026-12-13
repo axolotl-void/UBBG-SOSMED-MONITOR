@@ -437,12 +437,23 @@ img{max-width:100%;display:block}
   .kartu-panah:hover:not([disabled]){border-color:var(--aksen);color:var(--aksen)}
   /* tombol mati harus jelas mati: 0,28 dengan latar transparan */
   .kartu-panah[disabled]{opacity:.28;cursor:default}
-  .kartu-titik{display:flex;gap:6px}
+  /* Indikator: titik 6px terlalu kecil untuk dilihat & disentuh di HP.
+     Naikkan ke 8px dengan padding sentuh 8px (total area 24px), tanpa
+     mengubah tinggi baris navigasi. */
+  .kartu-titik{display:flex;gap:2px}
   .kartu-titik span{
-    width:6px;height:6px;border-radius:50%;background:var(--garis);
+    width:8px;height:8px;border-radius:50%;background:var(--garis);
+    box-sizing:content-box;padding:8px;margin:-8px 0;
+    background-clip:content-box;
     transition:background .25s, width .25s;
   }
-  .kartu-titik span.aktif{background:var(--aksen);width:18px;border-radius:3px}
+  .kartu-titik span.aktif{
+    background:var(--aksen);width:22px;border-radius:4px;
+    background-clip:content-box}
+  /* Dot lama tidak boleh menyimpan kelas .aktif: dulu dua dot bisa aktif
+     bersamaan (satu oranye, satu abu 24x24) sehingga tampak seperti kotak
+     nyasar. Skrip yang mengurus kelas ini; aturan ini hanya memastikan
+     tampilannya konsisten kalau terjadi. */
   .kartu-hitung{
     font-size:12px;color:var(--redup);
     font-variant-numeric:tabular-nums;letter-spacing:.04em;
