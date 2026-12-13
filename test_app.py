@@ -769,10 +769,16 @@ cek("landing: skrip kartu3d sudah tidak dimuat", "kartu3d.js" not in _src)
 # Tanpa pemberedupan berbasis posisi grid, baris menutupi 60-70% atas
 # thumbnail setiap kartu grid. Terukur sebelum: baris 87-288 di atas grid -17.
 _js2 = "".join(_re.findall(r"<script>(.*?)</script>", _src, _re.S))
-cek("landing: baris memudar berdasarkan posisi grid",
-    "__pudar" in _js2, "tidak ada pemberedupan")
-cek("landing: baris ditaruh di 38% layar",
-    "vh * 0.38" in _js2, "posisi baris berubah")
+# Mekanik barisan/gather/korsel sudah DIBUANG (6283e9d..): sumber bug berulang
+# (kartu bergeser saat scroll, 7 kartu tampil, kartu menutupi seksi bawah).
+# Kartu sekarang hanya bertebaran di hero. Yang diawasi sekarang kebalikannya:
+# tidak boleh ada sisa mekanik lama, dan sebaran harus tetap ada.
+cek("landing: mekanik barisan sudah dibuang",
+    "hitungBaris" not in _js2 and "__beku" not in _js2 and "SLOT" not in _js2,
+    "sisa mekanik barisan")
+cek("landing: sebaran kartu bertebaran di hero",
+    ".sebaran" in _src and _src.count('class="sebar') >= 5,
+    _src.count('class="sebar'))
 
 cek("landing: seksi panggung sudah tidak ada", 'class="bagian panggung"' not in _src)
 # data kartu tetap dikirim untuk sebaran (dipakai .sebar)

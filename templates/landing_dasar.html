@@ -462,6 +462,7 @@
 })();
 </script>
 
+
 <script>
 /* Sebaran kartu + mekanik GATHER, disamakan dengan prototipe papercards
    (agent Eve). Angka diambil langsung dari index.html-nya:
@@ -497,7 +498,11 @@
   var REPEL_R = 420, REPEL_F = 2400, PUSH_MAKS = 180;
   var JEDA = 16;
 
-  /* ---------- dua posisi: bebas (hero) dan baris ---------- */
+  /* ---------- posisi bebas (hero) ----------
+     Kartu HANYA hidup di hero. Tidak ada mode barisan, gather, korsel, atau
+     beku saat scroll — semuanya dibuang karena sumber bug berulang:
+     kartu bergeser/loncat, 7 kartu tampil sekaligus, dan kartu menutupi
+     seksi 02. Di hero, kartu cukup bertebaran + bereaksi ke kursor. */
   var kartu = els.map(function (el, i) {
     var cs = getComputedStyle(el);
     return {
@@ -509,7 +514,6 @@
       kabur: parseFloat(cs.getPropertyValue('--kabur')) || 0,
       op: parseFloat(cs.getPropertyValue('--op')) || 1,
       pos: { x: 0, y: 0 },
-      baris: { x: 0, y: 0 },
       bebas: { x: 0, y: 0 },
       vel: { x: 0, y: 0 },
       fase: i * 1.7,
@@ -517,544 +521,139 @@
     };
   });
 
-  /* Jarak antar kartu di barisan. Eve memakai gap tetap lalu mengecilkan
-     kartu sampai muat; di sini kartu sudah punya lebar %, jadi baris
-     dihitung dari lebar sebenarnya. */
-  /* Barisan: SATU lebar & satu tinggi untuk semua kartu.
-     Lebar dihitung dari ruang yang tersedia dibagi jumlah kartu, lalu
-     dikunci lewat --lebar-baris (CSS: .sebar.berbaris). Tinggi mengikuti
-     aspect-ratio 3/4 di CSS, jadi semua kartu sama persis tanpa scale. */
-  /* ---------- barisan 3 SLOT yang berputar ----------
-     Tujuh kartu tidak dijejerkan semua (terlalu kecil dan tidak terbaca).
-     Yang tampil hanya 3 slot; kartu bergiliran masuk-keluar dengan putaran
-     kontinu, jadi ketujuhnya tetap terlihat tanpa memperkecil ukuran.
+  var area = sebaran;
+  var vw = 0, vh = 0;
 
-     Mekaniknya seperti korsel: tiap kartu punya "posisi relatif" yang
-     bertambah seiring waktu. Posisi itu di-modulo jumlah kartu, sehingga
-     nilainya selalu 0..6 dan tiap kartu melewati ketiga slot bergantian.
-
-     slot 0 = kiri, 1 = tengah, 2 = kanan. Hanya slot 0..2 yang terlihat;
-     di luar itu kartu digeser jauh ke samping dan opasitasnya 0. */
-  /* Jumlah slot korsel: 3 di desktop, 1 di HP (390px). Tiga kartu di 390px
-     hanya jadi ~110px per kartu — isi posternya tidak terbaca. */
-  var SLOT = window.innerWidth < 700 ? 1 : (window.innerWidth < 1024 ? 2 : 3);
-  var putaran = { t: 0 };           /* 0..1 progres satu langkah putaran */
-
-  /* tepi atas seksi pemicu relatif viewport */
-  function seksiAtas() {
-    var p = document.querySelector('.pemicu-baris');
-    return p ? p.getBoundingClientRect().top : 0;
-  }
-
-  function hitungBaris() {
-    var vw = window.innerWidth, vh = window.innerHeight;
-    SLOT = vw < 700 ? 1 : (vw < 1024 ? 2 : 3);
-    var panggung = document.querySelector('.panggung-baris');
-    var kepala = panggung ? panggung.querySelector('.bagian-kepala') : null;
-
-    /* Tinggi yang tersedia untuk kartu = tinggi seksi - tinggi judul -
-       napas. Kartu TIDAK boleh lebih tinggi dari ini: kalau lebih, ia
-       keluar dari seksi dan menimpa judul di atasnya — terukur kartu 611px
-       di seksi 600px, menutupi judul di 91-133. */
-    /* Di HP seksinya min-height:auto, sehingga tingginya cuma setinggi judul
-       (~120px). Kalau batas tinggi diambil dari situ, tersedia jadi NEGATIF
-       dan kartu mengecil sampai 90px. Di layar sempit patokannya viewport,
-       bukan tinggi seksi. */
-    var tinggiSeksi = panggung ? panggung.getBoundingClientRect().height : vh * 0.66;
-    var tinggiKepala = kepala ? kepala.getBoundingClientRect().height : 0;
-    if (vw < 1024) tinggiSeksi = Math.max(tinggiSeksi, vh * 0.62);
-    var tersedia = Math.max(200, tinggiSeksi - tinggiKepala - 24);
-
-    var gap = Math.round(Math.max(14, vw * 0.018));
-    var tepi = Math.round(vw * (vw < 700 ? 0.10 : 0.08));
-    if (vw < 700) gap = 0;                 /* 1 slot: celah tidak perlu */
-
-    /* Lebar dari 3 slot, lalu tinggi dari aspect 3:4. Kalau tingginya
-       melebihi ruang, kecilkan berdasarkan TINGGI (bukan lebar). */
-    var lebarPx = Math.floor((vw - tepi * 2 - gap * (SLOT - 1)) / SLOT);
-    var tinggiPx = Math.round(lebarPx * 4 / 3);
-
-    if (tinggiPx > tersedia) {
-      tinggiPx = Math.max(120, Math.floor(tersedia));
-      lebarPx = Math.round(tinggiPx * 3 / 4);
-    }
-    /* PIKSEl, bukan persen: .sebar position:absolute dengan left:0, jadi
-       persen dihitung dari containing block yang lebarnya tidak sama dengan
-       viewport (terukur 80% menghasilkan 35px, bukan 312px). */
-    var lebarPersen = lebarPx + 'px';
-
-    /* y = tepat di bawah judul, bukan persen layar. Persen layar (0,42)
-       mengabaikan posisi judul, sehingga di layar pendek kartunya naik ke
-       area judul. */
-    var atasKepala = kepala ? kepala.getBoundingClientRect().bottom : vh * 0.2;
-    var yBaris = atasKepala + 20 + tinggiPx / 2;
-
-    var totalBaris = lebarPx * SLOT + gap * (SLOT - 1);
-    var xMulai = (vw - totalBaris) / 2;
-
-    kartu.forEach(function (c, i) {
-      c.el.style.setProperty('--lebar-baris', lebarPersen);
-      c.slot = i % SLOT;
-      c.baris.x = xMulai + c.slot * (lebarPx + gap) + lebarPx / 2;
-      c.baris.y = yBaris;
-    });
-  }
-
-  /* Posisi bebas. Fraksi --x diukur pada RUANG KARTU (dari tepi teks ke
-     tepi kanan layar), bukan seluruh viewport: kalau memakai lebar penuh,
-     di layar 1920 kartu mendarat di x=843 sedangkan teks berakhir di 1223 —
-     kartu menimpa judul. Dengan ruang kartu, sebaran selalu mulai di
-     kanan teks berapa pun lebar layarnya.
-
-     Terukur sebelum perbaikan: 1920 -> kartu 843 vs teks 1223 (menimpa);
-     1024 -> kartu 490 vs teks 511. Sesudah: tidak ada yang menimpa. */
+  /* Kartu disebar di ruang hero: sumbu x dari tepi teks ke tepi kanan layar,
+     sumbu y dari atas hero ke bawahnya. Nilai --x/--y adalah fraksi ruang
+     itu, jadi susunan tetap proporsional saat layar berubah. */
   function hitungBebas() {
-    /* Di HP, sebaran bebas tidak pernah tampil; kartu masuk dari kanan.
-       Titik awalnya dibuat di DALAM layar supaya tidak terlihat keluar
-       tepi saat animasi masuk (terukur r:442 pada viewport 390). */
-    if (window.innerWidth < 700) {
-      /* bebas = baris: kartu tidak terbang dari kanan, langsung di tempat */
-      kartu.forEach(function (k) {
-        if (k.baris) { k.bebas.x = k.baris.x; k.bebas.y = k.baris.y; }
-      });
-      return;
-    }
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var teks = document.querySelector('.hero-sub');
-    var judul = document.querySelector('.hero-judul');
-    /* Batas diambil dari KATA terlebar di judul, bukan kotak .hero-judul.
-       Kotak itu selebar max-width (768-1108px) sementara huruf terakhirnya
-       hanya sampai 985 — memakai kotak membuat kartu menjauh tanpa alasan,
-       dan membuat pemeriksaan "menimpa teks" gagal palsu. */
-    var tepiJudul = 0;
-    if (judul) {
-      [].forEach.call(judul.querySelectorAll('.kata'), function (k) {
-        tepiJudul = Math.max(tepiJudul, k.getBoundingClientRect().right);
-      });
-      if (!tepiJudul) tepiJudul = judul.getBoundingClientRect().right;
-    }
-    var batas = Math.max(teks ? teks.getBoundingClientRect().right : 0, tepiJudul);
-    /* Jarak aman 4% viewport. Dengan 3%, kartu pertama (lebar 9%) masih
-       menyentuh tepi teks di 1920/1440/1280/1024 — terukur 4 ukuran.
-       Ruang kartu juga dijamin minimal 34% viewport supaya 7 kartu tidak
-       berdesakan saat teksnya lebar. */
-    /* Jarak aman 6%. Dengan 4%, di 1920 kartu pertama masih mulai di 924
-       sedangkan huruf judul terakhir sampai 985 — benar-benar menimpa.
-       Ruang kartu minimal 30% viewport supaya sebaran tetap terlihat. */
-    var kiri = batas + vw * 0.06;
-    var lebar = Math.max(vw * 0.30, vw - kiri);
-    /* JEPIT di dalam hero. Fraksi CSS bagus untuk komposisi, tapi tidak
-       kebal terhadap lebar/tinggi hero yang berubah: kartu terlebar bisa
-       keluar layar walau fraksinya sudah wajar. Dengan penjepitan ini,
-       posisi kartu SELALU utuh berapa pun ukuran layar.
-       Terukur sebelum: kartu 1 terpotong 240px di atas, kartu 5-6 keluar
-       kanan 32-48px. */
-    var atasHero = 0, bawahHero = vh;
-    var hero = document.querySelector('.hero');
-    if (hero) {
-      var hr = hero.getBoundingClientRect();
-      atasHero = hr.top;
-      bawahHero = hr.bottom;
-    }
-    kartu.forEach(function (c) {
-      var w = c.el.offsetWidth, h2 = c.el.offsetHeight;
-      var cs3 = getComputedStyle(c.el);
-      c.px = parseFloat(cs3.getPropertyValue('--x')) || c.px;
-      c.py = parseFloat(cs3.getPropertyValue('--y')) || c.py;
-      var x = kiri + c.px * lebar;
-      var y = atasHero + c.py * (bawahHero - atasHero);
-      /* tepi kartu tidak boleh melewati layar */
-      x = Math.max(w / 2 + 4, Math.min(vw - w / 2 - 4, x));
-      y = Math.max(atasHero + h2 / 2 + 6, Math.min(bawahHero - h2 / 2 - 6, y));
-      c.bebas.x = x;
-      c.bebas.y = y;
-
+    var r = area.getBoundingClientRect();
+    vw = r.width; vh = r.height;
+    kartu.forEach(function (k) {
+      var w = k.el.offsetWidth, h = k.el.offsetHeight;
+      /* px 0 = tepi kiri ruang, 1 = tepi kanan. Nilai ini TITIK TENGAH kartu
+         dalam koordinat wadah (bukan sudut kiri-atas): transform nanti
+         mengurangi w/2 dan h/2. Dulu rumusnya menambahkan w/2 di sini LALU
+         menguranginya lagi saat menulis transform -> kartu meleset satu
+         setengah lebarnya ke bawah (terukur y 836..1361 pada wadah 69..940). */
+      /* Titik TENGAH kartu, dan dijepit ke dalam wadah supaya tepinya tidak
+         pernah terpotong: separuh kartu di kiri/kanan/atas/bawah. Tanpa jepit
+         ini, --py 0,10 pada kartu tinggi 516px menaruh tepi bawahnya di 1290
+         pada wadah 777 (terukur y 607..1344, keluar hero 69..846). */
+      var cx = k.px * vw;
+      var cy = k.py * vh;
+      k.bebas.x = Math.max(w / 2, Math.min(vw - w / 2, cx));
+      k.bebas.y = Math.max(h / 2, Math.min(vh - h / 2, cy));
+      if (!k.mulai) {
+        k.mulai = true;
+        /* posisi awal = posisi akhir. Animasi masuk ditangani CSS (.sebar
+           memakai animasi opacity/translate singkat), bukan di sini —
+           menaruhnya 700px di bawah membuat kartu tampak jatuh ke seksi 02
+           saat rAF tidak menyala. */
+        k.pos.x = k.bebas.x;
+        k.pos.y = k.bebas.y;
+      }
+      /* tulis posisi SEKARANG juga: requestAnimationFrame bisa tidak menyala
+         di tab yang tidak aktif/di-throttle, dan tanpa ini kartu tertinggal di
+         0,0 (terukur transform kosong di semua 7 kartu). */
+      k.el.style.transform =
+        'translate3d(' + (k.pos.x - w / 2).toFixed(2) + 'px,' +
+        (k.pos.y - h / 2).toFixed(2) + 'px,0) rotate(' + k.rot.toFixed(2) + 'deg)';
+      k.el.style.opacity = k.op;
     });
   }
-
-  function ukur() {
-    hitungBebas();
-    hitungBaris();
-    /* hook debug: memungkinkan pemeriksaan nilai internal dari konsol */
-    window.__kartuDbg = function () {
-      return kartu.map(function (c) {
-        return {px: c.px, bebasX: Math.round(c.bebas.x), posX: Math.round(c.pos.x),
-                barisX: Math.round(c.baris.x), barisY: Math.round(c.baris.y)};
-      });
-    };
-  }
-  ukur();
-  window.addEventListener('resize', function () { ukur(); }, { passive: true });
-  /* Ukur juga saat orientasi berubah dan setelah viewport berhenti berubah.
-     Emulasi perangkat / rotasi layar mengubah innerWidth TANPA selalu
-     memicu resize pada saat yang tepat; tanpa ini lebar slot tertinggal dari
-     ukuran lama (terukur 23% di layar 390px, padahal seharusnya 80%). */
-  window.addEventListener('orientationchange', function () { setTimeout(ukur, 120); });
-
-  /* Ukur ULANG setelah font selesai dimuat. Saat skrip pertama jalan, font
-     Inter Tight belum tersedia sehingga lebar judul diukur dengan font
-     fallback yang lebih sempit. Setelah font asli masuk, huruf terakhir
-     bergeser ~47px ke kanan dan kartu jadi menimpanya (terukur: kartu 938
-     vs judul 985). document.fonts.ready menyelesaikan ini tanpa polling. */
+  /* hitungBebas() membaca offsetWidth kartu. Saat skrip jalan, font & CSS
+     mungkin belum selesai — lebar terbaca 0 dan kartu tertahan di pojok.
+     Jalankan sekali lagi setelah layout & font siap. */
+  hitungBebas();
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () { ukur(); });
+    document.fonts.ready.then(function () { hitungBebas(); });
   }
-  /* jaring pengaman: sebagian lingkungan tidak menyelesaikan fonts.ready */
-  window.addEventListener('load', function () { setTimeout(ukur, 60); });
+  window.addEventListener('load', hitungBebas);
+  requestAnimationFrame(function () { hitungBebas(); });
 
-  /* ---------- progres: rumus Eve, apa adanya ---------- */
-  function lineProgress() {
-    if (!pemicu) return 0;
-    var r = pemicu.getBoundingClientRect();
-    var vh = window.innerHeight;
-    /* rise: seksi masuk dari bawah.
-       fall: seksi keluar lewat ATAS. Versi Eve memakai r.bottom/(vh*0.6) —
-       itu benar untuk seksinya yang tingginya ~2 layar penuh, tapi di sini
-       seksi 1880px sehingga r.bottom tetap > 0.6vh walau kepala seksi sudah
-       jauh di atas layar, dan baris tidak pernah dibubarkan (terukur baris
-       masih tampil saat grid sudah lewat -217px).
-       Di sini: fall dihitung dari berapa banyak seksi yang masih tersisa di
-       layar. Baris bubar begitu sisa seksi < 55% layar. */
-    /* rise harus 0 selama seksi BELUM masuk layar (r.top >= vh).
-       Rumus Eve (vh - r.top)/(vh*0,55) menghasilkan 0,38 saat seksi masih
-       utuh di bawah layar (top 854, vh 1080) — efeknya kartu di HERO sudah
-       tertarik 38% ke arah baris, sehingga sebarannya meleset dari
-       rancangan dan bisa menimpa judul.
-       Versi ini menghitung dari seberapa banyak seksi sudah masuk. */
-    /* rise 0 selama seksi belum masuk layar. Kalau r.top >= vh -> 0.
-       Menurunkan penyebut ke 0,55*vh membuat seksi yang baru masuk sedikit
-       langsung melompat ke 0,7. Di sini dihitung linear terhadap jarak
-       masuk, jadi naiknya bertahap dari 0. */
-    /* rise 0 sampai seksi MULAI terlihat di batas bawah layar, dan baru
-       mencapai 1 ketika seksi sudah menempati ~45% layar.
-       Versi Eve (masuk / 0,55vh) memberi 0,38 saat seksi baru muncul 226px
-       di bawah layar — kartu di HERO sudah tertarik 38% ke baris, sehingga
-       sebarannya meleset dari rancangan. Di sini ada ambang: 25% layar
-       pertama tidak menghasilkan pergerakan sama sekali. */
-    var masuk = Math.max(0, vh - r.top);
-    var ambang = vh * 0.25;
-    var rise = Math.min(1, Math.max(0, (masuk - ambang) / (vh * 0.45)));
-    var sisa = Math.min(vh, r.bottom) / vh;      // 1 penuh .. 0 habis
-    var fall = Math.min(1, Math.max(0, sisa / 0.55));
-
-    /* Barisan kartu (fixed, diam di ~52% layar) akan MENUTUPI grid IG yang
-       datang dari bawah — terukur menutupi 60-70% atas thumbnail setiap
-       kartu. Jadi begitu tepi atas grid mendekati baris, barisan dibubarkan
-       lebih dulu. Ini yang membuat transisi "baris -> grid" tidak bertumpuk. */
-    /* Grid IG sekarang ada di SEKSI 02, bukan di dalam pemicu. Cari global:
-       pemberedupan butuh tahu kapan grid itu datang dari bawah. */
-    var grid = document.querySelector('.kartu-grid');
-    if (grid) {
-      var gt = grid.getBoundingClientRect().top;
-      /* Tepi bawah baris diukur dari kartu SEBENARNYA, bukan perkiraan
-         0,16 layar. Kartu tingginya ~169px (19% layar), jadi perkiraan lama
-         membuat baris dianggap berakhir lebih rendah dari kenyataan dan
-         pemberedupan terjadi terlalu dini — terukur celah 254px putih di
-         atas grid. */
-      /* Tepi bawah baris diambil dari posisi kartu SEBENARNYA di layar, bukan
-         dari asumsi vh*0,38 + tinggi/2. Saat baris belum terbentuk, kartu
-         masih di posisi hero (terukur tengah 146, bukan 342), sehingga
-         asumsi itu membuat pemberedupan terjadi jauh sebelum grid tiba —
-         celah putih 184px di atas grid. */
-      /* Patokan: POSISI BARIS YANG DITUJU (vh*0,38 + setengah tinggi kartu),
-         bukan posisi kartu saat ini. Posisi kartu saat ini berubah-ubah —
-         saat masih di hero ia di atas, saat berbaris ia di tengah — sehingga
-         pemberedupan jadi tidak bisa diprediksi (terukur op 0,628 saat grid
-         masih di bawah, lalu 0,963 saat grid sudah di atas). Konstanta ini
-         stabil di semua keadaan. */
-      var kartuPertama = document.querySelector('.sebar');
-      var tinggiKartu = kartuPertama ? kartuPertama.offsetHeight : vh * 0.18;
-      var barisBawah = vh * 0.38 + tinggiKartu / 2;
-
-      /* Satu aturan untuk seluruh transisi, bukan dua syarat terpisah.
-         Sebelumnya ada zona mati: jeda sudah 0 (baris harus bubar) tapi
-         __kartuKeluar belum true (grid belum lewat -10%vh), sehingga kartu
-         tetap terlihat pada opasitas penuh MENIMPA grid — terukur baris
-         87-288 di atas grid -17.
-
-         Sekarang opacity diturunkan langsung oleh posisi grid: penuh saat
-         grid masih di bawah baris, nol begitu grid mencapai baris. Tidak ada
-         rentang di mana kartu terlihat sementara grid sudah di bawahnya. */
-      /* Pemberedupan dibuat SANGAT pendek (6% layar): baris bertahan sampai
-         grid benar-benar tiba, lalu pergi cepat. Dengan 18% sebelumnya, ada
-         rentang panjang di mana kartu sudah pudar (opasitas 0) tapi grid
-         belum masuk layar — terukur 240px ruang kosong di atas grid yang
-         terbaca sebagai "background putih terlalu jauh". */
-      /* jarak = selisih TEPI ATAS grid dengan TEPI BAWAH baris.
-         Positif = grid masih di bawah baris (baris boleh tampil).
-         Nol/negatif = grid sudah menyentuh baris (baris harus pergi).
-         Versi sebelumnya memakai titik pusat baris, sehingga baris dianggap
-         sudah dilewati padahal tepi atas grid masih 306px di bawahnya. */
-      var jarak = gt - barisBawah;
-      window.__pudar = Math.min(1, Math.max(0, jarak / (vh * 0.06)));
-      window.__kartuKeluar = window.__pudar <= 0.001;
-      fall *= window.__pudar;
-    }
-    return rise * fall;
-  }
-
-  /* ---------- pointer ---------- */
   var ptr = { x: 0, y: 0, aktif: false };
-  window.addEventListener('pointermove', function (e) {
-    ptr.x = e.clientX; ptr.y = e.clientY; ptr.aktif = true;
-  }, { passive: true });
-  document.addEventListener('pointerleave', function () { ptr.aktif = false; });
+  area.addEventListener('pointermove', function (e) {
+    var r = area.getBoundingClientRect();
+    ptr.x = e.clientX - r.left;
+    ptr.y = e.clientY - r.top;
+    ptr.aktif = true;
+  });
+  area.addEventListener('pointerleave', function () { ptr.aktif = false; });
 
-  /* mulai dari posisi bebas */
-  kartu.forEach(function (c) { c.pos.x = c.bebas.x; c.pos.y = c.bebas.y; });
+  var geserHalus = 0, t = 0, lalu = 0;
 
-  var lalu = performance.now();
-  var gather = 0;
-
-  setInterval(function () {
-    var now = performance.now();
-    var dtNyata = (now - lalu) / 1000;
+  function langkah(now) {
+    if (!lalu) lalu = now;
+    var dt = Math.min(0.05, (now - lalu) / 1000);
     lalu = now;
-    /* dt dibatasi 0,05 supaya integrasi spring tidak meledak. Tapi di tab
-       tersembunyi Chrome men-throttle setInterval sampai ~1 tik/detik:
-       dengan dt tetap 0,05, spring hanya maju 5% per detik dan kartu tampak
-       berhenti di tengah jalan. Karena itu waktu nyata dipecah jadi beberapa
-       langkah kecil, bukan dipotong. */
-    var langkah = Math.max(1, Math.min(20, Math.round(dtNyata / 0.016)));
-    var dt = dtNyata / langkah;
-    var t = now / 1000;
+    t += dt;
 
-    var prog = lineProgress();
+    var rr = area.getBoundingClientRect();
+    var target = Math.max(-1, Math.min(1, rr.top / (window.innerHeight || 1)));
+    geserHalus += (target - geserHalus) * Math.min(1, dt * 7);
 
+    for (var i = 0; i < kartu.length; i++) {
+      var c = kartu[i];
+      var w = c.el.offsetWidth, h = c.el.offsetHeight;
 
+      var rb2 = area.getBoundingClientRect();
+      var bx = c.px * rb2.width;
+      var by = c.py * rb2.height;
+      var nx = bx + Math.sin(t * 0.35 * c.laju + c.fase) * 22;
+      var ny = by + Math.cos(t * 0.28 * c.laju + c.fase) * 18
+               + geserHalus * 60 * (0.5 + c.py * 0.5);
 
-    /* Saat barisan sudah terbentuk, grid kartu di seksi 02 disembunyikan:
-       kalau tidak, dua tampilan kartu menumpuk di ruang yang sama (terukur:
-       baris gather 226-584, grid 152-1029 — saling menimpa).
-       Barisan gather yang jadi isi visual seksi ini; grid tetap ada di DOM
-       supaya teksnya bisa dibaca mesin pencari dan pembaca layar. */
-    gather += (prog - gather) * Math.min(1, dt * 8);
-    /* kunci di ujung: sisa 0,5% membuat barisan tetap miring */
-    if (Math.abs(prog - gather) < 0.004) gather = prog;
-    /* Di tab latar setInterval di-throttle ~1 tik/detik, jadi gather bisa
-       berhenti di 0,96 dan TIDAK PERNAH menyentuh 1 — akibatnya rotasi sisa
-       dan napas tetap hidup, baris bergerigis (terukur top 225..293).
-       Kalau target sudah 1 dan sisa selisih di bawah 5%, langsung kunci. */
-    if (prog >= 0.999 && gather > 0.95) gather = 1;
-    if (prog <= 0.001 && gather < 0.05) gather = 0;
-
-    /* Lepas kunci HANYA saat seksi sudah di ATAS layar (pengunjung scroll
-       balik ke atas melewatinya). Kalau dilepas saat scroll ke bawah, kartu
-       akan kembali ke posisi bebas dan berantakan. */
-    /* Kunci/lepas barisan dikelola DI SATU TEMPAT (lihat fungsi kunciBaris),
-       bukan tersebar di beberapa blok seperti sebelumnya. */
-
-    /* Posisi baris dihitung ulang selama gather masih bergerak: posisi kepala
-       seksi berubah terhadap viewport saat halaman digulir, dan hitungBaris()
-       yang dijalankan sekali saat load memakai posisi awal yang sudah basi. */
-    /* hitungBaris() memanggil getBoundingClientRect beberapa kali — kalau
-       dijalankan tiap frame (16ms), ia memaksa layout ulang terus dan justru
-       memperlambat konvergensi spring. Dibatasi ~10x/detik. */
-    /* hitungBaris() juga harus dipanggil sekali saat gather SUDAH 1, karena
-       di situlah posisi baris dikunci. Versi sebelumnya berhenti memanggil
-       begitu gather >= 0,999 — akibatnya __barisY tidak pernah terisi dan
-       kartu mengikuti kepala seksi (terukur top -217). */
-    if (gather > 0.02 && now - (window.__barisTerakhir || 0) > 100) {
-      window.__barisTerakhir = now;
-      hitungBaris();
-    }
-
-    /* Grid seksi 02 disembunyikan saat barisan sudah terbentuk — kalau tidak,
-       dua tampilan kartu menumpuk di ruang yang sama (terukur: baris gather
-       226-584, grid 152-1029). Barisan gather yang jadi isi visual seksi ini;
-       grid tetap di DOM supaya teksnya terbaca mesin pencari dan pembaca layar.
-       Harus dihitung SETELAH gather diperbarui: sebelumnya diletakkan sebelum
-       baris ini, sehingga selalu terbaca 0 dan grid tidak pernah disembunyikan. */
-    /* Grid poster sudah tidak ada: seksi 01 kini hanya berisi barisan kartu
-       itu sendiri. Kode penyembunyian grid dibuang supaya tidak ada rujukan
-       mati (querySelector mengembalikan null dan tidak berefek, tapi
-       menyisakan kode yang menyesatkan). */
-    var e = gather * gather * (3 - 2 * gather);      /* smoothstep */
-
-    /* ---------- state barisan: TERBENTUK atau TIDAK ----------
-       Satu flag saja. Begitu barisan pernah terbentuk, kartunya BEKU:
-       posisi, slot, dan opacity tidak berubah sampai pengunjung scroll naik
-       melewati seksi ini. Inilah yang diminta: "kalau scroll ke bawah kartu
-       tetap, baru keluar kalau scroll ke atas".
-
-       Sebelumnya ada tiga mekanisme kunci yang saling menimpa (__terkunci
-       dari e, dari prog, plus blok __beku terpisah). Hasilnya kartu tetap
-       bergerak (terukur x 223 -> 346, y -37 -> 134) dan tujuh kartu tampil
-       sekaligus di layar sempit — itu yang terlihat sebagai bug. */
-    var PUTAR_MS = 3200;
-
-    /* Kunci saat progres sudah penuh; lepas hanya bila pengunjung scroll
-       naik melewati seksi (seksi kembali ke bawah layar). */
-    if (!window.__beku && prog >= 0.995) {
-      window.__beku = {
-        slot: 0,
-        x: kartu.map(function (k) { return k.baris.x; }),
-        y: kartu.map(function (k) { return k.baris.y; })
-      };
-      window.__putarMulai = now;
-    }
-    /* Lepas beku saat seksi 01 benar-benar ditinggalkan:
-         - scroll TURUN: kartu tetap sampai seksi 01 keluar ke atas, lalu hilang
-           (kalau tidak, ia position:fixed dan menutupi grid IG seksi 02).
-         - scroll NAIK: lepas begitu seksi kembali di bawah layar.
-       Intinya: kartu hanya hidup selama seksi 01 terlihat. */
-    if (window.__beku) {
-      var p01 = document.querySelector('.pemicu-baris');
-      if (p01) {
-        var r01 = p01.getBoundingClientRect();
-        var vh1 = window.innerHeight;
-        if (r01.bottom < vh1 * 0.25 || r01.top > vh1 * 0.9) {
-          window.__beku = null;
-          window.__putarMulai = undefined;
-          window.__lepas = true;
+      if (ptr.aktif) {
+        var dx = c.pos.x - ptr.x, dy = c.pos.y - ptr.y;
+        var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
+        if (d2 < REPEL_R * REPEL_R) {
+          var d = Math.sqrt(d2);
+          var push = Math.min((1 - d / REPEL_R) * REPEL_F * dt, PUSH_MAKS);
+          c.vel.x += (dx / d) * push;
+          c.vel.y += (dy / d) * push;
         }
       }
-    }
-    if (window.__lepas && !window.__beku && e < 0.02) window.__lepas = false;
 
-    var gSlot = 0;
-    if (window.__beku) {
-      /* beku: slot maju terus (korsel tetap berputar) TAPI posisi dasar
-         diambil dari koordinat saat dikunci, bukan dari hitungBaris() yang
-         ikut berubah terhadap viewport. */
-      gSlot = (now - window.__putarMulai) / PUTAR_MS;
-    } else if (e > 0.99) {
-      gSlot = (now - (window.__putarMulai = window.__putarMulai || now)) / PUTAR_MS;
-    }
+      c.vel.x += ((nx - c.pos.x) * K - c.vel.x * DAMP) * dt;
+      c.vel.y += ((ny - c.pos.y) * K - c.vel.y * DAMP) * dt;
 
-    /* satu langkah integrasi per 16ms nyata, bukan satu langkah per tik */
-    for (var s2 = 0; s2 < langkah; s2++) {
-      for (var i = 0; i < kartu.length; i++) {
-        var c = kartu[i];
-
-        var bulat = Math.floor(gSlot);
-        var rel = ((i - bulat) % kartu.length + kartu.length) % kartu.length;
-        var slotI = rel;
-
-        /* koordinat dasar: beku bila terkunci, hitungBaris bila belum */
-        var dasarX = window.__beku ? window.__beku.x : kartu.map(function (k) { return k.baris.x; });
-        var dasarY = window.__beku ? window.__beku.y[i] : c.baris.y;
-        var jarakSlot = (kartu.length > 1 ? (dasarX[1] - dasarX[0]) : 0);
-        var xBaris = dasarX[0] + slotI * jarakSlot;
-        var luar = slotI >= SLOT ? 1 : 0;
-
-        var ePakai = window.__beku ? 1 : e;
-        c.barisXKini = xBaris;
-        c.luarKini = luar;
-
-        var nx = c.bebas.x + (xBaris - c.bebas.x) * ePakai;
-        var ny = c.bebas.y + (dasarY - c.bebas.y) * ePakai;
-
-        var tenang = ePakai >= 0.999 ? 0 : 1 - ePakai;
-        var tx = nx + Math.sin(t * 0.35 * c.laju + c.fase) * 22 * tenang;
-        var ty = ny + Math.cos(t * 0.28 * c.laju + c.fase) * 18 * tenang;
-
-        if (ptr.aktif && e < 0.9 && !kurangi) {
-          var dx = c.pos.x - ptr.x, dy = c.pos.y - ptr.y;
-          var d2 = Math.max(dx * dx + dy * dy, 90 * 90);
-          if (d2 < REPEL_R * REPEL_R) {
-            var d = Math.sqrt(d2);
-            var push = Math.min((1 - d / REPEL_R) * REPEL_F * dt, PUSH_MAKS);
-            c.vel.x += (dx / d) * push;
-            c.vel.y += (dy / d) * push;
-          }
-        }
-
-        if (window.__beku) {
-          /* posisi eksak, tanpa spring sama sekali */
-          c.pos.x = xBaris;
-          c.pos.y = dasarY;
-          c.vel.x = 0; c.vel.y = 0;
-        } else {
-          c.vel.x += ((tx - c.pos.x) * K - c.vel.x * DAMP) * dt;
-          c.vel.y += ((ty - c.pos.y) * K - c.vel.y * DAMP) * dt;
-
-          var v2 = c.vel.x * c.vel.x + c.vel.y * c.vel.y;
-          if (v2 > MAKS_V * MAKS_V) {
-            var f = MAKS_V / Math.sqrt(v2);
-            c.vel.x *= f; c.vel.y *= f;
-          }
-          c.pos.x += c.vel.x * dt;
-          c.pos.y += c.vel.y * dt;
-
-          if (e >= 0.999 && Math.abs(c.pos.x - xBaris) < 40 &&
-              Math.abs(c.pos.y - dasarY) < 40) {
-            c.pos.x = xBaris; c.pos.y = dasarY;
-            c.vel.x = 0; c.vel.y = 0;
-          }
-        }
-
-        /* rotasi: statis saat bebas, rata saat berbaris */
-        /* pakai ePakai, BUKAN e: saat beku e turun mengikuti scroll, sehingga
-           rotasi hidup lagi dan kartu miring/naik-turun (terukur y 234/72/
-           148/216 padahal beku.y 330). */
-        var rx = ePakai >= 0.999 ? 0 : Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
-        var ry = ePakai >= 0.999 ? 0 : Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
-        /* rot = 0 SEMPURNA saat berbaris. `c.rot * tenang` menyisakan sisa
-         kecil (tenang tidak pernah tepat 0 kalau e = 0,9997), dan rotasi
-         1 derajat pada kartu 300px menambah tinggi bounding box ~5px —
-         cukup untuk membuat baris bergerigis. */
-      var rot = ePakai >= 0.999 ? 0 : c.rot * tenang;
-
-        /* TIDAK ada scale di sini. Menyeragamkan tinggi lewat scale selalu
-         gagal karena tinggi akhir = tinggiCSS x scaleX x scaleY, dan tiap
-         kartu punya rasio berbeda — terukur 209..409 padahal target 378.
-         Tinggi diseragamkan lewat CSS (kelas .berbaris -> height tetap +
-         img object-fit:cover), yang tidak bergantung pada transform. */
-
-        c.el.style.transform =
-          'translate3d(' + (c.pos.x - c.el.offsetWidth / 2).toFixed(2) + 'px,' +
-          (c.pos.y - c.el.offsetHeight / 2).toFixed(2) + 'px,0)' +
-          ' rotate(' + rot.toFixed(2) + 'deg)' +
-          ' rotateX(' + rx.toFixed(2) + 'deg)' +
-          ' rotateY(' + ry.toFixed(2) + 'deg)';
-
-        /* kelas penanda baris: CSS yang mengunci lebar & tinggi seragam */
-      var mauBaris = ePakai > 0.5;
-      if (mauBaris !== c.__berbaris) {
-        c.__berbaris = mauBaris;
-        c.el.classList.toggle('berbaris', mauBaris);
+      var v2 = c.vel.x * c.vel.x + c.vel.y * c.vel.y;
+      if (v2 > MAKS_V * MAKS_V) {
+        var f = MAKS_V / Math.sqrt(v2);
+        c.vel.x *= f; c.vel.y *= f;
       }
+      c.pos.x += c.vel.x * dt;
+      c.pos.y += c.vel.y * dt;
 
-      /* saat berbaris: hilangkan blur, opasitas penuh — baris harus terbaca */
-        var kabur = c.kabur * tenang;
-        c.el.style.setProperty('--kabur', kabur.toFixed(2) + 'px');
-        /* Opacity: c.op..1 saat baris, dan 0 hanya bila seksi sudah LEWAT
-           (grid keluar dari layar ke atas). Jangan pakai gather==0 sebagai
-           syarat hilang: di hero gather juga 0, dan kartu harus tetap
-           terlihat bertebaran di sana. */
-        /* Opacity ikut ePakai, bukan e: saat terkunci kartu harus tetap
-           terlihat penuh walau e turun. Kalau tidak, ia "menghilang" di
-           tempat — persis yang dikeluhkan. */
-        var opAkhir = c.op + (1 - c.op) * ePakai;
-        /* Kartu yang slotnya di luar 3 slot terlihat dipudarkan penuh: ia
-           memang tidak sedang "di panggung". Perpindahannya terjadi tepat di
-           luar tepi layar, jadi tidak terlihat melompat. */
-        var opSlot = 1 - Math.min(1, c.luarKini || 0);
-        /* Satu aturan: bila beku, hanya kartu di slot terlihat penuh.
-           Bila belum beku, opacity ikut progres + slot + pudar grid. */
-        var opFinal = window.__beku
-          ? opSlot
-          : (window.__lepas ? 0
-             : opAkhir * opSlot * (window.__pudar === undefined ? 1 : window.__pudar));
+      /* titik tengah dijaga di dalam wadah: kartu tidak pernah keluar hero.
+         Ukuran wadah dibaca ULANG tiap frame — vw/vh hasil hitungBebas()
+         bisa basi (dihitung sebelum font/CSS selesai), dan clamp dengan nilai
+         basi justru mendorong kartu keluar (terukur y 607..1344 pada hero
+         69..846). */
+      var rb = area.getBoundingClientRect();
+      c.pos.x = Math.max(w / 2, Math.min(rb.width - w / 2, c.pos.x));
+      c.pos.y = Math.max(h / 2, Math.min(rb.height - h / 2, c.pos.y));
 
-        /* Di HP, sebaran bebas TIDAK ditampilkan: kartu di sana cuma 39px
-           (lebar 9% dari wadah 390px) dan melayang menimpa teks hero —
-           terukur 7 kartu 33-70px di y 83..401, tepat di atas judul.
-           Kartu baru muncul saat barisan terbentuk (ePakai >= 0,5), dengan
-           lebar penuh dari --lebar-baris. */
-        if (window.innerWidth < 700 && !window.__beku) {
-          opFinal = Math.min(opFinal, Math.max(0, (ePakai - 0.5) * 2));
-        }
-        c.el.style.opacity = Math.min(1, opFinal).toFixed(3);
-        /* opacity 0 saja TIDAK cukup: elemen tetap digambar (bayangan & tepi
-           kartu masih terlihat di tepi layar — terukur kartu op 0 di l:375
-           r:409, keluar 19px dari viewport 390). visibility menyembunyikan
-           benar-benar, dan tetap bisa ditransisikan. */
-        c.el.style.visibility = opFinal < 0.01 ? 'hidden' : 'visible';
-      }
+      var rx = Math.max(-0.5, Math.min(0.5, -c.vel.y * 0.05));
+      var ry = Math.max(-0.6, Math.min(0.6, c.vel.x * 0.05));
+      var rot = c.rot + ry * 0.4;
+
+      c.el.style.transform =
+        'translate3d(' + (c.pos.x - w / 2).toFixed(2) + 'px,' +
+        (c.pos.y - h / 2).toFixed(2) + 'px,0)' +
+        ' rotate(' + rot.toFixed(2) + 'deg)' +
+        ' rotateX(' + rx.toFixed(2) + 'deg)' +
+        ' rotateY(' + ry.toFixed(2) + 'deg)';
+      c.el.style.opacity = c.op;
     }
-  }, JEDA);
+    setTimeout(function () { requestAnimationFrame(langkah); }, JEDA);
+  }
+  requestAnimationFrame(langkah);
+
+  window.addEventListener('resize', hitungBebas);
+  window.addEventListener('orientationchange', hitungBebas);
 })();
 </script>
 {% block skrip %}{% endblock %}

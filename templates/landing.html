@@ -15,29 +15,12 @@
 
 {% block isi %}
 {# ---------- HERO ---------- #}
-{# Sebaran kartu DI LUAR .hero dan position:fixed.
-   Sebabnya: kartu harus tetap di layar sambil halaman bergulir, lalu
-   berkumpul jadi baris — persis mekanik gather di prototipe papercards.
-   Kalau kartu tinggal di dalam .hero (overflow:hidden), ia ikut terpotong
-   begitu hero lewat dan tidak mungkin berkumpul. #}
-  <div class="sebaran" aria-hidden="true">
-    {# Lima kartu dari tujuh. Kartu ke-4 (berita "Mahasiswa Ilmu Komputer")
-       sengaja dilewati: 56% permukaannya putih polos, sehingga di ukuran
-       kartu hero ia terbaca sebagai kotak kosong. Urutan ini dipilih supaya
-       slot besar (sebar-1) dapat kartu paling padat.
-       --dalam: 0,3 = jauh (nyaris tak bergerak), 1 = dekat (bergerak penuh). #}
-    {% for idx, dalam in [(0,0.55),(1,1.0),(2,0.85),(3,0.70),(4,0.40),(5,0.90),(6,0.95)] %}
-    {% set k = kartu3d[idx] %}
-    <figure class="sebar sebar-{{ loop.index0 }}" style="--dalam:{{ dalam }}">
-      {# decoding WAJIB sync. Dengan async, Chrome sering belum menge-paint
-         gambar saat bingkai pertama diambil — kartu tampil putih kosong
-         padahal naturalWidth sudah benar. Ini pernah terjadi di grid dan
-         terulang di sini. #}
-      <img src="{{ k.berkas }}" alt="" width="760" height="1350"
-           loading="eager" decoding="sync" fetchpriority="high">
-    </figure>
-    {% endfor %}
-  </div>
+{# Sebaran kartu DI DALAM .hero.
+   Mekanik berkumpul-jadi-barisan sudah dibuang (sumber bug berulang: kartu
+   bergeser saat scroll, 7 kartu tampil sekaligus, menutupi seksi di bawah).
+   Kartu sekarang hanya bertebaran di hero dengan parallax + repel kursor.
+   Menaruhnya di dalam hero membuat koordinat fraksi --x/--y dihitung
+   terhadap area hero, bukan tinggi halaman. #}
 
 <section class="hero">
   {# Kartu bertebaran menggantikan chart 3D.
@@ -87,6 +70,24 @@
     </div>
     {% endfor %}
   </div>
+  <div class="sebaran" aria-hidden="true">
+    {# Lima kartu dari tujuh. Kartu ke-4 (berita "Mahasiswa Ilmu Komputer")
+       sengaja dilewati: 56% permukaannya putih polos, sehingga di ukuran
+       kartu hero ia terbaca sebagai kotak kosong. Urutan ini dipilih supaya
+       slot besar (sebar-1) dapat kartu paling padat.
+       --dalam: 0,3 = jauh (nyaris tak bergerak), 1 = dekat (bergerak penuh). #}
+    {% for idx, dalam in [(0,0.55),(1,1.0),(2,0.85),(3,0.70),(4,0.40),(5,0.90),(6,0.95)] %}
+    {% set k = kartu3d[idx] %}
+    <figure class="sebar sebar-{{ loop.index0 }}" style="--dalam:{{ dalam }}">
+      {# decoding WAJIB sync. Dengan async, Chrome sering belum menge-paint
+         gambar saat bingkai pertama diambil — kartu tampil putih kosong
+         padahal naturalWidth sudah benar. Ini pernah terjadi di grid dan
+         terulang di sini. #}
+      <img src="{{ k.berkas }}" alt="" width="760" height="1350"
+           loading="eager" decoding="sync" fetchpriority="high">
+    </figure>
+    {% endfor %}
+  </div>
 </section>
 
 {# ---------- POSTINGAN: SATU seksi, SATU sistem kartu ----------
@@ -99,26 +100,10 @@
    bawah jadi versi yang bisa dipindai & diklik; ia disembunyikan otomatis
    saat barisan gather sudah terbentuk, supaya tidak ada dua tampilan
    kartu di ruang yang sama. #}
-{# ---------- 01: PANGGUNG KARTU ----------
-   Seksi ini KHUSUS tempat kartu melayang dari hero berkumpul jadi baris.
-   Tidak ada grid di sini — grid postingan IG ada di seksi 02 supaya yang
-   dilihat di sini benar-benar barisan kartu, bukan tabel konten.
-
-   class pemicu-baris: skrip membaca getBoundingClientRect seksi ini untuk
-   menentukan kapan kartu berkumpul (rise*fall) dan kapan bubar. #}
-<section class="bagian pemicu-baris panggung-baris" id="panggung">
-  <div class="bagian-kepala">
-    <h2><span class="nomor">01</span> Postingan yang kami pantau</h2>
-    {% if snapshot %}
-    <span class="cap-snap">data per {{ snapshot }}</span>
-    {% endif %}
-  </div>
-</section>
-
 {# ---------- 02: POSTINGAN IG ---------- #}
 <section class="bagian" id="postingan">
   <div class="bagian-kepala">
-    <h2><span class="nomor">02</span> Sepuluh postingan pilihan</h2>
+    <h2><span class="nomor">01</span> Sepuluh postingan pilihan</h2>
     {% if snapshot %}
     <span class="cap-snap">data per {{ snapshot }}</span>
     {% endif %}
@@ -185,7 +170,7 @@
 {% if peringkat %}
 <section class="bagian bagian-peringkat">
   <div class="bagian-kepala">
-    <h2><span class="nomor">03</span> Peringkat {{ periode }}</h2>
+    <h2><span class="nomor">02</span> Peringkat {{ periode }}</h2>
     <a class="tautan-kedua" href="/login">Lihat lengkap →</a>
   </div>
   <ol class="daftar-peringkat">
@@ -215,7 +200,7 @@
 {# ---------- CARA KERJA ---------- #}
 <section class="bagian" id="cara">
   <div class="bagian-kepala">
-    <h2><span class="nomor">04</span> Bagaimana angkanya dihitung</h2>
+    <h2><span class="nomor">03</span> Bagaimana angkanya dihitung</h2>
   </div>
   <ol class="langkah">
     {% for l in langkah %}

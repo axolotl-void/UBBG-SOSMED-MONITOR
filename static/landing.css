@@ -500,7 +500,11 @@ body.tangkap-penuh .nav-atas{position:static}
    inilah kenapa ia harus di luar .hero (yang punya overflow:hidden).
    ========================================================================== */
 .sebaran{
-  position:fixed;
+  /* Mengisi HANYA area hero, bukan seluruh viewport. Dulu fixed inset:0,
+     sehingga fraksi --y dihitung terhadap tinggi layar penuh (844/900) dan
+     kartu jatuh ke pita angka di bawah hero (terukur y 756-1038 padahal
+     hero 69-940). */
+  position:absolute;
   inset:0;
   pointer-events:none;
   z-index:1;
@@ -546,13 +550,16 @@ body.tangkap-penuh .nav-atas{position:static}
    supaya tepi atasnya tidak terpotong.
    Versi sebelumnya memakai --y .04 pada kartu 17% -> terpotong 240px di atas,
    dan --x .88/.1.00 pada kartu lebar -> keluar layar 32-48px. */
-.sebar-0{width:9%;  --x:.13; --y:.10; --rot:-3.5deg; --kabur:1.8px; --op:.88}
-.sebar-1{width:17%; --x:.34; --y:.13; --rot:2.0deg;  --kabur:0px;   --op:1}
-.sebar-2{width:12%; --x:.22; --y:.50; --rot:-2.0deg; --kabur:0px;   --op:1}
-.sebar-3{width:10%; --x:.50; --y:.48; --rot:1.4deg;  --kabur:1.0px; --op:.92}
-.sebar-4{width:8%;  --x:.72; --y:.16; --rot:-1.6deg; --kabur:1.4px; --op:.85}
-.sebar-5{width:11%; --x:.83; --y:.50; --rot:2.6deg;  --kabur:2.0px; --op:.72}
-.sebar-6{width:9%;  --x:.87; --y:.26; --rot:-2.4deg; --kabur:2.6px; --op:.65}
+/* Susunan kipas ke KANAN teks. Teks hero berhenti di ~46% lebar, jadi semua
+   --x >= .52. Sumbu y disebar .20..74 supaya tidak ada dua kartu bertumpuk
+   dan tidak ada yang menyentuh tepi atas/bawah hero (tepi dijepit skrip). */
+.sebar-0{width:9%;  --x:.635; --y:.20; --rot:-3.5deg; --kabur:1.4px; --op:.88}
+.sebar-1{width:16%; --x:.70; --y:.52; --rot:1.6deg;  --kabur:0px;   --op:1}
+.sebar-2{width:11%; --x:.665; --y:.64; --rot:-2.0deg; --kabur:0px;   --op:1}
+.sebar-3{width:9%;  --x:.855; --y:.24; --rot:1.2deg;  --kabur:.8px;  --op:.94}
+.sebar-4{width:8.5%; --x:.845; --y:.56; --rot:-1.4deg; --kabur:1.2px; --op:.86}
+.sebar-5{width:10%; --x:.76; --y:.20; --rot:2.2deg;  --kabur:1.8px; --op:.76}
+.sebar-6{width:8%;  --x:.68; --y:.44; --rot:-2.2deg; --kabur:2.2px; --op:.68}
 
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
@@ -625,3 +632,11 @@ body.tangkap-penuh .nav-atas{position:static}
   }
 }
 
+/* Di layar sempit & HP, sebaran kartu tidak ditampilkan: teks hero memakai
+   seluruh lebar, jadi setiap kartu pasti menimpa judul atau paragraf
+   (terukur 1440: 0 bentrok, tapi 768: 5 bentrok, 390: 3 bentrok).
+   Kartu-kartu itu tetap ada di DOM untuk pembaca layar; yang hilang hanya
+   lapisan visual yang menutupi teks. */
+@media (max-width:1200px){
+  .sebaran{display:none}
+}
