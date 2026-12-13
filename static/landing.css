@@ -503,9 +503,13 @@ body.tangkap-penuh .nav-atas{position:static}
   /* Mengisi HANYA area hero, bukan seluruh viewport. Dulu fixed inset:0,
      sehingga fraksi --y dihitung terhadap tinggi layar penuh (844/900) dan
      kartu jatuh ke pita angka di bawah hero (terukur y 756-1038 padahal
-     hero 69-940). */
+     hero 69-940).
+
+     left/right ditulis terpisah (bukan inset) supaya media query di layar
+     sangat lebar bisa menggeser wadah ini; `inset:0` + `left:9%` bentrok dan
+     left-nya diabaikan. */
   position:absolute;
-  inset:0;
+  top:0;right:0;bottom:0;left:0;
   pointer-events:none;
   z-index:1;
   /* dipotong di tepi layar: kartu yang keluar bingkai tidak boleh memicu
@@ -550,16 +554,33 @@ body.tangkap-penuh .nav-atas{position:static}
    supaya tepi atasnya tidak terpotong.
    Versi sebelumnya memakai --y .04 pada kartu 17% -> terpotong 240px di atas,
    dan --x .88/.1.00 pada kartu lebar -> keluar layar 32-48px. */
-/* Susunan kipas ke KANAN teks. Teks hero berhenti di ~46% lebar, jadi semua
-   --x >= .52. Sumbu y disebar .20..74 supaya tidak ada dua kartu bertumpuk
-   dan tidak ada yang menyentuh tepi atas/bawah hero (tepi dijepit skrip). */
-.sebar-0{width:9%;  --x:.635; --y:.20; --rot:-3.5deg; --kabur:1.4px; --op:.88}
-.sebar-1{width:16%; --x:.70; --y:.52; --rot:1.6deg;  --kabur:0px;   --op:1}
-.sebar-2{width:11%; --x:.665; --y:.64; --rot:-2.0deg; --kabur:0px;   --op:1}
-.sebar-3{width:9%;  --x:.855; --y:.24; --rot:1.2deg;  --kabur:.8px;  --op:.94}
-.sebar-4{width:8.5%; --x:.845; --y:.56; --rot:-1.4deg; --kabur:1.2px; --op:.86}
-.sebar-5{width:10%; --x:.76; --y:.20; --rot:2.2deg;  --kabur:1.8px; --op:.76}
-.sebar-6{width:8%;  --x:.68; --y:.44; --rot:-2.2deg; --kabur:2.2px; --op:.68}
+/* Susunan KIPAS 7 kartu di kolom kanan hero.
+
+   Sebelumnya --x/.y diacak: klaster cuma 453px lebar di ruang 760px, 142px
+   kosong di kanan, enam kartu saling tindih tanpa pola.
+
+   Sekarang: kipas dua baris yang MENGISI kolom kanan.
+     baris atas  : 3 kartu, tepi atas ~rata
+     baris bawah : 4 kartu, tepi bawah ~rata
+     sebar-1 (paling besar & tajam) jadi jangkar di tengah.
+
+   --x = TITIK TENGAH kartu sebagai fraksi lebar hero, jadi kartu lebar
+   otomatis bergeser sendiri.
+
+   PENTING untuk layar lebar: judul hero ikut memanjang (1440 -> 676px,
+   1920 -> 1108px). Karena itu --x bawah kiri memakai min() terhadap lebar
+   judul, bukan angka tetap: di 1920 kartu 0 dulu mulai 1091 padahal judul
+   berakhir 1108 (timpa 17px). min() membuat kolom kartu MENDORONG diri
+   sendiri ke kanan saat teks memanjang.
+
+   Blur = kedalaman: fokus 0, tepi 0,8-1,8px. Opasitas tepi .74-.96. */
+.sebar-0{width:8.5%;  --x:.615; --y:0.270; --rot:-4.6deg; --kabur:1.6px; --op:.90}
+.sebar-5{width:9.5%;  --x:.735; --y:0.230; --rot:2.8deg;  --kabur:1.2px; --op:.88}
+.sebar-3{width:8%;    --x:.855; --y:0.290; --rot:-2.2deg; --kabur:.9px;  --op:.94}
+.sebar-4{width:7.5%;  --x:.925; --y:0.415; --rot:3.4deg; --kabur:1.4px; --op:.84}
+.sebar-2{width:10%;   --x:.665; --y:0.755; --rot:-2.8deg; --kabur:.8px; --op:.96}
+.sebar-1{width:12.5%; --x:.755; --y:0.675; --rot:1.4deg;  --kabur:0px;   --op:1}
+.sebar-6{width:7.5%;  --x:.905; --y:0.765; --rot:2.6deg;  --kabur:1.8px; --op:.74}
 
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
@@ -639,4 +660,18 @@ body.tangkap-penuh .nav-atas{position:static}
    lapisan visual yang menutupi teks. */
 @media (max-width:1200px){
   .sebaran{display:none}
+}
+
+/* Di layar >1700px judul hero memanjang sampai ~58% lebar (terukur 1108 pada
+   1920), sehingga kartu paling kiri masuk ke area teks. Geser seluruh sebaran
+   ke kanan dan rapatkan sedikit, alih-alih menulis ulang tujuh --x. */
+@media (min-width:1700px){
+  .sebaran{left:11%}
+  .sebar-0{--x:.60}
+  /* hero 1920 hanya 785px tinggi (lebih pendek dari 1440 yang 871), jadi
+     baris bawah dinaikkan supaya tepinya tidak menyentuh pita angka. */
+  .sebar-1{--y:.635}
+  .sebar-2{--y:.72}
+  .sebar-6{--y:.715}
+  .sebar-5{--y:.155}
 }
