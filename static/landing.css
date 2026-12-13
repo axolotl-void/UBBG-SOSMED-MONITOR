@@ -552,9 +552,7 @@ body.tangkap-penuh .nav-atas{position:static}
 /* Di bawah 1024 sebaran disembunyikan: 5 kartu di 390px hanya jadi
    tumpukan kecil tak terbaca. Grid di seksi postingan tetap menampilkan
    semua konten. */
-@media (max-width:1023px){
-  .sebaran{display:none}
-}
+
 
 
 
@@ -602,3 +600,20 @@ body.tangkap-penuh .nav-atas{position:static}
   padding-top:0;
   padding-bottom:0;
 }
+
+
+/* ---------- MOBILE: seksi 01 tetap berisi kartu ----------
+   Di layar sempit kolase hero disembunyikan (tidak ada ruang di samping
+   teks), tapi seksi 01 TIDAK boleh jadi ruang kosong 600px. Karena itu di
+   mobile kartu-kartu tetap ditampilkan, hanya posisinya diatur ulang oleh
+   skrip menjadi satu baris 1 kartu di tengah (korsel 1 slot). */
+/* Di HP seksinya HARUS punya tinggi sendiri. Dengan min-height:auto tingginya
+   cuma setinggi judul (~121px), sehingga barisan kartu (setinggi ~420px)
+   hampir selalu di luar seksi — kartu tidak pernah terlihat utuh. */
+@media (max-width:1023px){
+  .panggung-baris{
+    min-height:min(78vh, 560px);
+    padding-bottom:clamp(20px,4vh,40px);
+  }
+}
+

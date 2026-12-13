@@ -535,11 +535,14 @@
 
      slot 0 = kiri, 1 = tengah, 2 = kanan. Hanya slot 0..2 yang terlihat;
      di luar itu kartu digeser jauh ke samping dan opasitasnya 0. */
-  var SLOT = 3;
+  /* Jumlah slot korsel: 3 di desktop, 1 di HP (390px). Tiga kartu di 390px
+     hanya jadi ~110px per kartu — isi posternya tidak terbaca. */
+  var SLOT = window.innerWidth < 700 ? 1 : (window.innerWidth < 1024 ? 2 : 3);
   var putaran = { t: 0 };           /* 0..1 progres satu langkah putaran */
 
   function hitungBaris() {
     var vw = window.innerWidth, vh = window.innerHeight;
+    SLOT = vw < 700 ? 1 : (vw < 1024 ? 2 : 3);
     var panggung = document.querySelector('.panggung-baris');
     var kepala = panggung ? panggung.querySelector('.bagian-kepala') : null;
 
@@ -547,12 +550,18 @@
        napas. Kartu TIDAK boleh lebih tinggi dari ini: kalau lebih, ia
        keluar dari seksi dan menimpa judul di atasnya — terukur kartu 611px
        di seksi 600px, menutupi judul di 91-133. */
+    /* Di HP seksinya min-height:auto, sehingga tingginya cuma setinggi judul
+       (~120px). Kalau batas tinggi diambil dari situ, tersedia jadi NEGATIF
+       dan kartu mengecil sampai 90px. Di layar sempit patokannya viewport,
+       bukan tinggi seksi. */
     var tinggiSeksi = panggung ? panggung.getBoundingClientRect().height : vh * 0.66;
     var tinggiKepala = kepala ? kepala.getBoundingClientRect().height : 0;
-    var tersedia = tinggiSeksi - tinggiKepala - 24;
+    if (vw < 1024) tinggiSeksi = Math.max(tinggiSeksi, vh * 0.62);
+    var tersedia = Math.max(200, tinggiSeksi - tinggiKepala - 24);
 
     var gap = Math.round(Math.max(14, vw * 0.018));
-    var tepi = Math.round(vw * 0.08);
+    var tepi = Math.round(vw * (vw < 700 ? 0.10 : 0.08));
+    if (vw < 700) gap = 0;                 /* 1 slot: celah tidak perlu */
 
     /* Lebar dari 3 slot, lalu tinggi dari aspect 3:4. Kalau tingginya
        melebihi ruang, kecilkan berdasarkan TINGGI (bukan lebar). */
@@ -563,7 +572,10 @@
       tinggiPx = Math.max(120, Math.floor(tersedia));
       lebarPx = Math.round(tinggiPx * 3 / 4);
     }
-    var lebarPersen = (lebarPx / vw * 100).toFixed(3) + '%';
+    /* PIKSEl, bukan persen: .sebar position:absolute dengan left:0, jadi
+       persen dihitung dari containing block yang lebarnya tidak sama dengan
+       viewport (terukur 80% menghasilkan 35px, bukan 312px). */
+    var lebarPersen = lebarPx + 'px';
 
     /* y = tepat di bawah judul, bukan persen layar. Persen layar (0,42)
        mengabaikan posisi judul, sehingga di layar pendek kartunya naik ke
@@ -657,6 +669,11 @@
   }
   ukur();
   window.addEventListener('resize', function () { ukur(); }, { passive: true });
+  /* Ukur juga saat orientasi berubah dan setelah viewport berhenti berubah.
+     Emulasi perangkat / rotasi layar mengubah innerWidth TANPA selalu
+     memicu resize pada saat yang tepat; tanpa ini lebar slot tertinggal dari
+     ukuran lama (terukur 23% di layar 390px, padahal seharusnya 80%). */
+  window.addEventListener('orientationchange', function () { setTimeout(ukur, 120); });
 
   /* Ukur ULANG setelah font selesai dimuat. Saat skrip pertama jalan, font
      Inter Tight belum tersedia sehingga lebar judul diukur dengan font
